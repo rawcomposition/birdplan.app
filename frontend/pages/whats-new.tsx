@@ -8,6 +8,22 @@ export default function WhatsNew() {
     <PublicPage documentTitle="What's New | BirdPlan.app">
       <Heading title="What's New" className="mt-12" />
       <div className="prose prose-h2:text-foreground prose-h2:mt-12 prose-ul:list-none prose-ul:pl-4 mb-12">
+        <h2>November 29, 2026</h2>
+        <ul>
+          <li>
+            ✨ <strong>Save personal locations.</strong> Click a personal location on a species&apos; recent reports
+            map and hit <strong>Save</strong> to add it to your trip as a marker. You can rename it and add it to your
+            itinerary.
+          </li>
+          <li>
+            ✨ <strong>Reorder itinerary days.</strong> While editing your itinerary, drag a day by its handle to move
+            it to a different date.
+          </li>
+          <li>
+            🛠️ The targets list now remembers your search, filters, and scroll position when you view a species and
+            come back.
+          </li>
+        </ul>
         <h2>September 13, 2026</h2>
         <ul>
           <li>
