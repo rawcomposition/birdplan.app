@@ -24,17 +24,27 @@ type Props = {
   markerId?: string;
   lat?: number;
   lng?: number;
+  name?: string;
+  icon?: MarkerIconT;
+  preserveSelection?: boolean;
 };
 
-export default function Marker({ markerId, lat: defaultLat, lng: defaultLng }: Props) {
+export default function Marker({
+  markerId,
+  lat: defaultLat,
+  lng: defaultLng,
+  name: defaultName,
+  icon: defaultIcon,
+  preserveSelection,
+}: Props) {
   const { close } = useModal();
   const { trip, canEdit, setSelectedMarkerId, refetch } = useTrip();
 
   const marker = markerId ? trip?.markers?.find((m) => m.id === markerId) : undefined;
   const isEditing = !!marker;
   const [isEditMode, setIsEditMode] = React.useState(!isEditing);
-  const [icon, setIcon] = React.useState<MarkerIconT>((marker?.icon as MarkerIconT) || undefined);
-  const [name, setName] = React.useState(marker?.name || "");
+  const [icon, setIcon] = React.useState<MarkerIconT | undefined>((marker?.icon as MarkerIconT) || defaultIcon);
+  const [name, setName] = React.useState(marker?.name || defaultName || "");
   const [lat, setLat] = React.useState<number>(marker?.lat || defaultLat || 0);
   const [lng, setLng] = React.useState<number>(marker?.lng || defaultLng || 0);
 
@@ -107,11 +117,11 @@ export default function Marker({ markerId, lat: defaultLat, lng: defaultLng }: P
   };
 
   React.useEffect(() => {
-    if (markerId) {
+    if (markerId && !preserveSelection) {
       setSelectedMarkerId(markerId);
       return () => setSelectedMarkerId(undefined);
     }
-  }, [markerId, setSelectedMarkerId]);
+  }, [markerId, preserveSelection, setSelectedMarkerId]);
 
   const googleUrl = marker && getGooglePlaceUrl(marker.lat, marker.lng, marker.placeId);
 
@@ -185,6 +195,7 @@ export default function Marker({ markerId, lat: defaultLat, lng: defaultLng }: P
                 name="name"
                 value={name}
                 autoFocus
+                onFocus={(e: React.FocusEvent<HTMLInputElement>) => e.currentTarget.select()}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
               />
             </Field>

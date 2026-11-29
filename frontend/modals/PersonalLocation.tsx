@@ -6,6 +6,13 @@ import DirectionsButton from "components/DirectionsButton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
 import { useTrip } from "hooks/useTrip";
+import { useModal } from "stores/modals";
+import { Button } from "components/ui/button";
+import Icon from "components/Icon";
+import ItineraryDays from "components/ItineraryDays";
+import { MarkerIconT } from "lib/icons";
+
+const DEFAULT_ICON: MarkerIconT = "bins";
 
 type Props = {
   hotspot: HotspotT;
@@ -13,8 +20,16 @@ type Props = {
 };
 
 export default function PersonalLocation({ hotspot, speciesCode }: Props) {
-  const { setSelectedMarkerId } = useTrip();
+  const { trip, canEdit, setSelectedMarkerId } = useTrip();
+  const { stack } = useModal();
   const { id, name, lat, lng } = hotspot;
+  const savedMarker = trip?.markers?.find((it) => it.lat === lat && it.lng === lng);
+  const isSaved = !!savedMarker;
+
+  const handleSave = () =>
+    savedMarker
+      ? stack("viewMarker", { markerId: savedMarker.id, preserveSelection: true })
+      : stack("addMarker", { name, lat, lng, icon: DEFAULT_ICON });
 
   React.useEffect(() => {
     setSelectedMarkerId(id);
@@ -24,12 +39,27 @@ export default function PersonalLocation({ hotspot, speciesCode }: Props) {
   return (
     <>
       <Header>
-        {name}
+        {savedMarker?.name || name}
         <br />
         <span className="text-xs text-gray-500">Personal Location</span>
       </Header>
       <Body className="relative min-h-[240px]">
         <div className="flex gap-2 mb-2">
+          {canEdit && (
+            <Button
+              variant="outline-white"
+              size="sm"
+              onClick={handleSave}
+              aria-pressed={isSaved}
+              className={isSaved ? "border-yellow-300 bg-yellow-50 text-yellow-800 hover:bg-yellow-50" : undefined}
+            >
+              <Icon
+                name={isSaved ? "star" : "starOutline"}
+                className={isSaved ? "text-yellow-500" : "text-gray-400"}
+              />
+              {isSaved ? "Saved" : "Save"}
+            </Button>
+          )}
           <DirectionsButton lat={lat} lng={lng} />
           <DropdownMenu>
             <KebabMenuTrigger />
@@ -48,6 +78,7 @@ export default function PersonalLocation({ hotspot, speciesCode }: Props) {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {savedMarker && <ItineraryDays locationId={savedMarker.id} type="marker" className="mt-4 mb-4" />}
         {speciesCode && <ObsList hotspotId={id} speciesCode={speciesCode} />}
       </Body>
     </>
