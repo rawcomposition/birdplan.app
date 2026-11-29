@@ -9,6 +9,8 @@ import { Card } from "components/ui/card";
 import EmptyState from "components/EmptyState";
 import { Button } from "components/ui/button";
 import useTargetView from "hooks/useTargetView";
+import useTargetFilters from "hooks/useTargetFilters";
+import useScrollRestore from "hooks/useScrollRestore";
 import useMutualTargets from "hooks/useMutualTargets";
 import TargetViewToggle from "components/TargetViewToggle";
 import OptionsMenu from "components/OptionsMenu";
@@ -36,10 +38,9 @@ export default function TripTargets() {
   });
 
   // Filter options
-  const [search, setSearch] = React.useState("");
-  const [showStarred, setShowStarred] = React.useState(false);
-  const [showMutual, setShowMutual] = React.useState(false);
-  const [page, setPage] = React.useState(1);
+  const { search, showStarred, showMutual, page, setSearch, setShowStarred, setShowMutual, setPage } =
+    useTargetFilters(trip?._id);
+  const scrollRestore = useScrollRestore(trip ? `targets-${trip._id}` : undefined);
   const showCount = page * PAGE_SIZE;
 
   // Fetch targets from OpenBirding
@@ -114,7 +115,7 @@ export default function TripTargets() {
   return (
     <>
       {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
-      <div className="h-full overflow-auto w-full" onClick={handleContainerClick}>
+      <div className="h-full overflow-auto w-full" onClick={handleContainerClick} {...scrollRestore}>
         <div className="h-full grow flex sm:relative flex-col w-full">
           <div className="h-full w-full mx-auto max-w-6xl px-2 sm:px-6 py-2 sm:py-4">
             {isLoadingTargets && <LoadingState className="py-8" />}
