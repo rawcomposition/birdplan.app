@@ -9,18 +9,31 @@ import EmptyState from "components/EmptyState";
 import { useTrip } from "hooks/useTrip";
 import { useModal } from "stores/modals";
 import Icon from "components/Icon";
-import { Printer } from "lucide-react";
+import { GripVertical, Printer } from "lucide-react";
 import useTripMutation from "hooks/useTripMutation";
 import ItineraryDay from "components/ItineraryDay";
-import { getTripDays } from "lib/itinerary";
+import { densifyItinerary, getTripDays } from "lib/itinerary";
+import { cn } from "lib/utils";
+import { Day } from "@birdplan/shared";
+import { useIsMutating } from "@tanstack/react-query";
+import { closestCenter, DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 export default function Itinerary() {
   const { trip, canEdit } = useTrip();
   const { closeAll, modalId } = useModal();
   const isDateRange = !!(trip?.startDate && trip?.endDate);
-  const renderDays = getTripDays(trip);
-  const dayIds = renderDays.map((d) => d.id);
+  const tripDays = getTripDays(trip);
+  const dayIds = tripDays.map((d) => d.id);
+  const [dayOrder, setDayOrder] = React.useState<string[] | null>(null);
+  const dayOrderValid =
+    !!dayOrder && dayOrder.length === tripDays.length && tripDays.every((d) => dayOrder.includes(d.id));
+  const renderDays = dayOrderValid ? dayOrder.map((id) => tripDays.find((d) => d.id === id)!) : tripDays;
   const hasDays = renderDays.length > 0;
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const isSaving = useIsMutating() > 0;
   const shouldDefaultEdit = !!(trip && !isDateRange) || !!(trip && !trip?.itinerary?.length);
   const [editing, setEditing] = React.useState(shouldDefaultEdit);
   const [prevShouldDefaultEdit, setPrevShouldDefaultEdit] = React.useState(shouldDefaultEdit);
@@ -44,6 +57,24 @@ export default function Itinerary() {
       endMonth: Number(input.endDate.slice(5, 7)),
     }),
   });
+
+  const reorderDaysMutation = useTripMutation<{ ids: string[]; dayIds: string[] }, { itinerary: Day[] }>({
+    url: `/trips/${trip?._id}/itinerary/reorder-days`,
+    method: "PATCH",
+    updateCache: (old, input) => {
+      const days = densifyItinerary(old.itinerary, input.dayIds);
+      return { ...old, itinerary: input.ids.flatMap((id) => days.find((it) => it.id === id) || []) };
+    },
+    reconcile: (old, response) => ({ ...old, itinerary: response.itinerary }),
+  });
+
+  const handleDayDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const ids = renderDays.map((d) => d.id);
+    const newIds = arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id)));
+    setDayOrder(newIds);
+    reorderDaysMutation.mutate({ ids: newIds, dayIds }, { onSettled: () => setDayOrder(null) });
+  };
 
   const handleSetDates = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -144,12 +175,74 @@ export default function Itinerary() {
                 icon="calendar"
               />
             )}
-            {renderDays.map((day, index) => (
-              <ItineraryDay key={day.id} day={day} dayIndex={index} isEditing={isEditing} dayIds={dayIds} />
-            ))}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              modifiers={[restrictToVerticalAxis]}
+              onDragEnd={handleDayDragEnd}
+            >
+              <SortableContext items={renderDays.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+                {renderDays.map((day, index) => (
+                  <SortableDay
+                    key={day.id}
+                    id={day.id}
+                    showHandle={isEditing && renderDays.length > 1}
+                    disabled={!isEditing || isSaving}
+                  >
+                    {(dragHandle) => (
+                      <ItineraryDay
+                        day={day}
+                        dayIndex={index}
+                        isEditing={isEditing}
+                        dayIds={dayIds}
+                        dragHandle={dragHandle}
+                      />
+                    )}
+                  </SortableDay>
+                ))}
+              </SortableContext>
+            </DndContext>
           </div>
         </div>
       </div>
     </>
+  );
+}
+
+type SortableDayProps = {
+  id: string;
+  showHandle: boolean;
+  disabled: boolean;
+  children: (dragHandle: React.ReactNode) => React.ReactNode;
+};
+
+function SortableDay({ id, showHandle, disabled, children }: SortableDayProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled,
+    animateLayoutChanges: () => false,
+  });
+
+  const dragHandle = showHandle && (
+    <button
+      type="button"
+      ref={setActivatorNodeRef}
+      aria-label="Drag to reorder day"
+      className="touch-none cursor-grab p-1 -ml-2 text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing print:hidden"
+      {...attributes}
+      {...listeners}
+    >
+      <GripVertical className="size-4" />
+    </button>
+  );
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(isDragging && "relative z-10 [&>[data-slot=card]]:shadow-lg")}
+    >
+      {children(dragHandle)}
+    </div>
   );
 }

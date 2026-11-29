@@ -5,7 +5,19 @@ export const getTripDays = (trip?: Trip | null): Day[] => {
   const persisted = trip?.itinerary || [];
   if (!trip?.startDate || !trip?.endDate) return persisted;
   const dayCount = dayjs(trip.endDate).diff(dayjs(trip.startDate), "day") + 1;
-  return Array.from({ length: dayCount }, (_, i) => persisted[i] || { id: `${trip._id}-d${i}`, locations: [] });
+  const persistedIds = new Set(persisted.map((it) => it.id));
+  const unusedDayId = (index: number) => {
+    let id = `${trip._id}-d${index}`;
+    while (persistedIds.has(id)) id += "x";
+    return id;
+  };
+  return Array.from({ length: dayCount }, (_, i) => persisted[i] || { id: unusedDayId(i), locations: [] });
+};
+
+export const densifyItinerary = (itinerary: Day[] | undefined, dayIds: string[]): Day[] => {
+  const existing = itinerary || [];
+  const length = Math.max(existing.length, dayIds.length);
+  return Array.from({ length }, (_, i) => existing[i] || { id: dayIds[i], locations: [] });
 };
 
 export const removeInvalidTravelData = (locations: Day["locations"]) => {

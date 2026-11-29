@@ -434,6 +434,11 @@ export type ReorderLocationsInput = {
   ids: string[];
 };
 
+export type ReorderDaysInput = {
+  ids: string[];
+  dayIds?: string[];
+};
+
 export type TripDatesInput = {
   startDate: string;
   endDate: string;

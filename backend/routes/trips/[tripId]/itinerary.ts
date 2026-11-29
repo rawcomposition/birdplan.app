@@ -8,12 +8,40 @@ import type {
   ItineraryNotesInput,
   MoveLocationInput,
   ReorderLocationsInput,
+  ReorderDaysInput,
   RemoveLocationInput,
   AddLocationInput,
   CalcTravelTimeInput,
 } from "@birdplan/shared";
 
 const itinerary = new Hono();
+
+itinerary.patch("/reorder-days", async (c) => {
+  const session = await authenticate(c);
+
+  const tripId = c.req.param("tripId");
+  if (!tripId) throw new HTTPException(400, { message: "Trip ID is required" });
+
+  const { ids, dayIds } = await c.req.json<ReorderDaysInput>();
+
+  await connect();
+  const [trip, isEditor] = await Promise.all([
+    Trip.findById(tripId).lean(),
+    isTripEditor(tripId, session.userId),
+  ]);
+  if (!trip) throw new HTTPException(404, { message: "Trip not found" });
+  if (!isEditor) throw new HTTPException(403, { message: "Forbidden" });
+
+  const days = densifyItinerary(trip.itinerary, dayIds);
+  const isSameSet =
+    Array.isArray(ids) && new Set(ids).size === days.length && days.every((it) => ids.includes(it.id));
+  if (!isSameSet) throw new HTTPException(400, { message: "ids must match the trip's days" });
+
+  const updatedItinerary = ids.map((id) => days.find((it) => it.id === id)!);
+  await Trip.updateOne({ _id: tripId }, { $set: { itinerary: updatedItinerary } });
+
+  return c.json({ itinerary: updatedItinerary });
+});
 
 itinerary.patch("/:dayId/move-location", async (c) => {
   const session = await authenticate(c);

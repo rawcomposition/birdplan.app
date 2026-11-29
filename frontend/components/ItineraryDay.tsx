@@ -23,7 +23,7 @@ import { useMutationState } from "@tanstack/react-query";
 import { Day } from "@birdplan/shared";
 import { formatDistance, formatTime, getGoogleRouteUrl, nanoId } from "lib/helpers";
 import { MarkerIconT } from "lib/icons";
-import { removeInvalidTravelData } from "lib/itinerary";
+import { densifyItinerary, removeInvalidTravelData } from "lib/itinerary";
 import { cn } from "lib/utils";
 import { closestCenter, DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
@@ -35,15 +35,10 @@ type PropsT = {
   dayIndex: number;
   isEditing: boolean;
   dayIds: string[];
+  dragHandle?: React.ReactNode;
 };
 
-const densify = (itinerary: Day[] | undefined, dayIds: string[]): Day[] => {
-  const existing = itinerary || [];
-  const length = Math.max(existing.length, dayIds.length);
-  return Array.from({ length }, (_, i) => existing[i] || { id: dayIds[i], locations: [] });
-};
-
-export default function ItineraryDay({ day, dayIndex, isEditing, dayIds }: PropsT) {
+export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHandle }: PropsT) {
   const { trip, isFetching: isFetchingTrip } = useTrip();
   const { open } = useModal();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -96,7 +91,7 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds }: Props
     method: "PATCH",
     updateCache: (old, input) => ({
       ...old,
-      itinerary: densify(old.itinerary, input.dayIds).map((it) =>
+      itinerary: densifyItinerary(old.itinerary, input.dayIds).map((it) =>
         it.id === day.id ? { ...it, notes: input.notes } : it
       ),
     }),
@@ -112,7 +107,7 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds }: Props
     mutationKey: [`/trips/${trip?._id}/itinerary/${day.id}/add-location`],
     updateCache: (old, input) => ({
       ...old,
-      itinerary: densify(old.itinerary, input.dayIds).map((it) =>
+      itinerary: densifyItinerary(old.itinerary, input.dayIds).map((it) =>
         it.id === day.id
           ? {
               ...it,
@@ -190,7 +185,10 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds }: Props
   return (
     <Card className="mb-6 print:break-inside-avoid print:shadow-none">
       <CardHeader className="pb-0">
-        <CardTitle className="text-lg">Day {dayIndex + 1}</CardTitle>
+        <CardTitle className="text-lg flex items-center gap-1">
+          {dragHandle}
+          Day {dayIndex + 1}
+        </CardTitle>
         {headerDetails && <CardDescription>{headerDetails}</CardDescription>}
         {routeUrl && (
           <CardAction>
