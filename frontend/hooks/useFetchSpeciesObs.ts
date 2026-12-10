@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { EBIRD_BASE_URL } from "lib/config";
+import { filterToArea } from "lib/geo";
+import type { LngLat } from "@birdplan/shared";
 
 type Obs = {
   id: string;
@@ -12,10 +14,11 @@ type Obs = {
 
 type Props = {
   region?: string;
+  customArea?: LngLat[] | null;
   code?: string;
 };
 
-export default function useFetchSpeciesObs({ region, code }: Props) {
+export default function useFetchSpeciesObs({ region, customArea, code }: Props) {
   const { data } = useQuery<Obs[]>({
     queryKey: [`${EBIRD_BASE_URL}/data/obs/${region}/recent/${code}`, { back: 30, includeProvisional: true }],
     enabled: !!region && !!code,
@@ -28,15 +31,15 @@ export default function useFetchSpeciesObs({ region, code }: Props) {
     retry: 2,
   });
 
-  const obs: Obs[] =
-    data?.map(({ lat, lng, locId, locationPrivate, locName, obsDt }: any) => ({
-      lat,
-      lng,
-      id: locId,
-      name: locName,
-      isPersonal: locationPrivate,
-      obsDt,
-    })) || [];
+  const allObs: Obs[] = (data || []).map(({ lat, lng, locId, locationPrivate, locName, obsDt }: any) => ({
+    lat,
+    lng,
+    id: locId,
+    name: locName,
+    isPersonal: locationPrivate,
+    obsDt,
+  }));
+  const obs = filterToArea(allObs, customArea);
 
   const hasFetched = obs.length > 0;
 
@@ -61,5 +64,5 @@ export default function useFetchSpeciesObs({ region, code }: Props) {
       }
     : null;
 
-  return { obs, obsLayer: layer };
+  return { obs, allObs, obsLayer: layer };
 }

@@ -120,6 +120,13 @@ export const getMarkerColor = (count: number) => {
   return markerColors[9];
 };
 
+export const markerColorExpression = [
+  "match",
+  ["get", "shade"],
+  ...markerColors.flatMap((color, index) => [index, color]),
+  markerColors[0],
+];
+
 export const getMarkerColorIndex = (count: number) => {
   const color = getMarkerColor(count);
   return markerColors.indexOf(color);

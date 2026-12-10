@@ -10,6 +10,7 @@ type Props = {
   maxHeight?: number | string;
   maxWidth?: number | string;
   dismissable?: boolean;
+  persistent?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 };
@@ -20,12 +21,23 @@ export default function ModalWrapper({ position = "right", ...props }: Props) {
 
 type RoleProps = Omit<Props, "position">;
 
-function CenterDialog({ open, onClose, maxHeight = "auto", maxWidth = 460, dismissable = true, children }: RoleProps) {
+function CenterDialog({
+  open,
+  onClose,
+  maxHeight = "auto",
+  maxWidth = 460,
+  dismissable = true,
+  persistent = false,
+  children,
+}: RoleProps) {
   return (
     <Dialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && dismissable) onClose();
+      disablePointerDismissal={persistent}
+      onOpenChange={(nextOpen, details) => {
+        if (nextOpen || !dismissable) return;
+        if (persistent && details.reason === "escape-key") return;
+        onClose();
       }}
     >
       <DialogContent

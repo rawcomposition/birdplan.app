@@ -20,7 +20,8 @@ export type ModalId =
   | "addToTrip"
   | "hotspotListForm"
   | "generateMagicLink"
-  | "share";
+  | "share"
+  | "customArea";
 
 export const MODAL_POSITIONS: Record<ModalId, ModalPosition> = {
   hotspot: "right",
@@ -40,6 +41,7 @@ export const MODAL_POSITIONS: Record<ModalId, ModalPosition> = {
   hotspotListForm: "center",
   generateMagicLink: "center",
   share: "center",
+  customArea: "center",
 };
 
 export type ModalEntry = { key: number; modalId: ModalId; modalProps: KeyValue; closing: boolean };

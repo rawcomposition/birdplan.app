@@ -34,6 +34,7 @@ export default function TripTargets() {
   const handleContainerClick = useCloseOnOutsideClick();
   const { obs, obsLayer } = useFetchSpeciesObs({
     region: trip?.region,
+    customArea: trip?.customArea,
     code: selectedSpecies?.code,
   });
 
@@ -48,9 +49,11 @@ export default function TripTargets() {
     data: regionData,
     isLoading: isLoadingTargets,
     error: targetsError,
+    isAreaTooLarge,
     refetch: refetchTargets,
   } = useDownloadTargets({
     region: trip?.region,
+    customArea: trip?.customArea,
     startMonth: trip?.startMonth,
     endMonth: trip?.endMonth,
     enabled: !!trip,
@@ -61,7 +64,7 @@ export default function TripTargets() {
   const { isGroup: isGroupList, download: downloadGroupList } = useDownloadGroupLifelist(trip);
 
   const { getSpeciesImg } = useSpeciesImages();
-  const { allSpecies, isLoading: loadingRecent } = useFetchRecentSpecies(trip?.region);
+  const { allSpecies, isLoading: loadingRecent } = useFetchRecentSpecies(trip?.customArea ? undefined : trip?.region);
   const recentByCode = new Map((allSpecies ?? []).map((it) => [it.code, it]));
   const regionCode = trip?.region.split(",")[0] || "";
 
@@ -180,11 +183,18 @@ export default function TripTargets() {
               <EmptyState
                 className="mt-4"
                 variant="destructive"
-                title="Error loading targets"
+                title={isAreaTooLarge ? "Custom area is too large" : "Error loading targets"}
+                description={
+                  isAreaTooLarge
+                    ? "Targets can't be loaded for an area this big. Make it smaller in trip settings."
+                    : undefined
+                }
                 action={
-                  <Button variant="outline-destructive" onClick={() => refetchTargets()}>
-                    Try Again
-                  </Button>
+                  !isAreaTooLarge && (
+                    <Button variant="outline-destructive" onClick={() => refetchTargets()}>
+                      Try Again
+                    </Button>
+                  )
                 }
               />
             )}
@@ -195,12 +205,15 @@ export default function TripTargets() {
                 description={
                   showStarred || (showMutual && isGroup) || search
                     ? "Try clearing your filters."
-                    : "It looks like you have already seen all the species in this region."
+                    : `It looks like you have already seen all the species in this ${trip?.customArea ? "area" : "region"}.`
                 }
               />
             )}
             {!isLoadingTargets && !targetsError && !regionData?.items?.length && (
-              <EmptyState className="mt-4" title="No target data available for this region" />
+              <EmptyState
+                className="mt-4"
+                title={`No target data available for this ${trip?.customArea ? "area" : "region"}`}
+              />
             )}
             {!!truncatedTargets?.length && (
               <Card className="overflow-hidden">
@@ -225,9 +238,11 @@ export default function TripTargets() {
                       <th className="text-left text-muted-foreground font-semibold uppercase tracking-wide text-[11px] py-2.5 md:w-32 lg:w-40 hidden md:table-cell">
                         Chart
                       </th>
-                      <th className="text-left text-muted-foreground font-semibold uppercase tracking-wide text-[11px] py-2.5">
-                        Last seen
-                      </th>
+                      {!trip?.customArea && (
+                        <th className="text-left text-muted-foreground font-semibold uppercase tracking-wide text-[11px] py-2.5">
+                          Last seen
+                        </th>
+                      )}
                       <th className="w-0" />
                     </tr>
                   </thead>
@@ -249,6 +264,7 @@ export default function TripTargets() {
                         img={getSpeciesImg(it.code)}
                         lastReport={recentByCode.get(it.code)}
                         loadingRecent={loadingRecent}
+                        showLastSeen={!trip?.customArea}
                         addStar={addStarMutation.mutate}
                         removeStar={removeStarMutation.mutate}
                       />

@@ -12,19 +12,28 @@ import { Input } from "components/ui/input";
 import RangeField from "components/RangeField";
 import Expander from "components/Expander";
 import RegionFields from "components/RegionFields";
+import CustomAreaField from "components/CustomAreaField";
+import useCustomAreaHotspotCount from "hooks/useCustomAreaHotspotCount";
+import useDebouncedValue from "hooks/useDebouncedValue";
 import CreateTripHero from "components/CreateTripHero";
 import { Bookmark } from "lucide-react";
 import useHotspotLists from "hooks/useHotspotLists";
 import useSavedHotspots from "hooks/useSavedHotspots";
 import { savedHotspotsInList } from "lib/helpers";
 import { Option } from "lib/types";
-import { TripInput } from "@birdplan/shared";
+import { LngLat, TripInput } from "@birdplan/shared";
 import { useModal } from "stores/modals";
 import dayjs from "dayjs";
 import { months } from "lib/helpers";
 import useMutation from "hooks/useMutation";
 import { useQueryClient } from "@tanstack/react-query";
-import { RegionFieldsValue, emptyRegionFieldsValue, getRegionCode, validateRegionFields } from "lib/region";
+import {
+  RegionFieldsValue,
+  emptyRegionFieldsValue,
+  getRegionCode,
+  getRegionLabel,
+  validateRegionFields,
+} from "lib/region";
 import { Flow } from "lib/enums";
 
 const monthOption = (month: number): Option => ({
@@ -36,6 +45,17 @@ const defaultMonth = monthOption(dayjs().month() + 1);
 
 export default function CreateTrip() {
   const [region, setRegion] = React.useState<RegionFieldsValue>(emptyRegionFieldsValue);
+  const [customArea, setCustomArea] = React.useState<LngLat[] | null>(null);
+  const regionCode = useDebouncedValue(
+    validateRegionFields(region) ? null : getRegionCode(region),
+    region.isManualRegion ? 500 : 0,
+  );
+  const areaHotspotCount = useCustomAreaHotspotCount(regionCode, customArea);
+  const handleRegionChange: React.Dispatch<React.SetStateAction<RegionFieldsValue>> = (action) => {
+    const next = typeof action === "function" ? action(region) : action;
+    if (getRegionCode(next) !== getRegionCode(region)) setCustomArea(null);
+    setRegion(next);
+  };
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
   const [startMonth, setStartMonth] = React.useState<Option>(defaultMonth);
@@ -86,6 +106,7 @@ export default function CreateTrip() {
     mutation.mutate({
       name,
       region: getRegionCode(region)!,
+      customArea,
       startDate,
       endDate,
       startMonth: Number(startMonth.value),
@@ -131,7 +152,17 @@ export default function CreateTrip() {
                     <Input name="name" placeholder='E.g. "Galapagos Islands 2020"' autoFocus />
                   </Field>
 
-                  <RegionFields value={region} onChange={setRegion} />
+                  <RegionFields value={region} onChange={handleRegionChange} />
+
+                  {regionCode && (
+                    <CustomAreaField
+                      region={regionCode}
+                      regionLabel={getRegionLabel(region)}
+                      value={customArea}
+                      hotspotCount={areaHotspotCount}
+                      onChange={setCustomArea}
+                    />
+                  )}
 
                   <RangeField
                     label="Dates"

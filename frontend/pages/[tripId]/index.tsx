@@ -1,7 +1,7 @@
 import React from "react";
 import MapBox from "components/Mapbox";
 import { useModal } from "stores/modals";
-import useTripHotspots from "hooks/useTripHotspots";
+import useRegionHotspots from "hooks/useRegionHotspots";
 import useSyncHotspots from "hooks/useSyncHotspots";
 import { getMarkerColorIndex, buildHotspotsLayer } from "lib/helpers";
 import toast from "react-hot-toast";
@@ -29,7 +29,7 @@ export default function Trip() {
   const [isAddingMarker, setIsAddingMarker] = React.useState(false);
 
   const savedHotspots = trip?.hotspots || [];
-  const { data } = useTripHotspots();
+  const { data } = useRegionHotspots(trip?.region, { area: trip?.customArea });
   const hotspots = data || [];
   useSyncHotspots();
   const hotspotLayer = React.useMemo(
@@ -106,6 +106,7 @@ export default function Trip() {
               hotspotLayer={showAllHotspots && hotspotLayer}
               hotspotFilters={hotspotFilters}
               bounds={trip.bounds}
+              area={trip.customArea}
               addingMarker={isAddingMarker}
               onDisableAddingMarker={() => setIsAddingMarker(false)}
               showSatellite={showSatellite}

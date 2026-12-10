@@ -9,9 +9,12 @@ import {
   computeFrequency,
   generateOpenBirdingCode,
   getBounds,
+  getAreaBounds,
+  parseCustomArea,
   isDuplicateKeyError,
   validateTripDates,
 } from "lib/utils.js";
+import { getTripImageUrl } from "lib/mapbox.js";
 import { connect, Trip, Participant, User, IntegrationToken } from "lib/db.js";
 import {
   isTripEditor,
@@ -109,18 +112,25 @@ trip.patch("/", async (c) => {
   const pruned = pruneItineraryToDates(trip.itinerary, data.startDate, data.endDate);
   if (pruned.length !== (trip.itinerary?.length || 0)) newData.itinerary = pruned;
 
-  if (data.region !== trip.region) {
-    const bounds = await getBounds(data.region);
+  const currentArea = trip.customArea ?? null;
+  const customArea = data.customArea === undefined ? currentArea : parseCustomArea(data.customArea);
+  const regionChanged = data.region !== trip.region;
+  const areaChanged = JSON.stringify(customArea) !== JSON.stringify(currentArea);
+
+  if (regionChanged || areaChanged) {
+    const regionBounds = regionChanged || !customArea ? await getBounds(data.region) : null;
+    const bounds = customArea ? getAreaBounds(customArea) : regionBounds;
     if (!bounds) {
       throw new HTTPException(500, { message: "Failed to fetch region info" });
     }
-    const mapboxImgUrl = `https://api.mapbox.com/styles/v1/mapbox/outdoors-v11/static/[${bounds.minX},${bounds.minY},${bounds.maxX},${bounds.maxY}]/300x185@2x?access_token=${process.env.MAPBOX_SERVER_KEY}&padding=30`;
-    const imgUrl = await uploadMapboxImageToStorage(mapboxImgUrl);
     newData.bounds = bounds;
-    newData.imgUrl = imgUrl;
+    newData.imgUrl = await uploadMapboxImageToStorage(getTripImageUrl(bounds, customArea));
   }
 
-  await Trip.updateOne({ _id: tripId }, newData);
+  await Trip.updateOne(
+    { _id: tripId },
+    customArea ? { $set: { ...newData, customArea } } : { $set: newData, $unset: { customArea: 1 } }
+  );
 
   return c.json({});
 });

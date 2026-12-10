@@ -22,6 +22,7 @@ const fields: Record<
   isPublic: { type: Boolean, default: true },
   name: { type: String, required: true },
   region: { type: String, required: true },
+  customArea: { type: [[Number]], default: undefined },
   bounds: {
     minX: { type: Number, required: true },
     maxX: { type: Number, required: true },
