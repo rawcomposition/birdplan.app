@@ -106,7 +106,6 @@ export default function Trip() {
               hotspotLayer={showAllHotspots && hotspotLayer}
               hotspotFilters={hotspotFilters}
               bounds={trip.bounds}
-              area={trip.customArea}
               addingMarker={isAddingMarker}
               onDisableAddingMarker={() => setIsAddingMarker(false)}
               showSatellite={showSatellite}

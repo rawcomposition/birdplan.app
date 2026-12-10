@@ -1,14 +1,6 @@
 import { LngLat } from "@birdplan/shared";
 import { closeRing, getPolygonBounds } from "lib/geo";
 
-const WORLD_RING: LngLat[] = [
-  [-180, -85],
-  [180, -85],
-  [180, 85],
-  [-180, 85],
-  [-180, -85],
-];
-
 export const CUSTOM_AREA_COLOR = "#2563eb";
 export const MAX_CUSTOM_AREA_POINTS = 200;
 
@@ -30,11 +22,3 @@ export const getAreaOutlinePoints = (area: LngLat[], width: number, height: numb
 };
 
 export const toAreaPolygon = (area: LngLat[]): GeoJSON.Polygon => ({ type: "Polygon", coordinates: [closeRing(area)] });
-
-export const buildAreaLayer = (area: LngLat[]): GeoJSON.FeatureCollection => ({
-  type: "FeatureCollection",
-  features: [
-    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [WORLD_RING, closeRing(area)] } },
-    { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: closeRing(area) } },
-  ],
-});

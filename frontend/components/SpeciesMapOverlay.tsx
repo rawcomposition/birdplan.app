@@ -35,7 +35,6 @@ export default function SpeciesMapOverlay({ onOutsideClick, onHotspotClick, obsL
             onHotspotClick={onHotspotClick}
             obsLayer={obsLayer}
             bounds={trip.bounds}
-            area={trip.customArea}
           />
         )}
       </div>

@@ -2,10 +2,9 @@ import React from "react";
 import Map, { Source, Layer, GeolocateControl } from "react-map-gl/mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
 import { Marker as MarkerT } from "lib/types";
-import { Trip, CustomMarker, LngLat } from "@birdplan/shared";
+import { Trip, CustomMarker } from "@birdplan/shared";
 import { markerIcons } from "lib/icons";
 import { markerColors, markerColorExpression, getLatLngFromBounds } from "lib/helpers";
-import { buildAreaLayer, CUSTOM_AREA_COLOR } from "lib/customArea";
 import clsx from "clsx";
 import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
@@ -13,7 +12,6 @@ import { HotspotFilters, DEFAULT_HOTSPOT_FILTERS } from "stores/hotspotFilterPre
 
 type Props = {
   bounds: Trip["bounds"];
-  area?: LngLat[] | null;
   markers?: MarkerT[];
   customMarkers?: CustomMarker[];
   hotspotLayer?: any;
@@ -55,7 +53,6 @@ const placeImage = (marker: CustomMarker) => `place-${marker.icon in markerIcons
 
 export default function Mapbox({
   bounds,
-  area,
   markers,
   customMarkers,
   onHotspotClick,
@@ -266,7 +263,6 @@ export default function Mapbox({
           [bounds.minX, bounds.minY],
           [bounds.maxX, bounds.maxY],
         ]}
-        fitBoundsOptions={{ padding: area ? 48 : 0 }}
       >
         <GeolocateControl
           positionOptions={{ enableHighAccuracy: true }}
@@ -282,30 +278,6 @@ export default function Mapbox({
             marginBottom: "1rem",
           }}
         />
-        {area && (
-          <Source id="area-layer" type="geojson" data={buildAreaLayer(area)}>
-            <Layer
-              id="area-mask"
-              type="fill"
-              filter={["==", ["geometry-type"], "Polygon"]}
-              paint={{ "fill-color": "#000", "fill-opacity": showSatellite ? 0.4 : 0.14 }}
-            />
-            <Layer
-              id="area-outline-halo"
-              type="line"
-              filter={["==", ["geometry-type"], "LineString"]}
-              layout={{ "line-join": "round" }}
-              paint={{ "line-color": "rgba(255,255,255,0.7)", "line-width": 5 }}
-            />
-            <Layer
-              id="area-outline"
-              type="line"
-              filter={["==", ["geometry-type"], "LineString"]}
-              layout={{ "line-join": "round" }}
-              paint={{ "line-color": CUSTOM_AREA_COLOR, "line-width": 2 }}
-            />
-          </Source>
-        )}
         {hotspotLayer && (
           <Source id="hotspot-layer" type="geojson" data={hotspotLayer}>
             {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
