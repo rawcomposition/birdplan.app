@@ -30,7 +30,13 @@ export default function SpeciesMapOverlay({ onOutsideClick, onHotspotClick, obsL
       </MapOverlay>
       <div className="w-full grow relative">
         {trip?.bounds && (
-          <MapBox key={trip._id} onHotspotClick={onHotspotClick} obsLayer={obsLayer} bounds={trip.bounds} />
+          <MapBox
+            key={trip._id}
+            onHotspotClick={onHotspotClick}
+            obsLayer={obsLayer}
+            bounds={trip.bounds}
+            area={trip.customArea}
+          />
         )}
       </div>
     </div>

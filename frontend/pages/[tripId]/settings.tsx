@@ -17,10 +17,12 @@ import NotFound from "components/NotFound";
 import useMutation from "hooks/useMutation";
 import useResolvedRegion from "hooks/useResolvedRegion";
 import RegionFields from "components/RegionFields";
+import CustomAreaField from "components/CustomAreaField";
+import useCustomAreaHotspotCount from "hooks/useCustomAreaHotspotCount";
 import LoadingState from "components/LoadingState";
 import { useQueryClient } from "@tanstack/react-query";
-import { getRegionCode, validateRegionFields, RegionFieldsValue } from "lib/region";
-import { Trip } from "@birdplan/shared";
+import { getRegionCode, getRegionLabel, validateRegionFields, RegionFieldsValue } from "lib/region";
+import { LngLat, Trip } from "@birdplan/shared";
 import dayjs from "dayjs";
 
 const monthOption = (month: number): Option => ({
@@ -62,6 +64,9 @@ function SettingsForm({ trip, initialRegion, isOwner }: SettingsFormProps) {
   const [startMonth, setStartMonth] = React.useState<Option>(monthOption(trip.startMonth));
   const [endMonth, setEndMonth] = React.useState<Option>(monthOption(trip.endMonth));
   const [region, setRegion] = React.useState<RegionFieldsValue>(initialRegion);
+  const [customArea, setCustomArea] = React.useState<LngLat[] | null>(trip.customArea ?? null);
+  const regionCode = validateRegionFields(region) ? null : getRegionCode(region);
+  const areaHotspotCount = useCustomAreaHotspotCount(regionCode, customArea);
 
   const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -104,12 +109,14 @@ function SettingsForm({ trip, initialRegion, isOwner }: SettingsFormProps) {
     if (!name) return toast.error("Please enter a name");
     const regionError = validateRegionFields(region);
     if (regionError) return toast.error(regionError);
+    if (areaHotspotCount === 0) return toast.error("Your custom area is outside the selected region");
     if (!startDate) return toast.error("Please choose a start date");
     if (!endDate) return toast.error("Please choose an end date");
     if (endDate < startDate) return toast.error("End date must be on or after the start date");
     updateTripMutation.mutate({
       name,
       region: getRegionCode(region)!,
+      customArea,
       startDate,
       endDate,
       startMonth: Number(startMonth.value),
@@ -171,6 +178,16 @@ function SettingsForm({ trip, initialRegion, isOwner }: SettingsFormProps) {
           />
 
           <RegionFields value={region} onChange={setRegion} />
+
+          {regionCode && (
+            <CustomAreaField
+              region={regionCode}
+              regionLabel={getRegionLabel(region)}
+              value={customArea}
+              hotspotCount={areaHotspotCount}
+              onChange={setCustomArea}
+            />
+          )}
         </Card>
 
         <div className="mt-6 flex justify-end items-center gap-3">

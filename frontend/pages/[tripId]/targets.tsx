@@ -34,6 +34,7 @@ export default function TripTargets() {
   const handleContainerClick = useCloseOnOutsideClick();
   const { obs, obsLayer } = useFetchSpeciesObs({
     region: trip?.region,
+    customArea: trip?.customArea,
     code: selectedSpecies?.code,
   });
 
@@ -48,9 +49,11 @@ export default function TripTargets() {
     data: regionData,
     isLoading: isLoadingTargets,
     error: targetsError,
+    isAreaTooLarge,
     refetch: refetchTargets,
   } = useDownloadTargets({
     region: trip?.region,
+    customArea: trip?.customArea,
     startMonth: trip?.startMonth,
     endMonth: trip?.endMonth,
     enabled: !!trip,
@@ -180,11 +183,18 @@ export default function TripTargets() {
               <EmptyState
                 className="mt-4"
                 variant="destructive"
-                title="Error loading targets"
+                title={isAreaTooLarge ? "Custom area is too large" : "Error loading targets"}
+                description={
+                  isAreaTooLarge
+                    ? "Targets can't be loaded for an area this big. Make it smaller in trip settings."
+                    : undefined
+                }
                 action={
-                  <Button variant="outline-destructive" onClick={() => refetchTargets()}>
-                    Try Again
-                  </Button>
+                  !isAreaTooLarge && (
+                    <Button variant="outline-destructive" onClick={() => refetchTargets()}>
+                      Try Again
+                    </Button>
+                  )
                 }
               />
             )}
@@ -195,12 +205,15 @@ export default function TripTargets() {
                 description={
                   showStarred || (showMutual && isGroup) || search
                     ? "Try clearing your filters."
-                    : "It looks like you have already seen all the species in this region."
+                    : `It looks like you have already seen all the species in this ${trip?.customArea ? "area" : "region"}.`
                 }
               />
             )}
             {!isLoadingTargets && !targetsError && !regionData?.items?.length && (
-              <EmptyState className="mt-4" title="No target data available for this region" />
+              <EmptyState
+                className="mt-4"
+                title={`No target data available for this ${trip?.customArea ? "area" : "region"}`}
+              />
             )}
             {!!truncatedTargets?.length && (
               <Card className="overflow-hidden">

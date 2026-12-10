@@ -1,7 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 import type { Context } from "hono";
 import { customAlphabet } from "nanoid";
-import type { Trip, Hotspot, Session } from "@birdplan/shared";
+import type { Trip, Hotspot, Session, LngLat } from "@birdplan/shared";
 import { validateSessionToken } from "lib/session.js";
 import { INVITE_EXPIRATION_DAYS } from "lib/config.js";
 
@@ -72,6 +72,30 @@ export const getBounds = async (regionString: string) => {
     { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
   );
   return combinedBounds;
+};
+
+const MAX_CUSTOM_AREA_POINTS = 200;
+
+const isLngLat = (value: unknown): value is LngLat =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  value.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+  Math.abs(value[0]) <= 180 &&
+  Math.abs(value[1]) <= 90;
+
+export const parseCustomArea = (value: unknown): LngLat[] | null => {
+  if (value == null) return null;
+  if (!Array.isArray(value) || value.length < 3 || value.length > MAX_CUSTOM_AREA_POINTS || !value.every(isLngLat)) {
+    throw new HTTPException(400, { message: "Invalid custom area" });
+  }
+  const round = (n: number) => Math.round(n * 1e5) / 1e5;
+  return value.map(([lng, lat]) => [round(lng), round(lat)]);
+};
+
+export const getAreaBounds = (area: LngLat[]): Trip["bounds"] => {
+  const lngs = area.map(([lng]) => lng);
+  const lats = area.map(([, lat]) => lat);
+  return { minX: Math.min(...lngs), maxX: Math.max(...lngs), minY: Math.min(...lats), maxY: Math.max(...lats) };
 };
 
 export function getGooglePlaceUrl(lat: number, lng: number, placeId?: string) {

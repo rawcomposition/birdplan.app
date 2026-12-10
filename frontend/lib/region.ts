@@ -84,3 +84,16 @@ export const validateRegionFields = (v: RegionFieldsValue): string | null => {
     return "Please select a state/province";
   return null;
 };
+
+const joinLabels = (options: Option[]) => {
+  if (options.length === 1) return options[0].label;
+  if (options.length === 2) return `${options[0].label} and ${options[1].label}`;
+  return "the selected regions";
+};
+
+export const getRegionLabel = (v: RegionFieldsValue): string => {
+  if (v.isManualRegion) return "this region";
+  if (v.counties?.length) return joinLabels(v.counties);
+  if (v.states?.length) return joinLabels(v.states);
+  return v.country?.label || "this region";
+};

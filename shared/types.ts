@@ -1,3 +1,5 @@
+export type LngLat = [number, number];
+
 export type Trip = {
   _id: string;
   ownerId: string;
@@ -5,6 +7,7 @@ export type Trip = {
   isPublic: boolean;
   name: string;
   region: string;
+  customArea?: LngLat[] | null;
   bounds: {
     minX: number;
     maxX: number;
@@ -339,6 +342,7 @@ export type IntegrationToken = {
 export type TripInput = {
   name: string;
   region: string;
+  customArea?: LngLat[] | null;
   startDate?: string;
   endDate?: string;
   startMonth: number;
@@ -350,6 +354,7 @@ export type TripInput = {
 export type TripUpdateInput = {
   name: string;
   region: string;
+  customArea?: LngLat[] | null;
   startDate?: string;
   endDate?: string;
   startMonth: number;

@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { rateLimiter } from "hono-rate-limiter";
 import trip from "./[tripId]/index.js";
-import { authenticate, getBounds, validateTripDates } from "lib/utils.js";
+import { authenticate, getAreaBounds, getBounds, parseCustomArea, validateTripDates } from "lib/utils.js";
+import { getTripImageUrl } from "lib/mapbox.js";
 import { connect, Trip, Participant, IntegrationToken, User } from "lib/db.js";
 import { uploadMapboxImageToStorage, imageUrl } from "lib/storage.js";
 import { SHARE_CODE_TTL_MINUTES } from "lib/config.js";
@@ -250,16 +251,16 @@ trips.get("/", async (c) => {
 trips.post("/", async (c) => {
   const session = await authenticate(c);
 
-  const { listId, includeNotes = true, ...data } = await c.req.json<TripInput>();
+  const { listId, includeNotes = true, customArea: rawCustomArea, ...data } = await c.req.json<TripInput>();
   validateTripDates(data);
+  const customArea = parseCustomArea(rawCustomArea);
 
-  const bounds = await getBounds(data.region);
-  if (!bounds) {
+  const regionBounds = await getBounds(data.region);
+  if (!regionBounds) {
     throw new HTTPException(500, { message: "Failed to fetch region info" });
   }
-
-  const mapboxImgUrl = `https://api.mapbox.com/styles/v1/mapbox/outdoors-v11/static/[${bounds?.minX},${bounds?.minY},${bounds?.maxX},${bounds?.maxY}]/300x185@2x?access_token=${process.env.MAPBOX_SERVER_KEY}&padding=30`;
-  const imgUrl = await uploadMapboxImageToStorage(mapboxImgUrl);
+  const bounds = customArea ? getAreaBounds(customArea) : regionBounds;
+  const imgUrl = await uploadMapboxImageToStorage(getTripImageUrl(bounds, customArea));
 
   await connect();
   const user = await User.findOne({ _id: session.userId }).select("name").lean();
@@ -276,6 +277,7 @@ trips.post("/", async (c) => {
 
   const trip = await Trip.create({
     ...data,
+    ...(customArea ? { customArea } : {}),
     ownerId: session.userId,
     ownerName,
     bounds,

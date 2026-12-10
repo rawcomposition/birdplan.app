@@ -25,11 +25,13 @@ import AddToTrip from "modals/AddToTrip";
 import HotspotListForm from "modals/HotspotListForm";
 import GenerateMagicLink from "modals/GenerateMagicLink";
 import Share from "modals/Share";
+import CustomArea from "modals/CustomArea";
 
 type ModalConfig = {
   Component: React.ComponentType<any>;
   maxHeight?: number | string;
   maxWidth?: number | string;
+  persistent?: boolean;
 };
 
 const modals: Record<ModalId, ModalConfig> = {
@@ -50,6 +52,7 @@ const modals: Record<ModalId, ModalConfig> = {
   hotspotListForm: { Component: HotspotListForm, maxWidth: 400 },
   generateMagicLink: { Component: GenerateMagicLink },
   share: { Component: Share },
+  customArea: { Component: CustomArea, maxWidth: 1080, persistent: true },
 };
 
 const PositionContext = React.createContext<ModalPosition | null>(null);
@@ -86,7 +89,7 @@ const ModalLayerContent = ({
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const { Component, maxHeight, maxWidth } = modals[entry.modalId];
+  const { Component, maxHeight, maxWidth, persistent } = modals[entry.modalId];
   const position = MODAL_POSITIONS[entry.modalId];
 
   const handleDismiss = () => {
@@ -100,6 +103,7 @@ const ModalLayerContent = ({
         position={position}
         maxHeight={maxHeight}
         maxWidth={maxWidth}
+        persistent={persistent}
         open={mounted && !entry.closing}
         onClose={handleDismiss}
       >

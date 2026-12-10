@@ -23,6 +23,7 @@ import useFetchSpeciesObs from "hooks/useFetchSpeciesObs";
 import useTripMutation from "hooks/useTripMutation";
 import { OPENBIRDING_API_URL } from "lib/config";
 import { dateTimeToRelative } from "lib/helpers";
+import { filterToArea, getPolygonBounds } from "lib/geo";
 import { getMonthRange } from "lib/targets";
 import { useSpeciesHotspotPreferences } from "stores/speciesHotspotPreferences";
 import { useTargetPreferencesStore } from "stores/targetPreferences";
@@ -43,6 +44,7 @@ export default function SpeciesDetail() {
 
   const { data: regionData } = useDownloadTargets({
     region: trip?.region,
+    customArea: trip?.customArea,
     startMonth: trip?.startMonth,
     endMonth: trip?.endMonth,
     enabled: !!trip,
@@ -63,7 +65,11 @@ export default function SpeciesDetail() {
     }),
   });
 
-  const { obs, obsLayer } = useFetchSpeciesObs({ region: trip?.region, code: speciesCode });
+  const { obs, obsLayer } = useFetchSpeciesObs({
+    region: trip?.region,
+    customArea: trip?.customArea,
+    code: speciesCode,
+  });
   const regionCode = trip?.region.split(",")[0] || "";
 
   const lastSeenByLocId: Record<string, string> = {};
@@ -98,11 +104,22 @@ export default function SpeciesDetail() {
     scopedLocationIds = locationIds;
   }
 
+  const customArea = trip?.customArea;
+  const areaBbox = customArea ? getPolygonBounds(customArea) : null;
+  const areaBounds = areaBbox && {
+    minLng: areaBbox.minX,
+    minLat: areaBbox.minY,
+    maxLng: areaBbox.maxX,
+    maxLat: areaBbox.maxY,
+  };
+
   const queryBody = {
     sortBy: apiSortBy,
     ...(period === "trip" && months ? { months } : {}),
     ...(minObservations > 1 ? { minObservations } : {}),
-    ...(scopedLocationIds ? { locationIds: scopedLocationIds } : { region: trip?.region, limit: 500 }),
+    ...(scopedLocationIds
+      ? { locationIds: scopedLocationIds }
+      : { region: trip?.region, limit: 500, ...(areaBounds ? { bbox: areaBounds } : {}) }),
   };
 
   const queryEnabled =
@@ -132,7 +149,8 @@ export default function SpeciesDetail() {
   });
 
   const hotspotNameById = new Map(savedHotspots.map((h) => [h.id, h.name]));
-  const hotspotItems: HotspotItem[] = (rankings?.items || []).map((it) => {
+  const rankedHotspots = scopedLocationIds ? rankings?.items || [] : filterToArea(rankings?.items || [], customArea);
+  const hotspotItems: HotspotItem[] = rankedHotspots.map((it) => {
     const obsDt = lastSeenByLocId[it.id];
     return {
       ...it,
@@ -221,7 +239,7 @@ export default function SpeciesDetail() {
           <BackLink to={`/${trip?._id}/targets`} label="Back to targets" className="mb-4" />
 
           {!target && regionData?.items && (
-            <Alert variant="warning">Species not found in this region&apos;s targets.</Alert>
+            <Alert variant="warning">Species not found in this {customArea ? "area" : "region"}&apos;s targets.</Alert>
           )}
 
           <SpeciesHero
