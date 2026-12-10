@@ -7,7 +7,7 @@ import { useSessionToken } from "lib/sessionToken";
 import { HttpError } from "lib/http";
 import { formatMonthRange, getTripIdFromPath } from "lib/helpers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHotspotFilters } from "stores/hotspotFilterPreferences";
+import { useHotspotFilters, useTripShowAllHotspots } from "stores/hotspotFilterPreferences";
 
 type SelectedSpecies = {
   code: string;
@@ -19,11 +19,9 @@ type SetState<T> = T | ((prev: T) => T);
 type TripUiState = {
   selectedSpecies?: SelectedSpecies;
   selectedMarkerId?: string;
-  showAllHotspots: boolean;
   showSatellite: boolean;
   setSelectedSpecies: (species?: SelectedSpecies) => void;
   setSelectedMarkerId: (id?: string) => void;
-  setShowAllHotspots: (show: SetState<boolean>) => void;
   setShowSatellite: (show: SetState<boolean>) => void;
 };
 
@@ -31,11 +29,9 @@ const resolve = <T,>(value: SetState<T>, prev: T): T =>
   typeof value === "function" ? (value as (prev: T) => T)(prev) : value;
 
 const useTripUiStore = create<TripUiState>((set) => ({
-  showAllHotspots: false,
   showSatellite: false,
   setSelectedSpecies: (selectedSpecies) => set({ selectedSpecies }),
   setSelectedMarkerId: (selectedMarkerId) => set({ selectedMarkerId }),
-  setShowAllHotspots: (show) => set((s) => ({ showAllHotspots: resolve(show, s.showAllHotspots) })),
   setShowSatellite: (show) => set((s) => ({ showSatellite: resolve(show, s.showSatellite) })),
 }));
 
@@ -80,6 +76,7 @@ export const useTrip = () => {
 
   const ui = useTripUiStore();
   const { hotspotFilters, setHotspotFilters } = useHotspotFilters("trip");
+  const { showAllHotspots, setShowAllHotspots } = useTripShowAllHotspots(id);
   const errorStatus = error instanceof HttpError ? error.status : undefined;
   const is404 = !!id && !trip && !isLoading && (errorStatus === 404 || errorStatus === 403);
 
@@ -95,12 +92,12 @@ export const useTrip = () => {
     is404,
     selectedMarkerId: ui.selectedMarkerId,
     dateRangeLabel,
-    showAllHotspots: ui.showAllHotspots,
+    showAllHotspots,
     showSatellite: ui.showSatellite,
     hotspotFilters,
     setSelectedSpecies: ui.setSelectedSpecies,
     setSelectedMarkerId: ui.setSelectedMarkerId,
-    setShowAllHotspots: ui.setShowAllHotspots,
+    setShowAllHotspots,
     setShowSatellite: ui.setShowSatellite,
     setHotspotFilters,
     refetch,

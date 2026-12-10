@@ -55,15 +55,6 @@ export default function Trip() {
     open("hotspot", { hotspot });
   };
 
-  const tripIsLoaded = !!trip;
-  const tripIsNew = trip?.hotspots.length === 0;
-
-  React.useEffect(() => {
-    if (tripIsLoaded && tripIsNew) {
-      setShowAllHotspots(true);
-    }
-  }, [tripIsLoaded, tripIsNew]);
-
   return (
     <>
       {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
