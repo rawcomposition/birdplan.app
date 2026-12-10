@@ -52,7 +52,7 @@ const modals: Record<ModalId, ModalConfig> = {
   hotspotListForm: { Component: HotspotListForm, maxWidth: 400 },
   generateMagicLink: { Component: GenerateMagicLink },
   share: { Component: Share },
-  customArea: { Component: CustomArea, maxWidth: 1080, persistent: true },
+  customArea: { Component: CustomArea, maxWidth: 1080, maxHeight: "90vh", persistent: true },
 };
 
 const PositionContext = React.createContext<ModalPosition | null>(null);

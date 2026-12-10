@@ -25,7 +25,7 @@ const fetchAreaTargets = async (
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ region, polygon, months }),
   });
-  if (res.status === 400) throw new AreaTooLargeError();
+  if (res.status === 422) throw new AreaTooLargeError();
   if (!res.ok) throw new Error("Failed to load targets");
   return res.json();
 };

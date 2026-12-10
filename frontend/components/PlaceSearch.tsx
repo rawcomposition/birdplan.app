@@ -28,6 +28,7 @@ type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 type Props = {
   className?: string;
   bounds?: Bounds;
+  restrictToBounds?: boolean;
   focus?: boolean;
   onChange: (value: PlaceSearchResult) => void;
 };
@@ -35,19 +36,19 @@ type Props = {
 const formatContext = ({ street, city, state, country }: PhotonFeature["properties"]) =>
   [street, city, state, country].filter(Boolean).join(", ");
 
-const boundsToParams = ({ minX, minY, maxX, maxY }: Bounds) => ({
-  bbox: `${minX},${minY},${maxX},${maxY}`,
+const boundsToParams = ({ minX, minY, maxX, maxY }: Bounds, restrictToBounds: boolean) => ({
+  ...(restrictToBounds ? { bbox: `${minX},${minY},${maxX},${maxY}` } : {}),
   lat: (minY + maxY) / 2,
   lon: (minX + maxX) / 2,
 });
 
-export default function PlaceSearch({ className, bounds, onChange, focus }: Props) {
+export default function PlaceSearch({ className, bounds, restrictToBounds = true, onChange, focus }: Props) {
   const [search, setSearch] = React.useState("");
   const [activeIndex, setActiveIndex] = React.useState(0);
   const query = useDebouncedValue(search.trim());
 
   const { data, isFetching } = useQuery<{ features: PhotonFeature[] }>({
-    queryKey: [PHOTON_API_URL, { q: query, limit: 10, lang: "en", ...(bounds ? boundsToParams(bounds) : {}) }],
+    queryKey: [PHOTON_API_URL, { q: query, limit: 10, lang: "en", ...(bounds ? boundsToParams(bounds, restrictToBounds) : {}) }],
     enabled: query.length >= 2,
     staleTime: 5 * 60 * 1000,
   });

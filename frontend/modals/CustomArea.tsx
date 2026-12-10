@@ -9,6 +9,7 @@ import { MAX_CUSTOM_AREA_POINTS } from "lib/customArea";
 import { filterToArea } from "lib/geo";
 import { cn } from "lib/utils";
 import { useModal } from "stores/modals";
+import type { CustomAreaMapHandle } from "components/CustomAreaMap";
 
 const CustomAreaMap = React.lazy(() => import("components/CustomAreaMap"));
 
@@ -22,18 +23,25 @@ type Props = {
 export default function CustomArea({ region, regionLabel, initialArea, onSave }: Props) {
   const { close } = useModal();
   const [area, setArea] = React.useState<LngLat[] | null>(initialArea);
+  const mapRef = React.useRef<CustomAreaMapHandle>(null);
+
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (!mapRef.current?.cancelDrawing()) close();
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [close]);
   const { data: hotspots, isLoading, isError, refetch } = useRegionHotspots(region, { showLoading: false });
 
   const total = hotspots?.length ?? 0;
   const insideCount = area && hotspots ? filterToArea(hotspots, area).length : null;
 
-  const problem = !area
-    ? null
-    : area.length > MAX_CUSTOM_AREA_POINTS
+  const problem =
+    area && area.length > MAX_CUSTOM_AREA_POINTS
       ? "That outline has too many points. Start over with a simpler shape."
-      : insideCount === 0
-        ? `No hotspots in ${regionLabel} fall inside this area.`
-        : null;
+      : null;
 
   const canSave = !!area && !problem;
 
@@ -45,14 +53,14 @@ export default function CustomArea({ region, regionLabel, initialArea, onSave }:
 
   return (
     <>
-      <Header>{initialArea ? "Edit custom area" : "Draw a custom area"}</Header>
-      <p className="px-6 pt-1.5 pr-14 text-sm text-muted-foreground sm:px-7">
+      <Header>Refine area</Header>
+      <p className="px-6 pt-2 text-sm text-muted-foreground sm:px-7">
         Outline the part of {regionLabel} you plan to bird. Hotspots and targets outside it are left out of this trip.
       </p>
-      <Body noPadding className="pt-4">
-        <div className="relative h-[min(60vh,600px)] min-h-[320px] w-full border-y bg-muted">
+      <Body noPadding className="flex flex-col pt-4">
+        <div className="relative h-[min(60vh,600px)] min-h-[240px] w-full border-y bg-muted">
           {isLoading && <LoadingState className="h-full py-0" />}
-          {isError && (
+          {isError && !hotspots && (
             <div className="flex h-full items-center justify-center p-6">
               <EmptyState
                 variant="destructive"
@@ -68,7 +76,13 @@ export default function CustomArea({ region, regionLabel, initialArea, onSave }:
           )}
           {hotspots && total > 0 && (
             <React.Suspense fallback={<LoadingState className="h-full py-0" />}>
-              <CustomAreaMap hotspots={hotspots} initialArea={initialArea} area={area} onAreaChange={setArea} />
+              <CustomAreaMap
+                ref={mapRef}
+                hotspots={hotspots}
+                initialArea={initialArea}
+                area={area}
+                onAreaChange={setArea}
+              />
             </React.Suspense>
           )}
         </div>

@@ -14,8 +14,14 @@ export const getPolygonBounds = (polygon: LngLat[]): Bounds =>
     { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
   );
 
-export const getPointsBounds = (points: Located[]): Bounds | null =>
-  points.length ? getPolygonBounds(points.map((it) => [it.lng, it.lat])) : null;
+export const getPointsBounds = (points: Located[]): Bounds | null => {
+  if (!points.length) return null;
+  const bounds = getPolygonBounds(points.map((it) => [it.lng, it.lat]));
+  if (bounds.maxX - bounds.minX <= 180) return bounds;
+  const east = points.filter((it) => it.lng >= 0);
+  const west = points.filter((it) => it.lng < 0);
+  return getPointsBounds(east.length >= west.length ? east : west);
+};
 
 export const isPointInPolygon = (lng: number, lat: number, polygon: LngLat[]) => {
   let inside = false;

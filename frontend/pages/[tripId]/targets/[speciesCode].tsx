@@ -65,7 +65,7 @@ export default function SpeciesDetail() {
     }),
   });
 
-  const { obs, obsLayer } = useFetchSpeciesObs({
+  const { obs, allObs, obsLayer } = useFetchSpeciesObs({
     region: trip?.region,
     customArea: trip?.customArea,
     code: speciesCode,
@@ -73,7 +73,7 @@ export default function SpeciesDetail() {
   const regionCode = trip?.region.split(",")[0] || "";
 
   const lastSeenByLocId: Record<string, string> = {};
-  obs.forEach((o) => {
+  allObs.forEach((o) => {
     if (!o.obsDt) return;
     const existing = lastSeenByLocId[o.id];
     if (!existing || o.obsDt > existing) lastSeenByLocId[o.id] = o.obsDt;
@@ -91,7 +91,8 @@ export default function SpeciesDetail() {
   if (recentDays != null) {
     const cutoff = new Date(nowMs - recentDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const ids = new Set<string>();
-    for (const o of obs) if (o.obsDt && o.obsDt >= cutoff) ids.add(o.id);
+    const recentObs = scope === "saved" ? allObs : obs;
+    for (const o of recentObs) if (o.obsDt && o.obsDt >= cutoff) ids.add(o.id);
     recentLocIds = [...ids];
   }
 

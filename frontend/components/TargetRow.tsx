@@ -22,6 +22,7 @@ type PropsT = Target & {
   img?: { url: string; by?: string };
   lastReport?: RecentSpecies;
   loadingRecent?: boolean;
+  showLastSeen?: boolean;
   addStar: (input: { code: string }) => void;
   removeStar: (input: { code: string }) => void;
 };
@@ -44,6 +45,7 @@ function TargetRow({
   img,
   lastReport,
   loadingRecent,
+  showLastSeen = true,
   addStar,
   removeStar,
 }: PropsT) {
@@ -92,13 +94,15 @@ function TargetRow({
           <MonthlyFrequencyChart monthly={monthly} startMonth={startMonth} endMonth={endMonth} variant="mini" />
         )}
       </td>
-      <td className="text-[14px] text-gray-600 hidden sm:table-cell">
-        {lastReport?.date
-          ? dateTimeToRelative(lastReport.date, regionCode, true)
-          : loadingRecent
-            ? "loading last seen..."
-            : "> 30 days ago"}
-      </td>
+      {showLastSeen && (
+        <td className="text-[14px] text-gray-600 hidden sm:table-cell">
+          {lastReport?.date
+            ? dateTimeToRelative(lastReport.date, regionCode, true)
+            : loadingRecent
+              ? "loading last seen..."
+              : "> 30 days ago"}
+        </td>
+      )}
       <td>
         <div className="flex items-center gap-4 sm:gap-6 mr-4 sm:mr-6 ml-2 justify-end whitespace-nowrap">
           {isStarred ? (

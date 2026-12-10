@@ -31,15 +31,15 @@ export default function useFetchSpeciesObs({ region, customArea, code }: Props) 
     retry: 2,
   });
 
-  const obs: Obs[] =
-    filterToArea(data || [], customArea).map(({ lat, lng, locId, locationPrivate, locName, obsDt }: any) => ({
-      lat,
-      lng,
-      id: locId,
-      name: locName,
-      isPersonal: locationPrivate,
-      obsDt,
-    }));
+  const allObs: Obs[] = (data || []).map(({ lat, lng, locId, locationPrivate, locName, obsDt }: any) => ({
+    lat,
+    lng,
+    id: locId,
+    name: locName,
+    isPersonal: locationPrivate,
+    obsDt,
+  }));
+  const obs = filterToArea(allObs, customArea);
 
   const hasFetched = obs.length > 0;
 
@@ -64,5 +64,5 @@ export default function useFetchSpeciesObs({ region, customArea, code }: Props) 
       }
     : null;
 
-  return { obs, obsLayer: layer };
+  return { obs, allObs, obsLayer: layer };
 }

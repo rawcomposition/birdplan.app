@@ -62,7 +62,12 @@ export default function AddPlace() {
           <div className="flex flex-col gap-5 w-full">
             {!place && (
               <Field label="Find a place">
-                <PlaceSearch onChange={handleSelectPlace} bounds={trip?.bounds} focus />
+                <PlaceSearch
+                  onChange={handleSelectPlace}
+                  bounds={trip?.bounds}
+                  restrictToBounds={!trip?.customArea}
+                  focus
+                />
                 <p className="text-xs text-gray-500 mt-1">
                   Search for an airport, restaurant, hotel, or any other place.
                 </p>

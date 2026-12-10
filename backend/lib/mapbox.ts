@@ -68,7 +68,7 @@ const encodePolyline = (points: LngLat[]) => {
 
 export const getTripImageUrl = (bounds: Trip["bounds"], customArea?: LngLat[] | null) => {
   const overlay = customArea
-    ? `path-2+2563eb-0.9+2563eb-0.12(${encodeURIComponent(encodePolyline([...customArea, customArea[0]]))})/`
+    ? `path-2+2563eb-1+2563eb-0.15(${encodeURIComponent(encodePolyline([...customArea, customArea[0]]))})/`
     : "";
   return `https://api.mapbox.com/styles/v1/mapbox/outdoors-v11/static/${overlay}[${bounds.minX},${bounds.minY},${bounds.maxX},${bounds.maxY}]/300x185@2x?access_token=${process.env.MAPBOX_SERVER_KEY}&padding=30`;
 };

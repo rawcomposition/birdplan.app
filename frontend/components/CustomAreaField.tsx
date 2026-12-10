@@ -15,13 +15,10 @@ type Props = {
 
 export default function CustomAreaField({ region, regionLabel, value, hotspotCount, onChange }: Props) {
   const { open } = useModal();
-  const isOutsideRegion = hotspotCount === 0;
-
-  const openEditor = () =>
-    open("customArea", { region, regionLabel, initialArea: isOutsideRegion ? null : value, onSave: onChange });
+  const openEditor = () => open("customArea", { region, regionLabel, initialArea: value, onSave: onChange });
 
   return (
-    <Field label="Custom area" isOptional>
+    <Field label="Refine area" isOptional>
       {value ? (
         <div className="flex items-center gap-3 rounded-[13px] border-[1.5px] border-border bg-card p-2 pr-3">
           <button
@@ -33,27 +30,23 @@ export default function CustomAreaField({ region, regionLabel, value, hotspotCou
             <svg viewBox="0 0 80 56" className="h-full w-full" aria-hidden="true">
               <polygon
                 points={getAreaOutlinePoints(value, 80, 56, 8)}
-                className="fill-primary/15 stroke-primary"
+                className="fill-link/15 stroke-link"
                 strokeWidth={1.5}
                 strokeLinejoin="round"
               />
             </svg>
           </button>
           <div className="min-w-0 flex-1">
-            {isOutsideRegion ? (
-              <p className="text-sm font-semibold text-destructive">Outside the selected region</p>
-            ) : (
-              <p className="text-sm font-semibold text-foreground tabular-nums">
-                {hotspotCount === undefined
-                  ? "Area drawn"
-                  : `${hotspotCount.toLocaleString()} ${hotspotCount === 1 ? "hotspot" : "hotspots"} inside`}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {isOutsideRegion ? "Redraw the area or remove it." : "Hotspots and targets are limited to this area."}
+            <p className="text-sm font-semibold text-foreground tabular-nums">
+              {hotspotCount === undefined
+                ? "Area drawn"
+                : `${hotspotCount.toLocaleString()} ${hotspotCount === 1 ? "hotspot" : "hotspots"} inside`}
+            </p>
+            <p className="hidden text-xs text-muted-foreground sm:block">
+              Hotspots and targets are limited to this area.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={openEditor}>
+          <Button variant="link" className="text-sm" onClick={openEditor}>
             Edit
           </Button>
           <Button variant="ghost" size="icon" onClick={() => onChange(null)} aria-label="Remove custom area">
@@ -64,10 +57,10 @@ export default function CustomAreaField({ region, regionLabel, value, hotspotCou
         <button
           type="button"
           onClick={openEditor}
-          className="flex w-full items-center gap-3 rounded-[13px] border-[1.5px] border-dashed border-input px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5"
+          className="flex w-full items-center gap-3 rounded-[13px] border-[1.5px] border-dashed border-input px-4 py-3 text-left transition-colors hover:border-ring hover:bg-primary/5"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Pentagon className="size-[18px]" />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-link">
+            <Pentagon className="size-4" />
           </span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-foreground">Draw a custom area</span>

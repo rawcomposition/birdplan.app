@@ -1,5 +1,5 @@
 import React from "react";
-import Map, { Layer, NavigationControl, Source } from "react-map-gl/mapbox";
+import Map, { Layer, Source } from "react-map-gl/mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
 import {
   TerraDraw,
@@ -23,6 +23,11 @@ type Props = {
   initialArea: LngLat[] | null;
   area: LngLat[] | null;
   onAreaChange: (area: LngLat[] | null) => void;
+  ref?: React.Ref<CustomAreaMapHandle>;
+};
+
+export type CustomAreaMapHandle = {
+  cancelDrawing: () => boolean;
 };
 
 type DrawState = {
@@ -35,14 +40,22 @@ const COMMIT_DELAY_MS = 150;
 const FIT_PADDING = { top: 96, bottom: 40, left: 40, right: 40 };
 const FIT_PADDING_AROUND_AREA = { top: 140, bottom: 90, left: 90, right: 90 };
 const WHITE = "#ffffff";
+const OUTSIDE_HOTSPOT_OPACITY = 0.45;
 const DRAW_LAYER_PREFIX = "td";
 
 const hotspotRadius = ["interpolate", ["linear"], ["zoom"], 4, 2, 7, 3.5, 10, 6, 13, 8];
 
+const getDrawnPolygon = (draw: TerraDraw) => draw.getSnapshot().find((it) => it.geometry.type === "Polygon");
+
 const getDrawnRing = (draw: TerraDraw): LngLat[] => {
-  const polygon = draw.getSnapshot().find((it) => it.geometry.type === "Polygon");
+  const polygon = getDrawnPolygon(draw);
   if (!polygon || polygon.geometry.type !== "Polygon") return [];
   return polygon.geometry.coordinates[0].slice(0, -1).map(([lng, lat]) => [lng, lat]);
+};
+
+const getPointCount = (draw: TerraDraw) => {
+  const committed = getDrawnPolygon(draw)?.properties.committedCoordinateCount;
+  return typeof committed === "number" ? committed : getDrawnRing(draw).length;
 };
 
 const createDraw = (map: MapboxMap, isTouch: boolean) => {
@@ -127,7 +140,7 @@ const getInstruction = ({ isEditing, pointCount }: DrawState, isTouch: boolean) 
   return isTouch ? "Tap the first point to finish" : "Click the first point or double-click to finish";
 };
 
-export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChange }: Props) {
+export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChange, ref }: Props) {
   const isTouch = useMediaQuery("(pointer: coarse)");
   const drawRef = React.useRef<TerraDraw | null>(null);
   const commitTimer = React.useRef<number | undefined>(undefined);
@@ -173,7 +186,7 @@ export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChang
     draw.on("change", () => {
       setDrawState({
         isEditing: draw.getMode() === "select",
-        pointCount: getDrawnRing(draw).length,
+        pointCount: getPointCount(draw),
         canUndo: draw.canUndo(),
       });
       window.clearTimeout(commitTimer.current);
@@ -212,6 +225,14 @@ export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChang
     onAreaChange(null);
   };
 
+  React.useImperativeHandle(ref, () => ({
+    cancelDrawing: () => {
+      if (drawState.isEditing || drawState.pointCount === 0) return false;
+      handleStartOver();
+      return true;
+    },
+  }));
+
   if (!initialBounds) return null;
 
   const showUndo = !drawState.isEditing && drawState.canUndo;
@@ -231,10 +252,10 @@ export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChang
         mapStyle="mapbox://styles/mapbox/outdoors-v11"
         mapboxAccessToken={import.meta.env.VITE_MAPBOX_KEY}
         doubleClickZoom={false}
+        renderWorldCopies={false}
         pitchWithRotate={false}
         onLoad={(e) => handleLoad(e.target)}
       >
-        <NavigationControl showCompass={false} position="bottom-right" />
         {isReady && hotspotLayer && (
           <Source id="area-hotspots" type="geojson" data={hotspotLayer}>
             <Layer
@@ -244,11 +265,12 @@ export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChang
               paint={{
                 // @ts-expect-error react-map-gl expression typing mismatch
                 "circle-radius": hotspotRadius,
-                "circle-color": "#94a3b8",
-                "circle-opacity": 0.55,
-                "circle-stroke-width": 0.5,
-                "circle-stroke-color": "#64748b",
-                "circle-stroke-opacity": 0.55,
+                // @ts-expect-error react-map-gl expression typing mismatch
+                "circle-color": markerColorExpression,
+                "circle-opacity": OUTSIDE_HOTSPOT_OPACITY,
+                "circle-stroke-width": 0.6,
+                "circle-stroke-color": "#555",
+                "circle-stroke-opacity": OUTSIDE_HOTSPOT_OPACITY,
               }}
             />
             <Layer
@@ -270,7 +292,7 @@ export default function CustomAreaMap({ hotspots, initialArea, area, onAreaChang
       </Map>
 
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-center gap-2">
-        <p className="rounded-full border bg-card/95 px-4 py-2 text-center text-[13px] font-medium text-foreground shadow-lg">
+        <p className="rounded-full border bg-card px-4 py-2 text-center text-[13px] font-medium text-foreground shadow-lg">
           {getInstruction(drawState, isTouch)}
         </p>
         {(showUndo || showStartOver) && (

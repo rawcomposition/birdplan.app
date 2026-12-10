@@ -64,7 +64,7 @@ export default function TripTargets() {
   const { isGroup: isGroupList, download: downloadGroupList } = useDownloadGroupLifelist(trip);
 
   const { getSpeciesImg } = useSpeciesImages();
-  const { allSpecies, isLoading: loadingRecent } = useFetchRecentSpecies(trip?.region);
+  const { allSpecies, isLoading: loadingRecent } = useFetchRecentSpecies(trip?.customArea ? undefined : trip?.region);
   const recentByCode = new Map((allSpecies ?? []).map((it) => [it.code, it]));
   const regionCode = trip?.region.split(",")[0] || "";
 
@@ -238,9 +238,11 @@ export default function TripTargets() {
                       <th className="text-left text-muted-foreground font-semibold uppercase tracking-wide text-[11px] py-2.5 md:w-32 lg:w-40 hidden md:table-cell">
                         Chart
                       </th>
-                      <th className="text-left text-muted-foreground font-semibold uppercase tracking-wide text-[11px] py-2.5">
-                        Last seen
-                      </th>
+                      {!trip?.customArea && (
+                        <th className="text-left text-muted-foreground font-semibold uppercase tracking-wide text-[11px] py-2.5">
+                          Last seen
+                        </th>
+                      )}
                       <th className="w-0" />
                     </tr>
                   </thead>
@@ -262,6 +264,7 @@ export default function TripTargets() {
                         img={getSpeciesImg(it.code)}
                         lastReport={recentByCode.get(it.code)}
                         loadingRecent={loadingRecent}
+                        showLastSeen={!trip?.customArea}
                         addStar={addStarMutation.mutate}
                         removeStar={removeStarMutation.mutate}
                       />

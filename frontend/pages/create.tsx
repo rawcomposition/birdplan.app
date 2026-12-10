@@ -14,6 +14,7 @@ import Expander from "components/Expander";
 import RegionFields from "components/RegionFields";
 import CustomAreaField from "components/CustomAreaField";
 import useCustomAreaHotspotCount from "hooks/useCustomAreaHotspotCount";
+import useDebouncedValue from "hooks/useDebouncedValue";
 import CreateTripHero from "components/CreateTripHero";
 import { Bookmark } from "lucide-react";
 import useHotspotLists from "hooks/useHotspotLists";
@@ -45,8 +46,16 @@ const defaultMonth = monthOption(dayjs().month() + 1);
 export default function CreateTrip() {
   const [region, setRegion] = React.useState<RegionFieldsValue>(emptyRegionFieldsValue);
   const [customArea, setCustomArea] = React.useState<LngLat[] | null>(null);
-  const regionCode = validateRegionFields(region) ? null : getRegionCode(region);
+  const regionCode = useDebouncedValue(
+    validateRegionFields(region) ? null : getRegionCode(region),
+    region.isManualRegion ? 500 : 0,
+  );
   const areaHotspotCount = useCustomAreaHotspotCount(regionCode, customArea);
+  const handleRegionChange: React.Dispatch<React.SetStateAction<RegionFieldsValue>> = (action) => {
+    const next = typeof action === "function" ? action(region) : action;
+    if (getRegionCode(next) !== getRegionCode(region)) setCustomArea(null);
+    setRegion(next);
+  };
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
   const [startMonth, setStartMonth] = React.useState<Option>(defaultMonth);
@@ -90,7 +99,6 @@ export default function CreateTrip() {
     if (!name) return toast.error("Please enter a name");
     const regionError = validateRegionFields(region);
     if (regionError) return toast.error(regionError);
-    if (areaHotspotCount === 0) return toast.error("Your custom area is outside the selected region");
     if (!startDate) return toast.error("Please choose a start date");
     if (!endDate) return toast.error("Please choose an end date");
     if (endDate < startDate) return toast.error("End date must be on or after the start date");
@@ -144,7 +152,7 @@ export default function CreateTrip() {
                     <Input name="name" placeholder='E.g. "Galapagos Islands 2020"' autoFocus />
                   </Field>
 
-                  <RegionFields value={region} onChange={setRegion} />
+                  <RegionFields value={region} onChange={handleRegionChange} />
 
                   {regionCode && (
                     <CustomAreaField

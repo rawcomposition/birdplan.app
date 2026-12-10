@@ -288,14 +288,21 @@ export default function Mapbox({
               id="area-mask"
               type="fill"
               filter={["==", ["geometry-type"], "Polygon"]}
-              paint={{ "fill-color": "#0f172a", "fill-opacity": 0.14 }}
+              paint={{ "fill-color": "#000", "fill-opacity": showSatellite ? 0.4 : 0.14 }}
+            />
+            <Layer
+              id="area-outline-halo"
+              type="line"
+              filter={["==", ["geometry-type"], "LineString"]}
+              layout={{ "line-join": "round" }}
+              paint={{ "line-color": "rgba(255,255,255,0.7)", "line-width": 5 }}
             />
             <Layer
               id="area-outline"
               type="line"
               filter={["==", ["geometry-type"], "LineString"]}
               layout={{ "line-join": "round" }}
-              paint={{ "line-color": CUSTOM_AREA_COLOR, "line-width": 2, "line-opacity": 0.85 }}
+              paint={{ "line-color": CUSTOM_AREA_COLOR, "line-width": 2 }}
             />
           </Source>
         )}
