@@ -8,6 +8,14 @@ export default function WhatsNew() {
     <PublicPage documentTitle="What's New | BirdPlan.app">
       <Heading title="What's New" className="mt-12" />
       <div className="prose prose-h2:text-foreground prose-h2:mt-12 prose-ul:list-none prose-ul:pl-4 mb-12">
+        <h2>December 10, 2026</h2>
+        <ul>
+          <li>
+            ✨ <strong>Refine your trip area.</strong> Only birding part of a region? When creating a trip or in trip
+            settings, use <strong>Refine area</strong> to draw an outline on the map. Your hotspots and targets are
+            then limited to that area.
+          </li>
+        </ul>
         <h2>November 29, 2026</h2>
         <ul>
           <li>
