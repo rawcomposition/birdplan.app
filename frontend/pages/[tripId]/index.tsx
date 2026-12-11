@@ -12,12 +12,14 @@ import Icon from "components/Icon";
 import HotspotFilterMenu from "components/HotspotFilterMenu";
 import { Star, Utensils, MapPin } from "lucide-react";
 import { Button } from "components/ui/button";
+import { useSearchParams } from "react-router-dom";
 
 export default function Trip() {
   const { open } = useModal();
   const {
     trip,
     canEdit,
+    selectedMarkerId,
     setSelectedSpecies,
     showAllHotspots,
     setShowAllHotspots,
@@ -27,14 +29,21 @@ export default function Trip() {
     setHotspotFilters,
   } = useTrip();
   const [isAddingMarker, setIsAddingMarker] = React.useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedHotspotId = searchParams.get("hotspot");
+  const linkedMarkerId = searchParams.get("marker");
 
   const savedHotspots = trip?.hotspots || [];
-  const { data } = useRegionHotspots(trip?.region, { area: trip?.customArea });
+  const { data, isLoading } = useRegionHotspots(trip?.region, { area: trip?.customArea });
   const hotspots = data || [];
   useSyncHotspots();
   const hotspotLayer = React.useMemo(
-    () => buildHotspotsLayer(data || [], trip?.hotspots || []),
-    [data, trip?.hotspots]
+    () =>
+      buildHotspotsLayer(
+        (showAllHotspots ? data : data?.filter((it) => it.id === selectedMarkerId)) || [],
+        trip?.hotspots || []
+      ),
+    [data, trip?.hotspots, showAllHotspots, selectedMarkerId]
   );
 
   const savedHotspotMarkers = savedHotspots.map((it) => ({
@@ -47,6 +56,19 @@ export default function Trip() {
 
   const markers = [...savedHotspotMarkers];
   const customMarkers = trip?.markers || [];
+
+  const linkedHotspot = linkedHotspotId
+    ? savedHotspots.find((it) => it.id === linkedHotspotId) || hotspots.find((it) => it.id === linkedHotspotId)
+    : undefined;
+  const linkedMarker = linkedMarkerId ? customMarkers.find((it) => it.id === linkedMarkerId) : undefined;
+  const isResolvingLink = !!linkedHotspotId && !linkedHotspot && isLoading;
+
+  React.useEffect(() => {
+    if (linkedHotspot) open("hotspot", { hotspot: linkedHotspot });
+    else if (linkedMarker) open("viewMarker", { markerId: linkedMarker.id });
+    else return;
+    setSearchParams({}, { replace: true });
+  }, [linkedHotspot, linkedMarker, open, setSearchParams]);
 
   const hotspotClick = (id: string) => {
     setSelectedSpecies(undefined);
@@ -97,15 +119,16 @@ export default function Trip() {
       </div>
       <div className="h-full grow flex sm:relative flex-col w-full">
         <div className="w-full grow relative">
-          {trip?.bounds && (
+          {trip?.bounds && !isResolvingLink && (
             <MapBox
               key={trip._id}
               onHotspotClick={hotspotClick}
               markers={markers}
               customMarkers={customMarkers}
-              hotspotLayer={showAllHotspots && hotspotLayer}
+              hotspotLayer={hotspotLayer}
               hotspotFilters={hotspotFilters}
               bounds={trip.bounds}
+              initialCenter={linkedHotspot || linkedMarker}
               addingMarker={isAddingMarker}
               onDisableAddingMarker={() => setIsAddingMarker(false)}
               showSatellite={showSatellite}

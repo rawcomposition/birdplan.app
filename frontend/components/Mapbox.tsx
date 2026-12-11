@@ -12,6 +12,7 @@ import { HotspotFilters, DEFAULT_HOTSPOT_FILTERS } from "stores/hotspotFilterPre
 
 type Props = {
   bounds: Trip["bounds"];
+  initialCenter?: { lat: number; lng: number };
   markers?: MarkerT[];
   customMarkers?: CustomMarker[];
   hotspotLayer?: any;
@@ -42,6 +43,7 @@ const loadMarkerImages = (map: MapboxMap) => {
 };
 
 const clickableLayerIds = ["markers", "hotspots", "obs"];
+const INITIAL_CENTER_ZOOM = 13;
 
 const HIDDEN_HOTSPOT_COLOR = "#4b5563";
 const HIDDEN_HOTSPOT_STROKE = "#1f2937";
@@ -53,6 +55,7 @@ const placeImage = (marker: CustomMarker) => `place-${marker.icon in markerIcons
 
 export default function Mapbox({
   bounds,
+  initialCenter,
   markers,
   customMarkers,
   onHotspotClick,
@@ -116,10 +119,15 @@ export default function Mapbox({
       stop(7, isMobile ? 10 : 9),
     ];
   };
+  const isSelected = ["==", ["get", "id"], selectedMarkerId ?? ""];
   const hsFilter = [
-    "all",
-    [">=", ["get", "checklists"], hotspotFilters.minChecklists],
-    [">=", ["get", "species"], hotspotFilters.minSpecies],
+    "any",
+    isSelected,
+    [
+      "all",
+      [">=", ["get", "checklists"], hotspotFilters.minChecklists],
+      [">=", ["get", "species"], hotspotFilters.minSpecies],
+    ],
   ];
 
   const hsLayerStyle = {
@@ -139,11 +147,10 @@ export default function Mapbox({
     },
   };
 
-  const selectedFilter = [...hsFilter, ["==", ["get", "id"], selectedMarkerId ?? ""]];
   const hsHaloLayerStyle = {
     id: "hotspot-halo",
     type: "circle",
-    filter: selectedFilter,
+    filter: isSelected,
     paint: {
       "circle-radius": hsRadius(1.6, 1),
       "circle-color": "rgba(255,255,255,0.7)",
@@ -152,7 +159,7 @@ export default function Mapbox({
     },
   };
 
-  const hsSelectedLayerStyle = { ...hsLayerStyle, id: "hotspot-selected", filter: selectedFilter };
+  const hsSelectedLayerStyle = { ...hsLayerStyle, id: "hotspot-selected", filter: isSelected };
 
   const markerLayer: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
@@ -165,7 +172,6 @@ export default function Mapbox({
       properties: { id, type, image },
     })),
   };
-  const markerSelectedFilter = ["==", ["get", "id"], selectedMarkerId ?? ""];
   const markerLayerStyle = {
     id: "markers",
     type: "symbol",
@@ -179,7 +185,7 @@ export default function Mapbox({
   const markerHaloLayerStyle = {
     id: "marker-halo",
     type: "circle",
-    filter: markerSelectedFilter,
+    filter: isSelected,
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 16, 12, 20],
       "circle-color": "rgba(255,255,255,0.7)",
@@ -187,7 +193,7 @@ export default function Mapbox({
       "circle-stroke-color": "#fff",
     },
   };
-  const markerSelectedLayerStyle = { ...markerLayerStyle, id: "marker-selected", filter: markerSelectedFilter };
+  const markerSelectedLayerStyle = { ...markerLayerStyle, id: "marker-selected", filter: isSelected };
 
   const obsLayerStyle = {
     id: "obs",
@@ -202,13 +208,13 @@ export default function Mapbox({
   const obsHaloLayerStyle = {
     id: "obs-halo",
     type: "circle",
-    filter: markerSelectedFilter,
+    filter: isSelected,
     paint: { ...markerHaloLayerStyle.paint, "circle-radius": isMobile ? 14 : 12 },
   };
-  const obsSelectedLayerStyle = { ...obsLayerStyle, id: "obs-selected", filter: markerSelectedFilter };
+  const obsSelectedLayerStyle = { ...obsLayerStyle, id: "obs-selected", filter: isSelected };
 
   const activeLayers = ["markers", hotspotLayer && "hotspots", obsLayer && "obs"].filter(Boolean);
-  const { lat, lng } = getLatLngFromBounds(bounds);
+  const { lat, lng } = initialCenter ?? getLatLngFromBounds(bounds);
   if (lat == null || lng == null) return null;
 
   return (
@@ -217,6 +223,7 @@ export default function Mapbox({
         initialViewState={{
           longitude: lng,
           latitude: lat,
+          zoom: initialCenter ? INITIAL_CENTER_ZOOM : undefined,
         }}
         style={{ width: "100%", height: "100%" }}
         mapStyle={
@@ -259,10 +266,14 @@ export default function Mapbox({
           }
         }}
         // @ts-expect-error react-map-gl bounds prop typing mismatch
-        bounds={[
-          [bounds.minX, bounds.minY],
-          [bounds.maxX, bounds.maxY],
-        ]}
+        bounds={
+          initialCenter
+            ? undefined
+            : [
+                [bounds.minX, bounds.minY],
+                [bounds.maxX, bounds.maxY],
+              ]
+        }
       >
         <GeolocateControl
           positionOptions={{ enableHighAccuracy: true }}
