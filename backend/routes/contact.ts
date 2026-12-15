@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { sendEmail } from "lib/email.js";
+import { verifyTurnstile } from "lib/turnstile.js";
 
 const contact = new Hono();
 
@@ -23,15 +24,21 @@ type ContactRequest = {
     screenHeight: number;
     userId: string;
   };
+  turnstileToken?: string;
 };
+
+const getIp = (c: { req: { header: (name: string) => string | undefined } }) =>
+  c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
 contact.post("/", async (c) => {
   const data = await c.req.json<ContactRequest>();
-  const { name, email, type, message, browserInfo } = data;
+  const { name, email, type, message, browserInfo, turnstileToken } = data;
 
   if (!name || !email || !type || !message) {
     throw new HTTPException(400, { message: "Missing required fields" });
   }
+
+  await verifyTurnstile(turnstileToken, getIp(c));
 
   const isSpam =
     message.toUpperCase().includes("SEO") ||

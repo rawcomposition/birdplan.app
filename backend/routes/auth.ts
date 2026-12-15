@@ -10,6 +10,7 @@ import { redeemMagicLink } from "lib/magicLink.js";
 import { enforceRateLimit } from "lib/rateLimit.js";
 import { logEvent } from "lib/log.js";
 import { sendNtfyNotification } from "lib/notify.js";
+import { verifyTurnstile } from "lib/turnstile.js";
 import { SESSION_INACTIVITY_DAYS, RATE_LIMITS } from "lib/config.js";
 import type { RedeemMagicLinkResponse } from "@birdplan/shared";
 
@@ -19,11 +20,13 @@ const getIp = (c: { req: { header: (name: string) => string | undefined } }) =>
   c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
 auth.post("/request-code", async (c) => {
-  const { email: rawEmail } = await c.req.json<{ email: string }>();
+  const { email: rawEmail, turnstileToken } = await c.req.json<{ email: string; turnstileToken?: string }>();
   const email = normalizeEmail(rawEmail);
   const ip = getIp(c);
 
   if (!email || !isValidEmail(email)) return c.json({ ok: true });
+
+  await verifyTurnstile(turnstileToken, ip);
 
   await connect();
 

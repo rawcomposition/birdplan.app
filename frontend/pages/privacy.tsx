@@ -8,7 +8,7 @@ export default function Privacy() {
     <PublicPage documentTitle="Privacy Policy | BirdPlan.app">
       <div className="max-w-3xl mx-auto py-12">
         <Heading title="Privacy Policy" className="mb-2" />
-        <p className="text-muted-foreground mb-8">Last updated: July 12, 2026</p>
+        <p className="text-muted-foreground mb-8">Last updated: December 15, 2026</p>
 
         <Card className="rounded-2xl p-8">
           <div className="prose prose-gray max-w-none">
@@ -51,7 +51,17 @@ export default function Privacy() {
               We use trusted third-party providers to support certain functions of the app, and share data with them
               only as needed for those functions. These include hosting and database providers, file storage, email
               delivery, and services for maps, bird data, and translation. These providers process data on our behalf
-              under their own privacy and security terms.
+              under their own privacy and security terms. We use Cloudflare Turnstile to protect sign-in and contact forms
+              from abuse; its use is governed by the{" "}
+              <a
+                href="https://www.cloudflare.com/turnstile-privacy-policy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-link font-medium"
+              >
+                Cloudflare Turnstile Privacy Addendum
+              </a>
+              .
             </p>
 
             <h2>Cookies and local storage</h2>

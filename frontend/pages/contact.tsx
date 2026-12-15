@@ -9,6 +9,7 @@ import { Textarea } from "components/ui/textarea";
 import { Button } from "components/ui/button";
 import { Card } from "components/ui/card";
 import useMutation from "hooks/useMutation";
+import useTurnstile from "hooks/useTurnstile";
 import BackLink from "components/BackLink";
 import { Link } from "react-router-dom";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "components/ui/select";
@@ -17,6 +18,7 @@ export default function Contact() {
   const { user } = useUser();
   const [submitted, setSubmitted] = React.useState(false);
   const [type, setType] = React.useState<string | null>(null);
+  const turnstile = useTurnstile();
 
   const mutation = useMutation({
     url: "/contact",
@@ -46,12 +48,21 @@ export default function Contact() {
       userId: user?._id || "not logged in",
     };
 
+    let turnstileToken: string | undefined;
+    try {
+      turnstileToken = await turnstile.getToken();
+    } catch (err: any) {
+      toast.error(err.message);
+      return;
+    }
+
     mutation.mutate({
       name,
       email,
       type,
       message,
       browserInfo,
+      turnstileToken,
     });
   };
 
@@ -123,6 +134,7 @@ export default function Contact() {
                     Send Message
                   </Button>
                 </div>
+                {turnstile.widget}
               </form>
             </Card>
           )}

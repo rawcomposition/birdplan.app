@@ -8,6 +8,7 @@ import useRequestCode from "hooks/useRequestCode";
 import useVerifyCode from "hooks/useVerifyCode";
 import useReportNoCode from "hooks/useReportNoCode";
 import useNavContext from "hooks/useNavContext";
+import useTurnstile from "hooks/useTurnstile";
 import { getPostAuthDest, withReturnTo } from "lib/helpers";
 
 type Props = {
@@ -32,6 +33,7 @@ export default function AuthForm({ heading, message, email: initialEmail, lockEm
   const requestCode = useRequestCode();
   const verifyCode = useVerifyCode();
   const reportNoCode = useReportNoCode();
+  const turnstile = useTurnstile();
 
   React.useEffect(() => {
     if (cooldown <= 0) return;
@@ -42,7 +44,8 @@ export default function AuthForm({ heading, message, email: initialEmail, lockEm
   const sendCode = async (targetEmail: string) => {
     setError(null);
     try {
-      await requestCode.mutateAsync({ email: targetEmail });
+      const turnstileToken = await turnstile.getToken();
+      await requestCode.mutateAsync({ email: targetEmail, turnstileToken });
       setStep("code");
       setCooldown(RESEND_COOLDOWN);
     } catch (err: any) {
@@ -187,6 +190,7 @@ export default function AuthForm({ heading, message, email: initialEmail, lockEm
             )}
           </div>
         )}
+        {turnstile.widget}
       </form>
     </>
   );
