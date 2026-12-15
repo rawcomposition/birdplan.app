@@ -5,12 +5,12 @@ import useRegionHotspots from "hooks/useRegionHotspots";
 import { useModal } from "stores/modals";
 import TripPanelContent from "components/TripPanelContent";
 import SearchInput from "components/SearchInput";
-import SegmentedControl from "components/SegmentedControl";
+import FilterChip from "components/FilterChip";
+import Icon from "components/Icon";
 import SelectDropdown from "components/SelectDropdown";
 import EmptyState from "components/EmptyState";
 import PlaceRow from "components/PlaceRow";
 import { getHotspotImage, getPlaceImage, getSavedHotspotImage } from "lib/helpers";
-import { getLocationDayIndexes, getTripDays } from "lib/itinerary";
 
 type ListMode = "saved" | "all";
 type SortKey = "species" | "name";
@@ -21,16 +21,16 @@ type Place = {
   name: string;
   image: string;
   species: number;
-  meta: string;
+  note?: string;
   onSelect: () => void;
 };
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "species", label: "Most species" },
+  { value: "species", label: "Species" },
   { value: "name", label: "Name" },
 ];
 
-const ALL_LIMIT = 100;
+const ALL_LIMIT = 500;
 
 export default function TripHotspots() {
   const { trip, hotspotFilters } = useTrip();
@@ -40,7 +40,6 @@ export default function TripHotspots() {
   const [search, setSearch] = React.useState("");
   const [mode, setMode] = React.useState<ListMode>("saved");
   const [sort, setSort] = React.useState<SortKey>("species");
-  const days = getTripDays(trip);
 
   const hotspots = trip?.hotspots || [];
   const markers = trip?.markers || [];
@@ -53,7 +52,7 @@ export default function TripHotspots() {
       name: it.name,
       image: getSavedHotspotImage(it),
       species: it.species || 0,
-      meta: it.deletedAt ? "Deleted from eBird" : `${it.species || 0} species`,
+      note: it.deletedAt ? "Deleted from eBird" : undefined,
       onSelect: () => {
         open("hotspot", { hotspot: it });
         reveal(it);
@@ -65,7 +64,6 @@ export default function TripHotspots() {
       name: it.name,
       image: getPlaceImage(it.icon),
       species: -1,
-      meta: "Marker",
       onSelect: () => {
         open("viewMarker", { markerId: it.id });
         reveal(it);
@@ -76,9 +74,7 @@ export default function TripHotspots() {
   const unsavedPlaces: Place[] = (regionHotspots || [])
     .filter(
       (it) =>
-        !savedIds.has(it.id) &&
-        it.checklists >= hotspotFilters.minChecklists &&
-        it.species >= hotspotFilters.minSpecies,
+        !savedIds.has(it.id) && it.checklists >= hotspotFilters.minChecklists && it.species >= hotspotFilters.minSpecies
     )
     .map((it) => ({
       kind: "hotspot" as const,
@@ -86,7 +82,6 @@ export default function TripHotspots() {
       name: it.name,
       image: getHotspotImage(it.species),
       species: it.species,
-      meta: `${it.species} species`,
       onSelect: () => {
         open("hotspot", { hotspot: it });
         reveal(it);
@@ -104,53 +99,73 @@ export default function TripHotspots() {
   const visible = isTruncated ? filtered.slice(0, ALL_LIMIT) : filtered;
 
   return (
-    <TripPanelContent>
-      {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
-      <div className="flex flex-col gap-3">
-        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search places" />
-        <SegmentedControl
-          fullWidth
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "saved", label: "Saved", count: savedPlaces.length },
-            { value: "all", label: "All", count: allPlaces.length },
-          ]}
-        />
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            {isTruncated
-              ? `Top ${ALL_LIMIT} of ${filtered.length} · search to find more`
-              : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
-          </span>
-          <SelectDropdown compact value={sort} onChange={setSort} options={SORT_OPTIONS} label="Sort" />
-        </div>
-        {visible.length ? (
-          <div className="-mx-2 flex flex-col">
-            {visible.map((it) => (
-              <PlaceRow
-                key={`${it.kind}-${it.id}`}
-                id={it.id}
-                image={it.image}
-                name={it.name}
-                meta={it.meta}
-                dayIndexes={getLocationDayIndexes(days, it.id)}
-                onClick={it.onSelect}
-              />
-            ))}
+    <TripPanelContent
+      className="p-0"
+      toolbar={
+        <>
+          <div className="flex gap-2">
+            <SearchInput
+              className="flex-1"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={mode === "saved" ? "Search saved places" : `Search ${allPlaces.length} places`}
+            />
+            <SelectDropdown
+              value={sort}
+              onChange={setSort}
+              options={SORT_OPTIONS}
+              label="Sort"
+              className="rounded-lg"
+            />
           </div>
-        ) : query && places.length ? (
-          <EmptyState inline title="No places match your search." />
-        ) : mode === "all" ? (
-          <EmptyState inline title="No hotspots found in this region." />
-        ) : (
-          <EmptyState
-            icon="mapFlatPin"
-            title="No saved places yet"
-            description="Click a hotspot on the map to save it to your trip, or add your own marker."
-          />
-        )}
-      </div>
+          <div className="flex items-center gap-1.5">
+            <FilterChip size="sm" active={mode === "all"} onClick={() => setMode("all")}>
+              All {allPlaces.length}
+            </FilterChip>
+            <FilterChip size="sm" active={mode === "saved"} onClick={() => setMode("saved")} className="pl-2">
+              <Icon name="star" className="text-star" />
+              Saved {savedPlaces.length}
+            </FilterChip>
+            <span className="ml-auto translate-y-0.5 pr-1 text-xs text-muted-foreground">Species</span>
+          </div>
+        </>
+      }
+    >
+      {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
+      {visible.length ? (
+        <div className="flex flex-col">
+          {visible.map((it) => (
+            <PlaceRow
+              key={`${it.kind}-${it.id}`}
+              id={it.id}
+              image={it.image}
+              name={it.name}
+              species={it.species >= 0 ? it.species : undefined}
+              note={it.note}
+              onClick={it.onSelect}
+            />
+          ))}
+          {isTruncated && (
+            <p className="px-4 py-2.5 text-xs text-muted-foreground">
+              Showing {ALL_LIMIT} of {filtered.length}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="p-4">
+          {query && places.length ? (
+            <EmptyState inline title="No places match your search." />
+          ) : mode === "all" ? (
+            <EmptyState inline title="No hotspots found in this region." />
+          ) : (
+            <EmptyState
+              icon="mapFlatPin"
+              title="No saved places yet"
+              description="Click a hotspot on the map to save it to your trip, or add your own marker."
+            />
+          )}
+        </div>
+      )}
     </TripPanelContent>
   );
 }

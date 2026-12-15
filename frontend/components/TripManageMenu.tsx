@@ -5,6 +5,7 @@ import { useModal } from "stores/modals";
 import OptionsMenu from "components/OptionsMenu";
 import { DropdownMenuTrigger } from "components/ui/dropdown-menu";
 import { Button } from "components/ui/button";
+import { cn } from "lib/utils";
 import { Feather, Users, Settings, Download, Send } from "lucide-react";
 
 type Props = {
@@ -53,7 +54,9 @@ export default function TripManageMenu({ className }: Props) {
 
   return (
     <OptionsMenu items={items} className="min-w-[240px]">
-      <DropdownMenuTrigger render={<Button variant="outline-white" size="sm" className={className} />}>
+      <DropdownMenuTrigger
+        render={<Button variant="outline-inverse" size="sm" className={cn("rounded-lg", className)} />}
+      >
         <Settings className="size-4" />
         <span className="hidden xs:inline">Manage</span>
       </DropdownMenuTrigger>

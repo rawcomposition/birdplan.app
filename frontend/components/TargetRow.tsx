@@ -59,15 +59,15 @@ export default function TargetRow({
   };
 
   return (
-    <div className="relative flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-primary/5">
-      <SpeciesThumb img={img} name={name} className="w-14 shrink-0" />
+    <div className="relative flex items-center gap-2.5 border-b border-border/70 px-4 py-1.5 transition-colors hover:bg-primary/5">
+      <SpeciesThumb img={img} name={name} className="w-11 shrink-0 rounded-md" />
       <div className="min-w-0 flex-1">
         <Link
           to={`/${tripId}/targets/${code}`}
-          className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground after:absolute after:inset-0"
+          className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground after:absolute after:inset-0"
         >
           <span className="truncate">{name}</span>
-          {isMutual && <MutualBadge size="xs" className="relative z-10 cursor-pointer" />}
+          {isMutual && <MutualBadge variant="icon" className="relative z-10 cursor-pointer" />}
         </Link>
         {showLastSeen && <p className="truncate text-xs text-muted-foreground">Last seen {lastSeen}</p>}
       </div>
@@ -80,9 +80,7 @@ export default function TargetRow({
           className="hidden w-16 shrink-0 xs:block"
         />
       )}
-      <span className="w-11 shrink-0 text-right text-sm font-semibold tabular-nums text-secondary-foreground">
-        {frequency}%
-      </span>
+      <span className="w-11 shrink-0 text-right text-sm font-bold tabular-nums text-foreground">{frequency}%</span>
       <button
         type="button"
         onClick={handleToggleStar}

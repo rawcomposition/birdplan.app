@@ -27,7 +27,7 @@ export default function TripTargets() {
   const { trip, canEdit } = useTrip();
 
   const { search, showStarred, showMutual, page, setSearch, setShowStarred, setShowMutual, setPage } = useTargetFilters(
-    trip?._id,
+    trip?._id
   );
   const scrollRestore = useScrollRestore(trip ? `targets-${trip._id}` : undefined);
   const showCount = page * PAGE_SIZE;
@@ -79,98 +79,110 @@ export default function TripTargets() {
     (it) =>
       it.name.toLowerCase().includes(search.toLowerCase()) &&
       (showStarred ? trip?.targetStars?.includes(it.code) : true) &&
-      (showMutual && isGroup ? isMutual(it.code) : true),
+      (showMutual && isGroup ? isMutual(it.code) : true)
   );
 
   const truncatedTargets = filteredTargets?.slice(0, showCount);
 
+  const toolbar = !isLoadingTargets && !!trip && (
+    <>
+      <div className="flex gap-2">
+        <SearchInput
+          className="flex-1"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={targetSpecies.length ? `Search ${targetSpecies.length} species` : "Search species"}
+        />
+        <OptionsMenu
+          items={[
+            {
+              name: "Download group life list",
+              icon: <Download />,
+              onClick: downloadGroupList,
+              hidden: !isGroupList,
+            },
+          ]}
+          className="min-w-[220px]"
+        >
+          <KebabMenuTrigger title="Options" buttonClassName="rounded-lg" />
+        </OptionsMenu>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <TargetViewToggle trip={trip} align="left" className="h-7 rounded-lg px-2.5" />
+        <div className="flex-1" />
+        <FilterChip
+          size="sm"
+          tone="amber"
+          active={showStarred}
+          onClick={() => setShowStarred(!showStarred)}
+          className="pl-2"
+        >
+          <Icon
+            name={showStarred ? "star" : "starOutline"}
+            className={showStarred ? "text-star" : "text-muted-foreground"}
+          />
+          Starred
+        </FilterChip>
+        {isGroup && (
+          <FilterChip
+            size="sm"
+            tone="emerald"
+            active={showMutual}
+            onClick={() => setShowMutual(!showMutual)}
+            title="Show only targets that everyone in your group still needs"
+            className="pl-2"
+          >
+            <Icon name={showMutual ? "userFriends" : "userFriendsOutline"} className="text-success" />
+            Mutual
+          </FilterChip>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <TripPanelContent {...scrollRestore}>
+    <TripPanelContent {...scrollRestore} toolbar={toolbar} className="p-0">
       {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
       {isLoadingTargets && <LoadingState className="py-8" />}
-      {!isLoadingTargets && !!trip && (
-        <div className="mb-3 flex flex-col gap-3">
-          <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search species" />
-          <div className="flex items-center gap-2">
-            <div className="flex flex-1 flex-wrap items-center gap-2">
-              <FilterChip tone="amber" active={showStarred} onClick={() => setShowStarred(!showStarred)}>
-                <Icon
-                  name={showStarred ? "star" : "starOutline"}
-                  className={showStarred ? "text-star" : "text-muted-foreground"}
-                />
-                Starred
-              </FilterChip>
-              {isGroup && (
-                <FilterChip
-                  tone="emerald"
-                  active={showMutual}
-                  onClick={() => setShowMutual(!showMutual)}
-                  title="Show only targets that everyone in your group still needs"
-                >
-                  <Icon
-                    name={showMutual ? "userFriends" : "userFriendsOutline"}
-                    className={showMutual ? "text-success" : "text-muted-foreground"}
-                  />
-                  Mutual
-                </FilterChip>
-              )}
-              <TargetViewToggle trip={trip} align="left" />
-            </div>
-            <OptionsMenu
-              items={[
-                {
-                  name: "Download group life list",
-                  icon: <Download />,
-                  onClick: downloadGroupList,
-                  hidden: !isGroupList,
-                },
-              ]}
-              className="min-w-[220px]"
-            >
-              <KebabMenuTrigger title="Options" />
-            </OptionsMenu>
-          </div>
-          {!!regionData?.items?.length && (
-            <p className="text-xs text-muted-foreground">
-              Found <span className="font-semibold text-foreground tabular-nums">{filteredTargets?.length}</span>{" "}
-              species
-            </p>
-          )}
+      {targetsError && (
+        <div className="p-4">
+          <EmptyState
+            variant="destructive"
+            title={isAreaTooLarge ? "Custom area is too large" : "Error loading targets"}
+            description={
+              isAreaTooLarge
+                ? "Targets can't be loaded for an area this big. Make it smaller in trip settings."
+                : undefined
+            }
+            action={
+              !isAreaTooLarge && (
+                <Button variant="outline-destructive" onClick={() => refetchTargets()}>
+                  Try Again
+                </Button>
+              )
+            }
+          />
         </div>
       )}
-      {targetsError && (
-        <EmptyState
-          variant="destructive"
-          title={isAreaTooLarge ? "Custom area is too large" : "Error loading targets"}
-          description={
-            isAreaTooLarge
-              ? "Targets can't be loaded for an area this big. Make it smaller in trip settings."
-              : undefined
-          }
-          action={
-            !isAreaTooLarge && (
-              <Button variant="outline-destructive" onClick={() => refetchTargets()}>
-                Try Again
-              </Button>
-            )
-          }
-        />
-      )}
       {!!regionData?.items?.length && !truncatedTargets?.length && (
-        <EmptyState
-          title="No targets found"
-          description={
-            showStarred || (showMutual && isGroup) || search
-              ? "Try clearing your filters."
-              : `It looks like you have already seen all the species in this ${trip?.customArea ? "area" : "region"}.`
-          }
-        />
+        <div className="p-4">
+          <EmptyState
+            title="No targets found"
+            description={
+              showStarred || (showMutual && isGroup) || search
+                ? "Try clearing your filters."
+                : `It looks like you have already seen all the species in this ${trip?.customArea ? "area" : "region"}.`
+            }
+          />
+        </div>
       )}
       {!isLoadingTargets && !targetsError && !regionData?.items?.length && (
-        <EmptyState title={`No target data available for this ${trip?.customArea ? "area" : "region"}`} />
+        <div className="p-4">
+          <EmptyState title={`No target data available for this ${trip?.customArea ? "area" : "region"}`} />
+        </div>
       )}
       {!!truncatedTargets?.length && (
-        <div className="-mx-2 flex flex-col">
+        <div className="flex flex-col">
           {truncatedTargets.map((it) => (
             <TargetRow
               key={it.code}
@@ -201,7 +213,7 @@ export default function TripTargets() {
         </div>
       )}
       {regionData?.citation && (
-        <p className="text-muted-foreground/70 text-xs text-center py-4">{regionData.citation}</p>
+        <p className="text-muted-foreground/70 text-xs text-center px-4 py-4">{regionData.citation}</p>
       )}
     </TripPanelContent>
   );

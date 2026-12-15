@@ -6,7 +6,7 @@ import Icon from "components/Icon";
 import { IconNameT } from "lib/icons";
 
 const links: { name: string; slug: string; icon: IconNameT }[] = [
-  { name: "Hotspots", slug: "", icon: "mapFlat" },
+  { name: "Places", slug: "", icon: "mapFlat" },
   { name: "Targets", slug: "targets", icon: "bullseye" },
   { name: "Itinerary", slug: "itinerary", icon: "calendar" },
 ];
@@ -17,7 +17,7 @@ export default function TripNav() {
   const active = pathname.split("/")[2] ?? "";
 
   return (
-    <nav className="flex shrink-0 border-b border-border px-4 print:hidden">
+    <nav className="flex shrink-0 border-b border-border px-1.5 print:hidden">
       {links.map(({ name, slug, icon }) => (
         <Link
           key={slug}
@@ -25,10 +25,10 @@ export default function TripNav() {
           data-active={active === slug ? "" : undefined}
           className={cn(
             tabsTriggerVariants({ variant: "underline" }),
-            "flex-1 justify-center text-secondary-foreground data-active:text-foreground",
+            "px-3 text-secondary-foreground hover:text-foreground data-active:text-primary-hover",
           )}
         >
-          <Icon name={icon} className="text-muted-foreground" />
+          <Icon name={icon} />
           {name}
         </Link>
       ))}
