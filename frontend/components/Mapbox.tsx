@@ -4,13 +4,15 @@ import type { Map as MapboxMap } from "mapbox-gl";
 import { Marker as MarkerT } from "lib/types";
 import { Trip, CustomMarker } from "@birdplan/shared";
 import { markerIcons } from "lib/icons";
-import { markerColors, markerColorExpression, getLatLngFromBounds } from "lib/helpers";
+import { markerColors, markerColorExpression, getLatLngFromBounds, getPlaceImage } from "lib/helpers";
 import clsx from "clsx";
 import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
+import { useTripMapStore } from "stores/tripMap";
 import { HotspotFilters, DEFAULT_HOTSPOT_FILTERS } from "stores/hotspotFilterPreferences";
 
 type Props = {
+  id?: string;
   bounds: Trip["bounds"];
   initialCenter?: { lat: number; lng: number };
   markers?: MarkerT[];
@@ -51,9 +53,9 @@ const HIDDEN_HOTSPOT_SCALE = 0.8;
 const isHiddenHotspot = ["boolean", ["get", "hidden"], false];
 
 const markerImage = (marker: MarkerT) => (marker.deleted ? "deleted-hotspot" : `saved-hotspot-${marker.shade ?? 0}`);
-const placeImage = (marker: CustomMarker) => `place-${marker.icon in markerIcons ? marker.icon : "hotspot"}`;
 
 export default function Mapbox({
+  id,
   bounds,
   initialCenter,
   markers,
@@ -69,6 +71,8 @@ export default function Mapbox({
 }: Props) {
   const { open, closeAll } = useModal();
   const { selectedMarkerId } = useTrip();
+  const hoveredId = useTripMapStore((s) => s.hoveredId);
+  const setHoveredId = useTripMapStore((s) => s.setHoveredId);
   const isOpeningModal = React.useRef(false);
 
   const handleHotspotClick = (id: string) => {
@@ -120,6 +124,7 @@ export default function Mapbox({
     ];
   };
   const isSelected = ["==", ["get", "id"], selectedMarkerId ?? ""];
+  const isHighlighted = ["any", isSelected, ["==", ["get", "id"], hoveredId ?? ""]];
   const hsFilter = [
     "any",
     isSelected,
@@ -150,7 +155,7 @@ export default function Mapbox({
   const hsHaloLayerStyle = {
     id: "hotspot-halo",
     type: "circle",
-    filter: isSelected,
+    filter: isHighlighted,
     paint: {
       "circle-radius": hsRadius(1.6, 1),
       "circle-color": "rgba(255,255,255,0.7)",
@@ -159,13 +164,13 @@ export default function Mapbox({
     },
   };
 
-  const hsSelectedLayerStyle = { ...hsLayerStyle, id: "hotspot-selected", filter: isSelected };
+  const hsSelectedLayerStyle = { ...hsLayerStyle, id: "hotspot-selected", filter: isHighlighted };
 
   const markerLayer: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
     features: [
       ...(markers || []).map((it) => ({ ...it, type: "hotspot", image: markerImage(it) })),
-      ...(customMarkers || []).map((it) => ({ ...it, type: "place", image: placeImage(it) })),
+      ...(customMarkers || []).map((it) => ({ ...it, type: "place", image: getPlaceImage(it.icon) })),
     ].map(({ lat, lng, id, type, image }) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [lng, lat] },
@@ -185,7 +190,7 @@ export default function Mapbox({
   const markerHaloLayerStyle = {
     id: "marker-halo",
     type: "circle",
-    filter: isSelected,
+    filter: isHighlighted,
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 16, 12, 20],
       "circle-color": "rgba(255,255,255,0.7)",
@@ -193,7 +198,7 @@ export default function Mapbox({
       "circle-stroke-color": "#fff",
     },
   };
-  const markerSelectedLayerStyle = { ...markerLayerStyle, id: "marker-selected", filter: isSelected };
+  const markerSelectedLayerStyle = { ...markerLayerStyle, id: "marker-selected", filter: isHighlighted };
 
   const obsLayerStyle = {
     id: "obs",
@@ -208,10 +213,10 @@ export default function Mapbox({
   const obsHaloLayerStyle = {
     id: "obs-halo",
     type: "circle",
-    filter: isSelected,
+    filter: isHighlighted,
     paint: { ...markerHaloLayerStyle.paint, "circle-radius": isMobile ? 14 : 12 },
   };
-  const obsSelectedLayerStyle = { ...obsLayerStyle, id: "obs-selected", filter: isSelected };
+  const obsSelectedLayerStyle = { ...obsLayerStyle, id: "obs-selected", filter: isHighlighted };
 
   const activeLayers = ["markers", hotspotLayer && "hotspots", obsLayer && "obs"].filter(Boolean);
   const { lat, lng } = initialCenter ?? getLatLngFromBounds(bounds);
@@ -220,6 +225,7 @@ export default function Mapbox({
   return (
     <div className={clsx("relative w-full h-full", addingMarker && "mapboxAddMarkerMode")}>
       <Map
+        id={id}
         initialViewState={{
           longitude: lng,
           latitude: lat,
@@ -238,9 +244,14 @@ export default function Mapbox({
             const map = ev.target;
             if (map.isMoving()) return;
             const layers = clickableLayerIds.filter((id) => map.getLayer(id));
-            const hovering = layers.length > 0 && map.queryRenderedFeatures(ev.point, { layers }).length > 0;
-            map.getCanvas().style.cursor = hovering ? "pointer" : "";
+            const feature = layers.length > 0 ? map.queryRenderedFeatures(ev.point, { layers })[0] : undefined;
+            map.getCanvas().style.cursor = feature ? "pointer" : "";
+            setHoveredId(feature?.properties?.id);
           });
+          e.target.on("mouseout", () => setHoveredId(undefined));
+          const resizeObserver = new ResizeObserver(() => e.target.resize());
+          resizeObserver.observe(e.target.getContainer());
+          e.target.on("remove", () => resizeObserver.disconnect());
           const b = e.target.getBounds();
           onMoveEnd?.({ minX: b.getWest(), minY: b.getSouth(), maxX: b.getEast(), maxY: b.getNorth() }, e.target.getZoom());
         }}

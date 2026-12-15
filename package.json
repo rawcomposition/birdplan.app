@@ -21,10 +21,12 @@
     "tz-sync-regions": "npm run tz-sync-regions --workspace=backend",
     "lint": "npm run lint --workspace=frontend",
     "typecheck": "npm run build --workspace=backend && npm run typecheck --workspace=frontend && npm run typecheck --workspace=shared",
-    "generate-markers": "npm run generate-markers --workspace=frontend"
+    "generate-markers": "npm run generate-markers --workspace=frontend",
+    "format": "prettier --write ."
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "prettier": "3.10.3"
   },
   "engines": {
     "node": ">=22.0.0"

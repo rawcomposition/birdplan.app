@@ -1,6 +1,5 @@
 import React from "react";
 import { useParams } from "react-router-dom";
-import toast from "react-hot-toast";
 import TextareaAutosize from "react-textarea-autosize";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounceCallback } from "usehooks-ts";
@@ -8,8 +7,8 @@ import BackLink from "components/BackLink";
 import { Alert } from "components/ui/alert";
 import EmptyState from "components/EmptyState";
 import LoadingState from "components/LoadingState";
-import SpeciesMapOverlay from "components/SpeciesMapOverlay";
 import { Card } from "components/ui/card";
+import TripPanelContent from "components/TripPanelContent";
 import SpeciesHero from "components/SpeciesHero";
 import SpeciesHotspotToolbar, { type SortKey } from "components/SpeciesHotspotToolbar";
 import SpeciesHotspotList, { type HotspotItem } from "components/SpeciesHotspotList";
@@ -17,7 +16,7 @@ import { useTrip } from "hooks/useTrip";
 import useTripLifelist from "hooks/useTripLifelist";
 import useMutualTargets from "hooks/useMutualTargets";
 import { useModal } from "stores/modals";
-import useCloseOnOutsideClick from "hooks/useCloseOnOutsideClick";
+import useTripMap from "hooks/useTripMap";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import useFetchSpeciesObs from "hooks/useFetchSpeciesObs";
 import useTripMutation from "hooks/useTripMutation";
@@ -31,11 +30,11 @@ import type { OpenBirdingHotspotRankingResponse } from "@birdplan/shared";
 
 export default function SpeciesDetail() {
   const { speciesCode = "" } = useParams();
-  const { trip, canEdit, setSelectedSpecies, dateRangeLabel } = useTrip();
+  const { trip, canEdit, dateRangeLabel } = useTrip();
   const { myLifelist } = useTripLifelist(trip);
   const { isMutual } = useMutualTargets(trip);
   const { open } = useModal();
-  const handleContainerClick = useCloseOnOutsideClick();
+  const { reveal } = useTripMap();
 
   const { period, setPeriod } = useTargetPreferencesStore();
   const [nowMs] = React.useState(() => Date.now());
@@ -65,7 +64,7 @@ export default function SpeciesDetail() {
     }),
   });
 
-  const { obs, allObs, obsLayer } = useFetchSpeciesObs({
+  const { obs, allObs } = useFetchSpeciesObs({
     region: trip?.region,
     customArea: trip?.customArea,
     code: speciesCode,
@@ -120,7 +119,11 @@ export default function SpeciesDetail() {
     ...(minObservations > 1 ? { minObservations } : {}),
     ...(scopedLocationIds
       ? { locationIds: scopedLocationIds }
-      : { region: trip?.region, limit: 500, ...(areaBounds ? { bbox: areaBounds } : {}) }),
+      : {
+          region: trip?.region,
+          limit: 500,
+          ...(areaBounds ? { bbox: areaBounds } : {}),
+        }),
   };
 
   const queryEnabled =
@@ -213,120 +216,103 @@ export default function SpeciesDetail() {
   const handleHotspotClick = (id: string) => {
     const hotspot = trip?.hotspots?.find((it) => it.id === id);
     const ranked = rankings?.items?.find((it) => it.id === id);
-    if (!hotspot && !ranked) return;
-    open("hotspot", { hotspot: hotspot || ranked });
-  };
-
-  const handleShowMap = () => {
-    if (!speciesCode) return;
-    setSelectedSpecies({ code: speciesCode, name: speciesName || speciesCode });
-  };
-
-  const obsClick = (id: string) => {
-    const observation = obs.find((it) => it.id === id);
-    if (!observation) return toast.error("Observation not found");
-    open(observation.isPersonal ? "personalLocation" : "hotspot", {
-      hotspot: observation,
-      speciesCode,
-      speciesName,
+    const location = hotspot || ranked;
+    if (!location) return;
+    open("hotspot", {
+      hotspot: location,
+      species: { code: speciesCode, name: speciesName || speciesCode },
     });
+    reveal(location);
   };
 
   return (
     <>
       {trip && speciesName && <title>{`${speciesName} | ${trip.name} | BirdPlan.app`}</title>}
-      <div className="absolute inset-0 overflow-auto" onClick={handleContainerClick}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-20">
-          <BackLink to={`/${trip?._id}/targets`} label="Back to targets" className="mb-4" />
+      <TripPanelContent>
+        <BackLink to={`/${trip?._id}/targets`} label="Back to targets" className="mb-4" />
 
-          {!target && regionData?.items && (
-            <Alert variant="warning">Species not found in this {customArea ? "area" : "region"}&apos;s targets.</Alert>
-          )}
+        {!target && regionData?.items && (
+          <Alert variant="warning">Species not found in this {customArea ? "area" : "region"}&apos;s targets.</Alert>
+        )}
 
-          <SpeciesHero
-            name={speciesName || speciesCode}
-            code={speciesCode}
-            scientificName={target?.sciName}
-            starred={isStarred}
-            mutual={isMutual(speciesCode)}
-            seen={isSeen}
-            monthly={monthly}
-            onShowMap={handleShowMap}
+        <SpeciesHero
+          name={speciesName || speciesCode}
+          code={speciesCode}
+          scientificName={target?.sciName}
+          starred={isStarred}
+          mutual={isMutual(speciesCode)}
+          seen={isSeen}
+          monthly={monthly}
+        />
+
+        <Card className="mt-4 px-4 py-3 focus-within:outline-solid focus-within:outline-2 focus-within:outline-blue-500 focus-within:outline-offset-0">
+          <label
+            htmlFor="species-notes"
+            className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+          >
+            Notes
+          </label>
+          <TextareaAutosize
+            id="species-notes"
+            placeholder="Add notes about this species..."
+            value={tempNotes}
+            onChange={handleNotesChange}
+            onBlur={handleNotesBlur}
+            readOnly={!canMutate}
+            minRows={1}
+            maxRows={10}
+            className="block w-full resize-none overflow-hidden border-none bg-transparent text-sm leading-6 text-foreground outline-hidden"
+          />
+        </Card>
+
+        <div className="mt-6 flex flex-col gap-4">
+          <SpeciesHotspotToolbar
+            scope={scope}
+            setScope={setScope}
+            sort={sort}
+            setSort={setSort}
+            minObservations={minObservations}
+            setMinObservations={setMinObservations}
+            recentDays={recentDays}
+            setRecentDays={setRecentDays}
           />
 
-          <Card className="mt-4 px-4 py-3 focus-within:outline-solid focus-within:outline-2 focus-within:outline-blue-500 focus-within:outline-offset-0">
-            <label
-              htmlFor="species-notes"
-              className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              Notes
-            </label>
-            <TextareaAutosize
-              id="species-notes"
-              placeholder="Add notes about this species..."
-              value={tempNotes}
-              onChange={handleNotesChange}
-              onBlur={handleNotesBlur}
-              readOnly={!canMutate}
-              minRows={1}
-              maxRows={10}
-              className="block w-full resize-none overflow-hidden border-none bg-transparent text-sm leading-6 text-foreground outline-hidden"
+          {scope === "saved" && !hasSavedHotspots && (
+            <Alert variant="warning">You have not saved any hotspots for this trip.</Alert>
+          )}
+          {recentDays != null && scopedLocationIds?.length === 0 && (
+            <Alert variant="warning">
+              No {scope === "saved" ? "saved hotspots" : "hotspots"} have had a sighting in the last {recentDays} days.
+            </Alert>
+          )}
+          {rankingsError && (
+            <EmptyState
+              variant="destructive"
+              title="Failed to load hotspot rankings"
+              onRetry={() => refetchRankings()}
             />
-          </Card>
+          )}
+          {queryEnabled && loadingRankings && !rankings && (
+            <LoadingState label="Loading hotspot rankings…" className="py-4" />
+          )}
 
-          <div className="mt-8 flex flex-col gap-4">
-            <SpeciesHotspotToolbar
-              scope={scope}
-              setScope={setScope}
-              sort={sort}
-              setSort={setSort}
-              minObservations={minObservations}
-              setMinObservations={setMinObservations}
-              recentDays={recentDays}
-              setRecentDays={setRecentDays}
+          {queryEnabled && !rankingsError && rankings && filtered.length === 0 && (
+            <EmptyState title="No hotspots match these filters." />
+          )}
+          {queryEnabled && !rankingsError && rankings && filtered.length > 0 && (
+            <SpeciesHotspotList
+              hotspots={filtered}
+              onSelect={handleHotspotClick}
+              monthMode={period}
+              setMonthMode={setPeriod}
+              tripRangeLabel={dateRangeLabel}
+              loading={fetchingRankings}
             />
+          )}
 
-            {scope === "saved" && !hasSavedHotspots && (
-              <Alert variant="warning">You have not saved any hotspots for this trip.</Alert>
-            )}
-            {recentDays != null && scopedLocationIds?.length === 0 && (
-              <Alert variant="warning">
-                No {scope === "saved" ? "saved hotspots" : "hotspots"} have had a sighting in the last {recentDays}{" "}
-                days.
-              </Alert>
-            )}
-            {rankingsError && (
-              <EmptyState
-                variant="destructive"
-                title="Failed to load hotspot rankings"
-                onRetry={() => refetchRankings()}
-              />
-            )}
-            {queryEnabled && loadingRankings && !rankings && (
-              <LoadingState label="Loading hotspot rankings…" className="py-4" />
-            )}
-
-            {queryEnabled && !rankingsError && rankings && filtered.length === 0 && (
-              <EmptyState title="No hotspots match these filters." />
-            )}
-            {queryEnabled && !rankingsError && rankings && filtered.length > 0 && (
-              <SpeciesHotspotList
-                hotspots={filtered}
-                onSelect={handleHotspotClick}
-                monthMode={period}
-                setMonthMode={setPeriod}
-                tripRangeLabel={dateRangeLabel}
-                loading={fetchingRankings}
-              />
-            )}
-
-            {rankings?.citation && (
-              <p className="text-muted-foreground text-xs text-center pt-2">{rankings.citation}</p>
-            )}
-          </div>
+          {rankings?.citation && <p className="text-muted-foreground text-xs text-center pt-2">{rankings.citation}</p>}
         </div>
-      </div>
-      <SpeciesMapOverlay onOutsideClick={handleContainerClick} onHotspotClick={obsClick} obsLayer={obsLayer} />
+      </TripPanelContent>
     </>
   );
 }

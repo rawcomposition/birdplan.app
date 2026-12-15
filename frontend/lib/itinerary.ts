@@ -30,3 +30,6 @@ export const removeInvalidTravelData = (locations: Day["locations"]) => {
     }) || []
   );
 };
+
+export const getLocationDayIndexes = (days: Day[], locationId: string) =>
+  days.flatMap((day, index) => (day.locations?.some((it) => it.locationId === locationId) ? [index] : []));

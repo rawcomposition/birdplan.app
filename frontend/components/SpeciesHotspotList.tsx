@@ -1,11 +1,13 @@
 import React from "react";
 import clsx from "clsx";
+import { cn } from "lib/utils";
 import Icon from "components/Icon";
 import { Spinner } from "components/ui/spinner";
 import { Card } from "components/ui/card";
 import FrequencyBar from "components/FrequencyBar";
 import SelectDropdown from "components/SelectDropdown";
 import { formatFrequency } from "lib/helpers";
+import { useMapListItem } from "stores/tripMap";
 import type { OpenBirdingHotspotRanking } from "@birdplan/shared";
 import type { TargetPeriod } from "stores/targetPreferences";
 
@@ -33,7 +35,7 @@ export default function SpeciesHotspotList({
 }: Props) {
   return (
     <Card className="overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between gap-3">
+      <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="text-base font-bold text-gray-800">Top hotspots</div>
           {tripRangeLabel && (
@@ -52,12 +54,10 @@ export default function SpeciesHotspotList({
         {loading ? (
           <div className="flex items-center gap-1.5 text-xs text-gray-500 whitespace-nowrap">
             <Spinner className="size-3.5" />
-            <span className="hidden sm:inline">Updating…</span>
+            Updating…
           </div>
         ) : (
-          <div className="hidden sm:block text-xs text-gray-500 whitespace-nowrap">
-            Showing {hotspots.length} results
-          </div>
+          <div className="text-xs text-muted-foreground whitespace-nowrap">{hotspots.length} results</div>
         )}
       </div>
       <div className={clsx("transition-opacity duration-200", loading && "opacity-50")}>
@@ -70,38 +70,35 @@ export default function SpeciesHotspotList({
 }
 
 function SpeciesHotspotRow({ h, rank, onSelect }: { h: HotspotItem; rank: number; onSelect: (id: string) => void }) {
-  const freqDisplay = formatFrequency(h.frequency);
+  const { highlightClassName, listItemProps } = useMapListItem(h.id);
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onSelect(h.id)}
-      role="button"
-      tabIndex={0}
-      className="px-5 py-3.5 border-b border-gray-100 last:border-b-0 hover:bg-primary/5 transition-colors cursor-pointer grid gap-4 items-center grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_1fr_220px_28px]"
+      {...listItemProps}
+      className={cn(
+        "flex w-full items-start gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-primary/5",
+        highlightClassName,
+      )}
     >
-      <div className="text-gray-400 text-sm font-medium tabular-nums w-5 text-right hidden sm:block">{rank}.</div>
-      <div className="min-w-0 sm:col-auto col-start-1 col-span-2">
-        <div className="text-[15px] font-semibold text-gray-800 truncate">{h.name}</div>
-        <div className="flex items-center gap-2.5 text-xs text-gray-600 mt-1.5">
+      <span className="w-5 shrink-0 pt-px text-right text-sm font-medium tabular-nums text-muted-foreground">
+        {rank}.
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex items-center gap-2">
+          <span className="truncate text-sm font-semibold text-foreground">{h.name}</span>
+          {h.saved && <Icon name="star" className="shrink-0 text-star text-sm" />}
+        </span>
+        <span className="flex items-center justify-between gap-2 text-xs text-secondary-foreground">
+          <span>
+            <span className="font-bold tabular-nums text-foreground">{formatFrequency(h.frequency)}%</span> of{" "}
+            {h.samples} checklists
+          </span>
           <LastSeen value={h.lastSeen} />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5 min-w-0 sm:col-auto col-start-1 col-span-2 sm:row-auto">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[17px] font-bold text-gray-800 tabular-nums">{freqDisplay}%</span>
-          <span className="text-[11px] text-gray-600 whitespace-nowrap">of {h.samples} checklists</span>
-        </div>
+        </span>
         <FrequencyBar percent={h.frequency} />
-      </div>
-
-      <div
-        className="row-start-1 row-span-2 sm:row-auto sm:row-span-1 col-start-3 sm:col-auto justify-self-end self-start sm:self-center w-7 pt-1 sm:pt-0 grid place-items-center"
-        title={h.saved ? "Saved hotspot" : undefined}
-        aria-label={h.saved ? "Saved hotspot" : undefined}
-      >
-        {h.saved && <Icon name="star" className="text-star text-base" />}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 

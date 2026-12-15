@@ -11,6 +11,7 @@ import { useUser } from "hooks/useUser";
 import AccountDropdown from "components/AccountDropdown";
 import BreadcrumbArrow from "components/BreadcrumbArrow";
 import Logo from "components/Logo";
+import TripManageMenu from "components/TripManageMenu";
 
 type Props = {
   border?: boolean;
@@ -87,10 +88,13 @@ export default function Header({ border }: Props) {
           )}
         </div>
         {canEdit && (
-          <Button type="button" variant="outline-white" size="sm" className="ml-auto mr-3 sm:mr-4" onClick={handleShare}>
-            <Share2 className="size-4" />
-            <span className="hidden xs:inline">Share</span>
-          </Button>
+          <div className="ml-auto mr-3 sm:mr-4 flex items-center gap-2">
+            <Button type="button" variant="outline-white" size="sm" onClick={handleShare}>
+              <Share2 className="size-4" />
+              <span className="hidden xs:inline">Share</span>
+            </Button>
+            {trip && <TripManageMenu />}
+          </div>
         )}
         <AccountDropdown className="ml-auto md:ml-0 sm:mr-8 mr-6 flex items-center" />
       </header>

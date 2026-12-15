@@ -5,6 +5,7 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { getTzByRegion } from "lib/tz";
+import { markerIcons } from "lib/icons";
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -131,6 +132,13 @@ export const getMarkerColorIndex = (count: number) => {
   const color = getMarkerColor(count);
   return markerColors.indexOf(color);
 };
+
+export const getSavedHotspotImage = ({ species, deletedAt }: { species?: number; deletedAt?: Date | null }) =>
+  deletedAt ? "deleted-hotspot" : `saved-hotspot-${getMarkerColorIndex(species || 0)}`;
+
+export const getHotspotImage = (species: number) => `hotspot-${getMarkerColorIndex(species)}`;
+
+export const getPlaceImage = (icon: string) => `place-${icon in markerIcons ? icon : "hotspot"}`;
 
 export const buildHotspotsLayer = (
   hotspots: eBirdHotspot[],

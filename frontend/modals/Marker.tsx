@@ -19,8 +19,7 @@ import KebabMenuTrigger from "components/KebabMenuTrigger";
 import { getGooglePlaceUrl } from "lib/helpers";
 import EmptyState from "components/EmptyState";
 import ItineraryDays from "components/ItineraryDays";
-import useMapLink from "hooks/useMapLink";
-import { Link } from "react-router-dom";
+import useTripMap from "hooks/useTripMap";
 
 type Props = {
   markerId?: string;
@@ -41,7 +40,7 @@ export default function Marker({
 }: Props) {
   const { close } = useModal();
   const { trip, canEdit, setSelectedMarkerId, refetch } = useTrip();
-  const mapLink = useMapLink("marker", markerId);
+  const tripMap = useTripMap();
 
   const marker = markerId ? trip?.markers?.find((m) => m.id === markerId) : undefined;
   const isEditing = !!marker;
@@ -160,7 +159,9 @@ export default function Marker({
               <DropdownMenu>
                 <KebabMenuTrigger />
                 <DropdownMenuContent align="start" className="w-[180px]">
-                  {mapLink && <DropdownMenuItem render={<Link to={mapLink} />}>View on Map</DropdownMenuItem>}
+                  {tripMap.isReady && (
+                    <DropdownMenuItem onClick={() => tripMap.flyTo(marker)}>View on Map</DropdownMenuItem>
+                  )}
                   <DropdownMenuItem render={<a href={googleUrl} target="_blank" rel="noreferrer" />}>
                     View on Google Maps
                   </DropdownMenuItem>

@@ -1,6 +1,5 @@
 import React from "react";
 import { Button, buttonVariants } from "components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import {
   Combobox,
   ComboboxTrigger,
@@ -13,6 +12,7 @@ import {
 import { useTrip } from "hooks/useTrip";
 import dayjs from "dayjs";
 import { useModal } from "stores/modals";
+import useTripMap from "hooks/useTripMap";
 import MarkerWithIcon from "components/MarkerWithIcon";
 import TravelTime from "components/TravelTime";
 import InputNotesSimple from "components/InputNotesSimple";
@@ -41,6 +41,7 @@ type PropsT = {
 export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHandle }: PropsT) {
   const { trip, isFetching: isFetchingTrip } = useTrip();
   const { open } = useModal();
+  const { reveal } = useTripMap();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const isAddingLocation = useMutationState({
@@ -183,28 +184,28 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHan
   ];
 
   return (
-    <Card className="mb-6 print:break-inside-avoid print:shadow-none">
-      <CardHeader className="pb-0">
-        <CardTitle className="text-lg flex items-center gap-1">
-          {dragHandle}
-          Day {dayIndex + 1}
-        </CardTitle>
-        {headerDetails && <CardDescription>{headerDetails}</CardDescription>}
+    <section className="py-5 print:break-inside-avoid">
+      <header className="flex items-start gap-2">
+        <div className="flex flex-col gap-1 grow min-w-0">
+          <h3 className="text-lg font-semibold leading-snug flex items-center gap-1">
+            {dragHandle}
+            Day {dayIndex + 1}
+          </h3>
+          {headerDetails && <div className="text-sm text-muted-foreground">{headerDetails}</div>}
+        </div>
         {routeUrl && (
-          <CardAction>
-            <a
-              href={routeUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "print:hidden")}
-            >
-              <Route className="size-3.5" />
-              View route
-            </a>
-          </CardAction>
+          <a
+            href={routeUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "print:hidden")}
+          >
+            <Route className="size-3.5" />
+            View route
+          </a>
         )}
-      </CardHeader>
-      <CardContent className="pt-3">
+      </header>
+      <div className="pt-3">
         <InputNotesSimple
           value={notes}
           onBlur={(value) => setNotesMutation.mutate({ notes: value, dayIds })}
@@ -255,10 +256,11 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHan
                               className={cn("flex gap-2 text-left py-1 grow min-w-0", location && "cursor-pointer")}
                               onClick={
                                 location
-                                  ? () =>
-                                      type === "hotspot"
-                                        ? open("hotspot", { hotspot: location })
-                                        : open("viewMarker", { markerId: location.id })
+                                  ? () => {
+                                      if (type === "hotspot") open("hotspot", { hotspot: location });
+                                      else open("viewMarker", { markerId: location.id });
+                                      reveal(location);
+                                    }
                                   : undefined
                               }
                             >
@@ -340,8 +342,8 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHan
             </ComboboxContent>
           </Combobox>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 

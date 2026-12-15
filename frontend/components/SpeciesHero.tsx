@@ -1,9 +1,9 @@
-import React from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import Icon from "components/Icon";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
-import { Map, Star, ExternalLink, Check } from "lucide-react";
-import { Card } from "components/ui/card";
+import { Star, ExternalLink, Check } from "lucide-react";
+import { Badge } from "components/ui/badge";
+import SpeciesThumb from "components/SpeciesThumb";
 import MutualBadge from "components/MutualBadge";
 import MonthlyFrequencyChart from "components/MonthlyFrequencyChart";
 import useTripLifelist from "hooks/useTripLifelist";
@@ -22,13 +22,12 @@ type Props = {
   mutual: boolean;
   seen: boolean;
   monthly: number[];
-  onShowMap: () => void;
 };
 
-export default function SpeciesHero({ name, scientificName, code, starred, mutual, seen, monthly, onShowMap }: Props) {
+export default function SpeciesHero({ name, scientificName, code, starred, mutual, seen, monthly }: Props) {
   const { trip, canEdit } = useTrip();
   const { getSpeciesImg } = useSpeciesImages();
-  const photo = getSpeciesImg(code, "900");
+  const photo = getSpeciesImg(code);
   const queryClient = useQueryClient();
   const { myLifelist } = useTripLifelist(trip);
 
@@ -103,85 +102,69 @@ export default function SpeciesHero({ name, scientificName, code, starred, mutua
   };
 
   return (
-    <Card className="overflow-hidden flex flex-col sm:flex-row">
-      <div
-        className="bg-gray-100 sm:w-[360px] sm:shrink-0 aspect-4/3 sm:self-start bg-cover bg-center"
-        style={photo?.url ? { backgroundImage: `url(${photo.url})` } : undefined}
-        title={photo?.by ? `Photo by ${photo.by}` : undefined}
-      >
-        {!photo?.url && <div className="w-full h-full bg-gray-200" />}
-      </div>
-
-      <div className="flex-1 p-5 sm:px-6 sm:py-5 flex flex-col gap-4 min-w-0">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 leading-tight">{name}</h1>
-              {starred && <Icon name="star" className="text-star text-lg" />}
-              {mutual && <MutualBadge size="md" />}
-              {seen && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">
-                  <Icon name="check" className="text-[10px]" />
-                  Seen
-                </span>
-              )}
-            </div>
-            {scientificName && <div className="italic text-gray-600 text-sm mt-1">{scientificName}</div>}
+    <div className="flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <SpeciesThumb img={photo} name={name} className="w-20 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h1 className="text-lg font-bold leading-tight text-foreground">{name}</h1>
+            {starred && <Icon name="star" className="text-star" />}
+            {mutual && <MutualBadge />}
+            {seen && (
+              <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+                <Icon name="check" className="text-[10px]" />
+                Seen
+              </Badge>
+            )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <DropdownMenu>
-              <KebabMenuTrigger aria-label="More actions" />
-              <DropdownMenuContent align="end" className="w-auto min-w-[220px]">
-                <DropdownMenuItem onClick={handleToggleStar} disabled={!canEdit}>
-                  <Star
-                    className={starred ? undefined : "text-gray-500"}
-                    fill={starred ? "rgb(234 179 8)" : "none"}
-                    stroke={starred ? "rgb(234 179 8)" : "currentColor"}
-                  />
-                  {starred ? "Remove star" : "Star species"}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={onShowMap}>
-                  <Map className="text-gray-500" />
-                  Recent Reports Map
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  render={<a href={`https://ebird.org/species/${code}`} target="_blank" rel="noopener noreferrer" />}
-                >
-                  <ExternalLink className="text-gray-500" />
-                  Species Profile
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  render={
-                    <a
-                      href={
-                        trip?.bounds
-                          ? `https://ebird.org/map/${code}?env.minX=${trip.bounds.minX}&env.minY=${trip.bounds.minY}&env.maxX=${trip.bounds.maxX}&env.maxY=${trip.bounds.maxY}`
-                          : `https://ebird.org/map/${code}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    />
-                  }
-                >
-                  <ExternalLink className="text-gray-500" />
-                  eBird Map
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleMarkSeen} disabled={!canEdit || seen}>
-                  <Check className={seen ? "text-success" : "text-gray-500"} />
-                  {seen ? "Marked as seen" : "Mark as seen"}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {scientificName && <div className="mt-0.5 text-sm italic text-muted-foreground">{scientificName}</div>}
         </div>
-
-        <MonthlyFrequencyChart
-          monthly={monthly}
-          startMonth={trip?.startMonth}
-          endMonth={trip?.endMonth}
-          className="mt-10 min-h-48 sm:mt-0 sm:min-h-0 sm:flex-1"
-        />
+        <DropdownMenu>
+          <KebabMenuTrigger aria-label="More actions" />
+          <DropdownMenuContent align="end" className="w-auto min-w-[220px]">
+            <DropdownMenuItem onClick={handleToggleStar} disabled={!canEdit}>
+              <Star
+                className={starred ? undefined : "text-gray-500"}
+                fill={starred ? "rgb(234 179 8)" : "none"}
+                stroke={starred ? "rgb(234 179 8)" : "currentColor"}
+              />
+              {starred ? "Remove star" : "Star species"}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={<a href={`https://ebird.org/species/${code}`} target="_blank" rel="noopener noreferrer" />}
+            >
+              <ExternalLink className="text-gray-500" />
+              Species Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={
+                <a
+                  href={
+                    trip?.bounds
+                      ? `https://ebird.org/map/${code}?env.minX=${trip.bounds.minX}&env.minY=${trip.bounds.minY}&env.maxX=${trip.bounds.maxX}&env.maxY=${trip.bounds.maxY}`
+                      : `https://ebird.org/map/${code}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              <ExternalLink className="text-gray-500" />
+              eBird Map
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleMarkSeen} disabled={!canEdit || seen}>
+              <Check className={seen ? "text-success" : "text-gray-500"} />
+              {seen ? "Marked as seen" : "Mark as seen"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-    </Card>
+      <MonthlyFrequencyChart
+        monthly={monthly}
+        startMonth={trip?.startMonth}
+        endMonth={trip?.endMonth}
+        className="h-28"
+      />
+    </div>
   );
 }

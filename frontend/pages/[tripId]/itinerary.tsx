@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "compo
 import { Input } from "components/ui/input";
 import EmptyState from "components/EmptyState";
 import { useTrip } from "hooks/useTrip";
-import { useModal } from "stores/modals";
+import TripPanelContent from "components/TripPanelContent";
 import Icon from "components/Icon";
 import { GripVertical, Printer } from "lucide-react";
 import useTripMutation from "hooks/useTripMutation";
@@ -23,7 +23,6 @@ import { CSS } from "@dnd-kit/utilities";
 
 export default function Itinerary() {
   const { trip, canEdit } = useTrip();
-  const { closeAll, modalId } = useModal();
   const isDateRange = !!(trip?.startDate && trip?.endDate);
   const tripDays = getTripDays(trip);
   const dayIds = tripDays.map((d) => d.id);
@@ -83,13 +82,6 @@ export default function Itinerary() {
     datesMutation.mutate({ startDate: startDraft, endDate: endDraft });
   };
 
-  const handleDivClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-    if (!modalId) return;
-    const isButton = (e.target as HTMLElement).closest("button");
-    if (isButton) return;
-    closeAll();
-  };
-
   const dateRange =
     trip?.startDate &&
     `${dayjs(trip.startDate).format("MMMM D")}${
@@ -99,112 +91,109 @@ export default function Itinerary() {
   return (
     <>
       {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
-      <div className="h-full grow flex sm:relative flex-col w-full print:h-auto">
-        <div className="h-full overflow-auto print:h-auto print:overflow-visible" onClick={handleDivClick}>
-          <div className="mt-2 sm:mt-8 max-w-2xl w-full mx-auto p-4 md:p-0 print:mt-0 print:max-w-none">
-            <div className="hidden print:block mb-6">
-              <h1 className="text-2xl font-bold">{trip?.name}</h1>
-              {dateRange && <p className="text-sm text-muted-foreground">{dateRange}</p>}
-            </div>
-            <div className="mb-8 sm:mb-10 print:hidden">
-              <div className="flex justify-between items-center">
-                <Heading title="Trip Itinerary" />
-                <div className="flex items-center gap-2">
-                  {hasDays && !isEditing && (
-                    <Button variant="outline" size="sm" onClick={() => window.print()}>
-                      <Printer className="size-4" />
-                      <span className="hidden xs:inline">Print</span>
-                    </Button>
-                  )}
-                  {canEdit && isDateRange && (
-                    <Button variant="outline" size="sm" onClick={() => setEditing((prev) => !prev)}>
-                      {isEditing ? <Icon name="check" /> : <Icon name="pencil" />}
-                      <span>{isEditing ? "Done" : "Edit"}</span>
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {dateRange && <p className="text-sm text-muted-foreground mt-1.5">{dateRange}</p>}
-            </div>
-
-            {canEdit && !isDateRange && (
-              <Card className="mb-8">
-                <CardHeader>
-                  <CardTitle className="text-lg">Set your trip dates</CardTitle>
-                  <CardDescription>
-                    Your day-by-day itinerary is built from your travel dates. You can change them anytime in trip
-                    settings.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleSetDates}>
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary-foreground">
-                      Start date
-                      <Input
-                        type="date"
-                        size="sm"
-                        name="startDate"
-                        value={startDraft}
-                        onChange={(e) => setStartDraft(e.target.value)}
-                        required
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary-foreground">
-                      End date
-                      <Input
-                        type="date"
-                        size="sm"
-                        name="endDate"
-                        value={endDraft}
-                        onChange={(e) => setEndDraft(e.target.value)}
-                        min={startDraft || undefined}
-                        required
-                      />
-                    </label>
-                    <Button type="submit" loading={datesMutation.isPending} loadingText="Saving...">
-                      Save Dates
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            )}
-            {!canEdit && !hasDays && (
-              <EmptyState
-                title="No itinerary yet"
-                description="The trip organizer hasn't planned any days for this trip."
-                icon="calendar"
-              />
-            )}
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              modifiers={[restrictToVerticalAxis]}
-              onDragEnd={handleDayDragEnd}
-            >
-              <SortableContext items={renderDays.map((d) => d.id)} strategy={verticalListSortingStrategy}>
-                {renderDays.map((day, index) => (
-                  <SortableDay
-                    key={day.id}
-                    id={day.id}
-                    showHandle={isEditing && renderDays.length > 1}
-                    disabled={!isEditing || isSaving}
-                  >
-                    {(dragHandle) => (
-                      <ItineraryDay
-                        day={day}
-                        dayIndex={index}
-                        isEditing={isEditing}
-                        dayIds={dayIds}
-                        dragHandle={dragHandle}
-                      />
-                    )}
-                  </SortableDay>
-                ))}
-              </SortableContext>
-            </DndContext>
-          </div>
+      <TripPanelContent>
+        <div className="hidden print:block mb-6">
+          <h1 className="text-2xl font-bold">{trip?.name}</h1>
+          {dateRange && <p className="text-sm text-muted-foreground">{dateRange}</p>}
         </div>
-      </div>
+        <div className="mb-6 print:hidden">
+          <div className="flex justify-between items-center">
+            <Heading title="Trip Itinerary" />
+            <div className="flex items-center gap-2">
+              {hasDays && !isEditing && (
+                <Button variant="outline" size="sm" onClick={() => window.print()}>
+                  <Printer className="size-4" />
+                  <span className="hidden xs:inline">Print</span>
+                </Button>
+              )}
+              {canEdit && isDateRange && (
+                <Button variant="outline" size="sm" onClick={() => setEditing((prev) => !prev)}>
+                  {isEditing ? <Icon name="check" /> : <Icon name="pencil" />}
+                  <span>{isEditing ? "Done" : "Edit"}</span>
+                </Button>
+              )}
+            </div>
+          </div>
+          {dateRange && <p className="text-sm text-muted-foreground mt-1.5">{dateRange}</p>}
+        </div>
+
+        {canEdit && !isDateRange && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="text-lg">Set your trip dates</CardTitle>
+              <CardDescription>
+                Your day-by-day itinerary is built from your travel dates. You can change them anytime in trip settings.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form className="flex flex-wrap items-end gap-3" onSubmit={handleSetDates}>
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary-foreground">
+                  Start date
+                  <Input
+                    type="date"
+                    size="sm"
+                    name="startDate"
+                    value={startDraft}
+                    onChange={(e) => setStartDraft(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary-foreground">
+                  End date
+                  <Input
+                    type="date"
+                    size="sm"
+                    name="endDate"
+                    value={endDraft}
+                    onChange={(e) => setEndDraft(e.target.value)}
+                    min={startDraft || undefined}
+                    required
+                  />
+                </label>
+                <Button type="submit" loading={datesMutation.isPending} loadingText="Saving...">
+                  Save Dates
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+        {!canEdit && !hasDays && (
+          <EmptyState
+            title="No itinerary yet"
+            description="The trip organizer hasn't planned any days for this trip."
+            icon="calendar"
+          />
+        )}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToVerticalAxis]}
+          onDragEnd={handleDayDragEnd}
+        >
+          <SortableContext items={renderDays.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+            <div className="divide-y -mt-5">
+              {renderDays.map((day, index) => (
+                <SortableDay
+                  key={day.id}
+                  id={day.id}
+                  showHandle={isEditing && renderDays.length > 1}
+                  disabled={!isEditing || isSaving}
+                >
+                  {(dragHandle) => (
+                    <ItineraryDay
+                      day={day}
+                      dayIndex={index}
+                      isEditing={isEditing}
+                      dayIds={dayIds}
+                      dragHandle={dragHandle}
+                    />
+                  )}
+                </SortableDay>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      </TripPanelContent>
     </>
   );
 }
@@ -240,7 +229,7 @@ function SortableDay({ id, showHandle, disabled, children }: SortableDayProps) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && "relative z-10 [&>[data-slot=card]]:shadow-lg")}
+      className={cn(isDragging && "relative z-10 -mx-3 px-3 bg-card shadow-lg rounded-lg")}
     >
       {children(dragHandle)}
     </div>
