@@ -4,6 +4,14 @@ import { sendEmail } from "lib/email.js";
 
 const contact = new Hono();
 
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 type ContactRequest = {
   name: string;
   email: string;
@@ -25,20 +33,28 @@ contact.post("/", async (c) => {
     throw new HTTPException(400, { message: "Missing required fields" });
   }
 
-  // Basic spam detection
-  if (message.toUpperCase().includes("SEO") || email.split(".").length > 5) {
-    return Response.json({ success: true });
+  const isSpam =
+    message.toUpperCase().includes("SEO") ||
+    // Throwaway addresses with long dotted local parts (e.g. a.b.c.d.e@gmail.com)
+    email.split(".").length > 5 ||
+    // Random-string bot payloads: a long message with no whitespace at all
+    (message.length > 20 && !/\s/.test(message.trim())) ||
+    // Scripts spoofing legacy browsers that can't actually run the app
+    /MSIE|Trident|Camino|AOL|BonEcho|Cheshire/.test(browserInfo?.userAgent ?? "");
+
+  if (isSpam) {
+    return c.json({ success: true });
   }
 
   const html = `
-    <p><strong>From:</strong> ${name} (${email})</p>
-    <p><strong>Type:</strong> ${type}</p>
+    <p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+    <p><strong>Type:</strong> ${escapeHtml(type)}</p>
     <p><strong>Message:</strong></p>
-    <p>${message.replace(/\n/g, "<br />")}</p>
+    <p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>
     <hr />
-    <p><strong>User ID:</strong> ${browserInfo.userId}</p>
-    <p><strong>Browser:</strong> ${browserInfo.userAgent}</p>
-    <p><strong>Screen Size:</strong> ${browserInfo.screenWidth}x${browserInfo.screenHeight}</p>
+    <p><strong>User ID:</strong> ${escapeHtml(String(browserInfo?.userId))}</p>
+    <p><strong>Browser:</strong> ${escapeHtml(String(browserInfo?.userAgent))}</p>
+    <p><strong>Screen Size:</strong> ${escapeHtml(`${browserInfo?.screenWidth}x${browserInfo?.screenHeight}`)}</p>
   `;
 
   await sendEmail({
