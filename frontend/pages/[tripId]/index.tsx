@@ -161,7 +161,7 @@ export default function TripHotspots() {
             <EmptyState
               icon="mapFlatPin"
               title="No saved places yet"
-              description="Click a hotspot on the map to save it to your trip, or add your own marker."
+              description="Click a hotspot on the map to save it to your trip, or add a custom location."
             />
           )}
         </div>

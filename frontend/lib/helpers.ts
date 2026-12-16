@@ -1,4 +1,4 @@
-import { Trip, Hotspot, SavedHotspot, eBirdHotspot, TravelData } from "@birdplan/shared";
+import { Trip, Hotspot, CustomMarker, SavedHotspot, eBirdHotspot, TravelData } from "@birdplan/shared";
 import dayjs from "dayjs";
 import { customAlphabet } from "nanoid";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -139,6 +139,9 @@ export const getSavedHotspotImage = ({ species, deletedAt }: { species?: number;
 export const getHotspotImage = (species: number) => `hotspot-${getMarkerColorIndex(species)}`;
 
 export const getPlaceImage = (icon: string) => `place-${icon in markerIcons ? icon : "hotspot"}`;
+
+export const getLocationImage = (location: Hotspot | CustomMarker) =>
+  "icon" in location ? getPlaceImage(location.icon) : getSavedHotspotImage(location);
 
 export const buildHotspotsLayer = (
   hotspots: eBirdHotspot[],

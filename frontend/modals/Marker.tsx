@@ -7,7 +7,7 @@ import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
 import { nanoId } from "lib/helpers";
 import { MarkerIconT, markerIcons } from "lib/icons";
-import MarkerWithIcon from "components/MarkerWithIcon";
+import PlaceIcon from "components/PlaceIcon";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 import useTripMutation from "hooks/useTripMutation";
@@ -16,7 +16,7 @@ import DirectionsButton from "components/DirectionsButton";
 import InputNotes from "components/InputNotes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
-import { getGooglePlaceUrl } from "lib/helpers";
+import { getGooglePlaceUrl, getPlaceImage } from "lib/helpers";
 import EmptyState from "components/EmptyState";
 import ItineraryDays from "components/ItineraryDays";
 import useTripMap from "hooks/useTripMap";
@@ -149,7 +149,7 @@ export default function Marker({
     return (
       <>
         <Header>
-          <MarkerWithIcon icon={marker.icon as MarkerIconT} className="-mb-2 mr-2 -ml-1" />
+          <PlaceIcon image={getPlaceImage(marker.icon)} className="mr-2 -ml-1 inline-block size-7" />
           {marker.name}
         </Header>
         <Body className="relative min-h-[200px]" noPadding>
@@ -241,7 +241,7 @@ export default function Marker({
                     onClick={() => setIcon(it as MarkerIconT)}
                     className={clsx("border-2 p-1", icon === it ? "border-primary rounded-md" : "border-transparent")}
                   >
-                    <MarkerWithIcon icon={it as MarkerIconT} className="scale-125" />
+                    <PlaceIcon image={getPlaceImage(it)} className="size-8" />
                   </button>
                 ))}
               </div>

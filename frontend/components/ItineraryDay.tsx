@@ -13,7 +13,7 @@ import { useTrip } from "hooks/useTrip";
 import dayjs from "dayjs";
 import { useModal } from "stores/modals";
 import useTripMap from "hooks/useTripMap";
-import MarkerWithIcon from "components/MarkerWithIcon";
+import PlaceIcon from "components/PlaceIcon";
 import TravelTime from "components/TravelTime";
 import InputNotesSimple from "components/InputNotesSimple";
 import Icon from "components/Icon";
@@ -21,8 +21,7 @@ import { GripVertical, Plus, Route, X } from "lucide-react";
 import useTripMutation from "hooks/useTripMutation";
 import { useMutationState } from "@tanstack/react-query";
 import { Day } from "@birdplan/shared";
-import { formatDistance, formatTime, getGoogleRouteUrl, nanoId } from "lib/helpers";
-import { MarkerIconT } from "lib/icons";
+import { formatDistance, formatTime, getGoogleRouteUrl, getLocationImage, nanoId } from "lib/helpers";
 import { densifyItinerary, removeInvalidTravelData } from "lib/itinerary";
 import { cn } from "lib/utils";
 import { closestCenter, DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
@@ -176,11 +175,11 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHan
     ...(trip?.markers
       .filter((it) => !addedIds.has(it.id))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((m) => ({ id: m.id, name: m.name, type: "marker" as const, icon: m.icon as MarkerIconT })) ?? []),
+      .map((m) => ({ id: m.id, name: m.name, type: "marker" as const, image: getLocationImage(m) })) ?? []),
     ...(trip?.hotspots
       .filter((it) => !addedIds.has(it.id))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((h) => ({ id: h.id, name: h.name, type: "hotspot" as const, icon: "hotspot" as const })) ?? []),
+      .map((h) => ({ id: h.id, name: h.name, type: "hotspot" as const, image: getLocationImage(h) })) ?? []),
   ];
 
   return (
@@ -265,11 +264,7 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHan
                               }
                             >
                               {location ? (
-                                <MarkerWithIcon
-                                  showStroke={false}
-                                  icon={(location as any)?.icon || "hotspot"}
-                                  className="inline-block scale-[.85] shrink-0 print:hidden"
-                                />
+                                <PlaceIcon image={getLocationImage(location)} className="size-6 print:hidden" />
                               ) : (
                                 <Icon name="warning" className="text-destructive text-[22px]" />
                               )}
@@ -333,7 +328,7 @@ export default function ItineraryDay({ day, dayIndex, isEditing, dayIds, dragHan
               <ComboboxList>
                 {(option: AddOption) => (
                   <ComboboxItem key={option.id} value={option}>
-                    <MarkerWithIcon showStroke={false} icon={option.icon} className="inline-block shrink-0 scale-75" />
+                    <PlaceIcon image={option.image} className="size-5" />
                     <span className="truncate">{option.name}</span>
                   </ComboboxItem>
                 )}
@@ -351,7 +346,7 @@ type AddOption = {
   id: string;
   name: string;
   type: "hotspot" | "marker";
-  icon: MarkerIconT | "hotspot";
+  image: string;
 };
 
 type RowRenderProps = {

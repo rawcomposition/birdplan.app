@@ -1,5 +1,6 @@
 import React from "react";
 import { useMapListItem } from "stores/tripMap";
+import PlaceIcon from "components/PlaceIcon";
 import { cn } from "lib/utils";
 
 type Props = {
@@ -24,7 +25,7 @@ export default function PlaceRow({ id, image, name, species, note, onClick }: Pr
         highlightClassName
       )}
     >
-      <img src={`/markers/${image}.png`} alt="" className="size-4.5 shrink-0" />
+      <PlaceIcon image={image} />
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block text-sm font-medium text-foreground">{name}</span>
         {note && <span className="block truncate text-xs text-muted-foreground">{note}</span>}
