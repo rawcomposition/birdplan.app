@@ -1,15 +1,17 @@
 import React from "react";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
-import Heading from "components/Heading";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Input } from "components/ui/input";
 import EmptyState from "components/EmptyState";
 import { useTrip } from "hooks/useTrip";
 import TripPanelContent from "components/TripPanelContent";
-import Icon from "components/Icon";
-import { GripVertical, Printer } from "lucide-react";
+import Field from "components/Field";
+import OptionsMenu from "components/OptionsMenu";
+import KebabMenuTrigger from "components/KebabMenuTrigger";
+import DragHandle from "components/DragHandle";
+import { CalendarDays, Printer } from "lucide-react";
 import useTripMutation from "hooks/useTripMutation";
 import ItineraryDay from "components/ItineraryDay";
 import { densifyItinerary, getTripDays } from "lib/itinerary";
@@ -33,17 +35,8 @@ export default function Itinerary() {
   const hasDays = renderDays.length > 0;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const isSaving = useIsMutating() > 0;
-  const shouldDefaultEdit = !!(trip && !isDateRange) || !!(trip && !trip?.itinerary?.length);
-  const [editing, setEditing] = React.useState(shouldDefaultEdit);
-  const [prevShouldDefaultEdit, setPrevShouldDefaultEdit] = React.useState(shouldDefaultEdit);
   const [startDraft, setStartDraft] = React.useState("");
   const [endDraft, setEndDraft] = React.useState("");
-  const isEditing = canEdit && editing;
-
-  if (shouldDefaultEdit !== prevShouldDefaultEdit) {
-    setPrevShouldDefaultEdit(shouldDefaultEdit);
-    if (shouldDefaultEdit) setEditing(true);
-  }
 
   const datesMutation = useTripMutation<{ startDate: string; endDate: string }>({
     url: `/trips/${trip?._id}/dates`,
@@ -84,41 +77,40 @@ export default function Itinerary() {
 
   const dateRange =
     trip?.startDate &&
-    `${dayjs(trip.startDate).format("MMMM D")}${
-      trip.endDate ? ` – ${dayjs(trip.endDate).format("MMMM D, YYYY")}` : `, ${dayjs(trip.startDate).format("YYYY")}`
+    `${dayjs(trip.startDate).format("MMM D")}${
+      trip.endDate ? ` – ${dayjs(trip.endDate).format("MMM D, YYYY")}` : `, ${dayjs(trip.startDate).format("YYYY")}`
     }`;
 
-  return (
-    <>
-      {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
-      <TripPanelContent>
-        <div className="hidden print:block mb-6">
-          <h1 className="text-2xl font-bold">{trip?.name}</h1>
-          {dateRange && <p className="text-sm text-muted-foreground">{dateRange}</p>}
-        </div>
-        <div className="mb-6 print:hidden">
-          <div className="flex justify-between items-center">
-            <Heading title="Trip Itinerary" />
-            <div className="flex items-center gap-2">
-              {hasDays && !isEditing && (
-                <Button variant="outline" size="sm" onClick={() => window.print()}>
-                  <Printer className="size-4" />
-                  <span className="hidden xs:inline">Print</span>
-                </Button>
-              )}
-              {canEdit && isDateRange && (
-                <Button variant="outline" size="sm" onClick={() => setEditing((prev) => !prev)}>
-                  {isEditing ? <Icon name="check" /> : <Icon name="pencil" />}
-                  <span>{isEditing ? "Done" : "Edit"}</span>
-                </Button>
-              )}
-            </div>
-          </div>
-          {dateRange && <p className="text-sm text-muted-foreground mt-1.5">{dateRange}</p>}
-        </div>
+  const toolbar = hasDays && (
+    <div className="flex items-center gap-2">
+      <p className="min-w-0 flex-1 truncate px-1 text-sm">
+        {dateRange && <span className="font-semibold text-foreground">{dateRange}</span>}
+        <span className="text-muted-foreground">
+          {dateRange && " · "}
+          {renderDays.length} {renderDays.length === 1 ? "day" : "days"}
+        </span>
+      </p>
+      <OptionsMenu
+        items={[
+          { name: "Print itinerary", icon: <Printer />, onClick: () => window.print() },
+          { name: "Change dates", icon: <CalendarDays />, href: `/${trip?._id}/settings`, hidden: !canEdit },
+        ]}
+      >
+        <KebabMenuTrigger title="Options" size="icon-toolbar" />
+      </OptionsMenu>
+    </div>
+  );
 
-        {canEdit && !isDateRange && (
-          <Card className="mb-8">
+  return (
+    <TripPanelContent toolbar={toolbar} className="p-0">
+      {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
+      <div className="hidden print:mb-6 print:block">
+        <h1 className="text-2xl font-bold">{trip?.name}</h1>
+        {dateRange && <p className="text-sm text-muted-foreground">{dateRange}</p>}
+      </div>
+      {canEdit && !isDateRange && (
+        <div className="p-4">
+          <Card>
             <CardHeader>
               <CardTitle className="text-lg">Set your trip dates</CardTitle>
               <CardDescription>
@@ -127,8 +119,7 @@ export default function Itinerary() {
             </CardHeader>
             <CardContent>
               <form className="flex flex-wrap items-end gap-3" onSubmit={handleSetDates}>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary-foreground">
-                  Start date
+                <Field label="Start date">
                   <Input
                     type="date"
                     size="sm"
@@ -137,9 +128,8 @@ export default function Itinerary() {
                     onChange={(e) => setStartDraft(e.target.value)}
                     required
                   />
-                </label>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary-foreground">
-                  End date
+                </Field>
+                <Field label="End date">
                   <Input
                     type="date"
                     size="sm"
@@ -149,52 +139,44 @@ export default function Itinerary() {
                     min={startDraft || undefined}
                     required
                   />
-                </label>
-                <Button type="submit" loading={datesMutation.isPending} loadingText="Saving...">
-                  Save Dates
+                </Field>
+                <Button type="submit" size="sm" loading={datesMutation.isPending} loadingText="Saving...">
+                  Save dates
                 </Button>
               </form>
             </CardContent>
           </Card>
-        )}
-        {!canEdit && !hasDays && (
+        </div>
+      )}
+      {!canEdit && !hasDays && (
+        <div className="p-4">
           <EmptyState
             title="No itinerary yet"
             description="The trip organizer hasn't planned any days for this trip."
             icon="calendar"
           />
-        )}
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          modifiers={[restrictToVerticalAxis]}
-          onDragEnd={handleDayDragEnd}
-        >
-          <SortableContext items={renderDays.map((d) => d.id)} strategy={verticalListSortingStrategy}>
-            <div className="divide-y -mt-5">
-              {renderDays.map((day, index) => (
-                <SortableDay
-                  key={day.id}
-                  id={day.id}
-                  showHandle={isEditing && renderDays.length > 1}
-                  disabled={!isEditing || isSaving}
-                >
-                  {(dragHandle) => (
-                    <ItineraryDay
-                      day={day}
-                      dayIndex={index}
-                      isEditing={isEditing}
-                      dayIds={dayIds}
-                      dragHandle={dragHandle}
-                    />
-                  )}
-                </SortableDay>
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-      </TripPanelContent>
-    </>
+        </div>
+      )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={[restrictToVerticalAxis]}
+        onDragEnd={handleDayDragEnd}
+      >
+        <SortableContext items={renderDays.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+          {renderDays.map((day, index) => (
+            <SortableDay
+              key={day.id}
+              id={day.id}
+              showHandle={canEdit && renderDays.length > 1}
+              disabled={!canEdit || isSaving}
+            >
+              {(dragHandle) => <ItineraryDay day={day} dayIndex={index} dayIds={dayIds} dragHandle={dragHandle} />}
+            </SortableDay>
+          ))}
+        </SortableContext>
+      </DndContext>
+    </TripPanelContent>
   );
 }
 
@@ -213,23 +195,14 @@ function SortableDay({ id, showHandle, disabled, children }: SortableDayProps) {
   });
 
   const dragHandle = showHandle && (
-    <button
-      type="button"
-      ref={setActivatorNodeRef}
-      aria-label="Drag to reorder day"
-      className="touch-none cursor-grab p-1 -ml-2 text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing print:hidden"
-      {...attributes}
-      {...listeners}
-    >
-      <GripVertical className="size-4" />
-    </button>
+    <DragHandle ref={setActivatorNodeRef} aria-label="Drag to reorder day" {...attributes} {...listeners} />
   );
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && "relative z-10 -mx-3 px-3 bg-card shadow-lg rounded-lg")}
+      className={cn(isDragging && "relative z-30 bg-card shadow-lg")}
     >
       {children(dragHandle)}
     </div>

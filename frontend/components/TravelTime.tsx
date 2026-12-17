@@ -3,29 +3,24 @@ import Icon from "components/Icon";
 import { Button } from "components/ui/button";
 import { PersonStanding, Car, Bike } from "lucide-react";
 import { formatTime, formatDistance, getGoogleRouteUrl } from "lib/helpers";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "components/ui/dropdown-menu";
-import clsx from "clsx";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "components/ui/dropdown-menu";
 import useTripMutation from "hooks/useTripMutation";
 
 type Props = {
-  isEditing: boolean;
   dayId: string;
   id: string;
   isLoading: boolean;
 };
 
-export default function TravelTime({ isEditing, dayId, id, isLoading }: Props) {
-  const { trip } = useTrip();
+const METHOD_ICONS = { walking: "walking", driving: "car", cycling: "cycling" } as const;
+
+export default function TravelTime({ dayId, id, isLoading }: Props) {
+  const { trip, canEdit } = useTrip();
   const locations = trip?.itinerary?.find((day) => day.id === dayId)?.locations || [];
-  const thisLocationIndex = locations.findIndex((it) => it.id === id);
-  const location1 = locations[thisLocationIndex - 1];
-  const location2 = locations[thisLocationIndex]; // current location
-  const travelData = location2?.travel;
+  const index = locations.findIndex((it) => it.id === id);
+  const from = locations[index - 1];
+  const to = locations[index];
+  const travel = to?.travel && !to.travel.isDeleted ? to.travel : undefined;
 
   const removeTravelTimeMutation = useTripMutation<{ id: string }>({
     url: `/trips/${trip?._id}/itinerary/${dayId}/remove-travel-time`,
@@ -65,55 +60,40 @@ export default function TravelTime({ isEditing, dayId, id, isLoading }: Props) {
     }),
   });
 
-  const marker1 =
-    trip?.hotspots?.find((h) => h.id === location1?.locationId || "") ||
-    trip?.markers?.find((m) => m.id === location1?.locationId || "");
-
-  const marker2 =
-    trip?.hotspots?.find((h) => h.id === location2?.locationId || "") ||
-    trip?.markers?.find((m) => m.id === location2?.locationId || "");
-
-  const TravelInfo = travelData && (
-    <span className="flex items-center gap-2">
-      {travelData.method === "walking" ? (
-        <Icon name="walking" className="text-gray-400" />
-      ) : travelData.method === "driving" ? (
-        <Icon name="car" className="text-gray-400" />
-      ) : (
-        <Icon name="cycling" className="text-gray-400" />
-      )}
-      <span className="font-medium">{formatTime(travelData.time)}</span>•
-      <span className="text-gray-500 text-xs">{formatDistance(travelData.distance)}</span>
-    </span>
+  const findLocation = (locationId?: string) =>
+    trip?.hotspots?.find((h) => h.id === locationId) || trip?.markers?.find((m) => m.id === locationId);
+  const routeUrl = getGoogleRouteUrl(
+    [findLocation(from?.locationId), findLocation(to?.locationId)].flatMap((it) =>
+      it ? [{ lat: it.lat, lng: it.lng }] : []
+    ),
+    travel?.method
   );
 
-  return (
-    <div className="flex items-center gap-6 group">
-      <div
-        className={clsx(
-          "border-l border-gray-300 border-dashed border-[1.1px] ml-4",
-          isEditing || travelData ? "h-10" : "h-4"
-        )}
-      />
+  const travelInfo = travel && (
+    <>
+      <Icon name={METHOD_ICONS[travel.method]} />
+      <span className="font-medium text-secondary-foreground">{formatTime(travel.time)}</span>
+      <span>· {formatDistance(travel.distance)}</span>
+    </>
+  );
 
-      {isEditing ? (
-        <div className="flex items-center gap-2">
+  const isCalculating = isLoading && !to?.travel;
+
+  return (
+    <div className="group flex h-7 items-center gap-2.5 px-4 text-xs text-muted-foreground">
+      <span className="flex w-4.5 shrink-0 justify-center self-stretch">
+        <span className="border-l border-dashed border-input" />
+      </span>
+      {canEdit ? (
+        <>
           <DropdownMenu>
             <DropdownMenuTrigger
-              className={clsx(
-                "relative cursor-pointer text-xs text-gray-500",
-                !!travelData?.isDeleted && "hover:text-gray-700 hover:underline"
-              )}
+              disabled={isCalculating}
+              className="flex items-center gap-1.5 hover:text-foreground data-popup-open:text-foreground"
             >
-              {isLoading && !travelData ? (
-                <>loading...</>
-              ) : !travelData || !!travelData?.isDeleted ? (
-                <>Calculate travel time</>
-              ) : (
-                !travelData?.isDeleted && TravelInfo
-              )}
+              {isCalculating ? "Calculating..." : travelInfo || <span className="print:hidden">Add travel time</span>}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[130px]">
+            <DropdownMenuContent align="start" className="w-32">
               <DropdownMenuItem onClick={() => calcTravelTimeMutation.mutate({ id, method: "walking" })}>
                 <PersonStanding /> Walk
               </DropdownMenuItem>
@@ -125,29 +105,29 @@ export default function TravelTime({ isEditing, dayId, id, isLoading }: Props) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {travelData && !travelData?.isDeleted && (
+          {travel && (
             <Button
               variant="ghost"
               size="icon"
-              className="sm:opacity-0 group-hover:opacity-100 transition-opacity"
+              aria-label="Remove travel time"
+              className="transition-opacity focus-visible:opacity-100 group-hover:opacity-100 sm:opacity-0 print:hidden"
               onClick={() => removeTravelTimeMutation.mutate({ id })}
             >
-              <Icon name="xMarkBold" />
+              <Icon name="xMark" />
             </Button>
           )}
-        </div>
+        </>
       ) : (
-        <a
-          href={
-            getGoogleRouteUrl(
-              [marker1, marker2].flatMap((it) => (it ? [{ lat: it.lat, lng: it.lng }] : [])),
-              travelData?.method
-            ) || undefined
-          }
-          target="_blank"
-        >
-          {!travelData?.isDeleted && <div className="text-gray-500 text-xs relative">{TravelInfo}</div>}
-        </a>
+        travel && (
+          <a
+            href={routeUrl || undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 hover:text-foreground"
+          >
+            {travelInfo}
+          </a>
+        )
       )}
     </div>
   );
