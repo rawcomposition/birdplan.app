@@ -135,7 +135,7 @@ export default function TripTargets() {
           ]}
           className="min-w-[220px]"
         >
-          <KebabMenuTrigger title="Options" buttonClassName="rounded-lg" />
+          <KebabMenuTrigger title="Options" size="icon-toolbar" />
         </OptionsMenu>
       </div>
       <div className="flex items-center gap-1.5">

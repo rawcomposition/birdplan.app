@@ -29,6 +29,7 @@ const buttonVariants = cva("inline-flex items-center justify-center gap-2 font-s
       none: "",
       icon: "size-8 text-sm",
       "icon-lg": "size-9 text-lg",
+      "icon-toolbar": "size-9 rounded-lg text-lg",
     },
   },
   compoundVariants: [{ variant: "default", size: "lg", class: "shadow-lg shadow-primary/30" }],

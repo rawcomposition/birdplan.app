@@ -5,6 +5,7 @@ import MapBox from "components/Mapbox";
 import MapButton from "components/MapButton";
 import MapControls from "components/MapControls";
 import MapOverlay from "components/MapOverlay";
+import SpeciesMapLegend from "components/SpeciesMapLegend";
 import { Button } from "components/ui/button";
 import {
   DropdownMenu,
@@ -16,11 +17,11 @@ import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
 import useRegionHotspots from "hooks/useRegionHotspots";
 import useSyncHotspots from "hooks/useSyncHotspots";
-import useFetchSpeciesObs from "hooks/useFetchSpeciesObs";
+import useSpeciesHotspots from "hooks/useSpeciesHotspots";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import { TRIP_MAP_ID } from "hooks/useTripMap";
 import { DEFAULT_HOTSPOT_FILTERS, matchesHotspotFilters } from "stores/hotspotFilterPreferences";
-import { getMarkerColorIndex, buildHotspotsLayer } from "lib/helpers";
+import { getLastSeenAge, getMarkerColorIndex, buildHotspotsLayer, buildSpeciesLayer } from "lib/helpers";
 import { Layers, MapPin, MapPinPlus, PanelLeftClose, PanelLeftOpen, Star, Utensils } from "lucide-react";
 
 export default function TripMap() {
@@ -50,11 +51,15 @@ export default function TripMap() {
   });
   useSyncHotspots();
 
-  const { obs, obsLayer } = useFetchSpeciesObs({
-    region: trip?.region,
-    customArea: trip?.customArea,
-    code: speciesCode,
-  });
+  const {
+    hotspots: speciesHotspots,
+    lastSeenByLocId,
+    personalObs,
+    regionCode,
+    isLoading,
+    isError,
+  } = useSpeciesHotspots(speciesCode);
+  const listedIds = speciesCode && !isLoading && !isError ? new Set(speciesHotspots.map((it) => it.id)) : undefined;
   const { data: targets } = useDownloadTargets({
     region: trip?.region,
     customArea: trip?.customArea,
@@ -79,25 +84,31 @@ export default function TripMap() {
   );
 
   const savedHotspotMarkers = savedHotspots
-    .filter((it) => it.id === selectedMarkerId || matchesHotspotFilters(it, mapFilters))
+    .filter(
+      (it) =>
+        it.id === selectedMarkerId || (listedIds ? listedIds.has(it.id) : matchesHotspotFilters(it, mapFilters)),
+    )
     .map((it) => ({
       lat: it.lat,
       lng: it.lng,
       shade: getMarkerColorIndex(it.species || 0),
+      lastSeenAge: species && getLastSeenAge(lastSeenByLocId[it.id], regionCode),
       id: it.id,
       deleted: !!it.deletedAt,
     }));
 
   const handleHotspotClick = (id: string) => {
-    const observation = species ? obs.find((it) => it.id === id) : undefined;
-    if (observation?.isPersonal) {
+    const personalLocation = personalObs.find((it) => it.id === id);
+    if (personalLocation) {
       return open("personalLocation", {
-        hotspot: observation,
+        hotspot: personalLocation,
         speciesCode: species?.code,
       });
     }
     const hotspot =
-      savedHotspots.find((it) => it.id === id) || regionHotspots?.find((it) => it.id === id) || observation;
+      savedHotspots.find((it) => it.id === id) ||
+      regionHotspots?.find((it) => it.id === id) ||
+      speciesHotspots.find((it) => it.id === id);
     if (!hotspot) return toast.error("Hotspot not found");
     open("hotspot", { hotspot, species });
   };
@@ -155,7 +166,7 @@ export default function TripMap() {
           markers={savedHotspotMarkers}
           customMarkers={customMarkers}
           hotspotLayer={species ? undefined : hotspotLayer}
-          obsLayer={species ? obsLayer : undefined}
+          speciesLayer={species ? buildSpeciesLayer(speciesHotspots, personalObs, regionCode) : undefined}
           hotspotFilters={mapFilters}
           bounds={trip.bounds}
           addingMarker={isAddingMarker}
@@ -163,6 +174,7 @@ export default function TripMap() {
           showSatellite={showSatellite}
         />
       )}
+      {species && <SpeciesMapLegend showPersonal={personalObs.length > 0} />}
       {isAddingMarker && (
         <MapOverlay onClose={() => setIsAddingMarker(false)} title="Click to add marker">
           or{" "}

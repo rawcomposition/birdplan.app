@@ -1,10 +1,16 @@
 import React from "react";
-import Map, { Source, Layer, GeolocateControl } from "react-map-gl/mapbox";
+import Map, { Source, Layer, GeolocateControl, type MapRef } from "react-map-gl/mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
 import { Marker as MarkerT } from "lib/types";
 import { Trip, CustomMarker } from "@birdplan/shared";
 import { markerIcons } from "lib/icons";
-import { markerColors, markerColorExpression, getLatLngFromBounds, getPlaceImage } from "lib/helpers";
+import {
+  lastSeenColors,
+  markerColors,
+  markerColorExpression,
+  getLatLngFromBounds,
+  getPlaceImage,
+} from "lib/helpers";
 import clsx from "clsx";
 import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
@@ -19,7 +25,7 @@ type Props = {
   customMarkers?: CustomMarker[];
   hotspotLayer?: any;
   hotspotFilters?: HotspotFilters;
-  obsLayer?: any;
+  speciesLayer?: GeoJSON.FeatureCollection;
   addingMarker?: boolean;
   showSatellite?: boolean;
   onHotspotClick?: (id: string) => void;
@@ -29,6 +35,7 @@ type Props = {
 
 const markerImageIds = [
   ...markerColors.map((_, i) => `saved-hotspot-${i}`),
+  ...Object.keys(lastSeenColors).map((age) => `saved-hotspot-${age}`),
   "deleted-hotspot",
   ...Object.keys(markerIcons).map((it) => `place-${it}`),
 ];
@@ -44,16 +51,33 @@ const loadMarkerImages = (map: MapboxMap) => {
   });
 };
 
-const clickableLayerIds = ["markers", "hotspots", "obs"];
+const syncMarkerImages = (ref: MapRef | null) => {
+  const map = ref?.getMap();
+  if (!map) return;
+  const handleStyleLoad = () => loadMarkerImages(map);
+  map.on("style.load", handleStyleLoad);
+  return () => {
+    map.off("style.load", handleStyleLoad);
+  };
+};
+
+const clickableLayerIds = ["markers", "hotspots", "species"];
 const INITIAL_CENTER_ZOOM = 13;
 const EMPTY_LAYER: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 const HIDDEN_HOTSPOT_COLOR = "#4b5563";
 const HIDDEN_HOTSPOT_STROKE = "#1f2937";
 const HIDDEN_HOTSPOT_SCALE = 0.8;
+const lastSeenColorExpression = [
+  "match",
+  ["get", "age"],
+  ...Object.entries(lastSeenColors).flat(),
+  lastSeenColors.older,
+];
 const isHiddenHotspot = ["boolean", ["get", "hidden"], false];
 
-const markerImage = (marker: MarkerT) => (marker.deleted ? "deleted-hotspot" : `saved-hotspot-${marker.shade ?? 0}`);
+const markerImage = (marker: MarkerT) =>
+  marker.deleted ? "deleted-hotspot" : `saved-hotspot-${marker.lastSeenAge ?? marker.shade ?? 0}`;
 
 export default function Mapbox({
   id,
@@ -64,7 +88,7 @@ export default function Mapbox({
   onHotspotClick,
   hotspotLayer,
   hotspotFilters = DEFAULT_HOTSPOT_FILTERS,
-  obsLayer,
+  speciesLayer,
   addingMarker,
   showSatellite,
   onDisableAddingMarker,
@@ -201,31 +225,36 @@ export default function Mapbox({
   };
   const markerSelectedLayerStyle = { ...markerLayerStyle, id: "marker-selected", filter: isHighlighted };
 
-  const obsLayerStyle = {
-    id: "obs",
+  const isPersonal = ["boolean", ["get", "personal"], false];
+  const speciesRadius = (offset = 0) => {
+    const stop = (personal: number, other: number) => ["case", isPersonal, personal + offset, other + offset];
+    return ["interpolate", ["linear"], ["zoom"], 7, stop(3, 5), 12, stop(5, 8)];
+  };
+  const speciesLayerStyle = {
+    id: "species",
     type: "circle",
     paint: {
-      "circle-radius": isMobile ? 8 : 7,
-      "circle-stroke-width": 0.75,
-      "circle-stroke-color": "#555",
-      "circle-color": ["match", ["get", "isPersonal"], "true", "#555", "#ce0d02"],
+      "circle-radius": speciesRadius(),
+      "circle-stroke-width": showSatellite ? 1.25 : 0.75,
+      "circle-stroke-color": showSatellite ? "#fff" : "#555",
+      "circle-color": lastSeenColorExpression,
     },
   };
-  const obsHaloLayerStyle = {
-    id: "obs-halo",
+  const speciesHaloLayerStyle = {
+    id: "species-halo",
     type: "circle",
     filter: isHighlighted,
-    paint: { ...markerHaloLayerStyle.paint, "circle-radius": isMobile ? 14 : 12 },
+    paint: { ...markerHaloLayerStyle.paint, "circle-radius": speciesRadius(5) },
   };
-  const obsSelectedLayerStyle = { ...obsLayerStyle, id: "obs-selected", filter: isHighlighted };
+  const speciesSelectedLayerStyle = { ...speciesLayerStyle, id: "species-selected", filter: isHighlighted };
 
-  const activeLayers = ["markers", "hotspots", obsLayer && "obs"].filter(Boolean);
   const { lat, lng } = initialCenter ?? getLatLngFromBounds(bounds);
   if (lat == null || lng == null) return null;
 
   return (
     <div className={clsx("relative w-full h-full", addingMarker && "mapboxAddMarkerMode")}>
       <Map
+        ref={syncMarkerImages}
         id={id}
         initialViewState={{
           longitude: lng,
@@ -237,10 +266,8 @@ export default function Mapbox({
           showSatellite ? "mapbox://styles/mapbox/satellite-streets-v11" : "mapbox://styles/mapbox/outdoors-v11"
         }
         mapboxAccessToken={import.meta.env.VITE_MAPBOX_KEY}
-        interactiveLayerIds={activeLayers}
+        interactiveLayerIds={clickableLayerIds}
         onLoad={(e) => {
-          loadMarkerImages(e.target);
-          e.target.on("style.load", () => loadMarkerImages(e.target));
           e.target.on("mousemove", (ev) => {
             const map = ev.target;
             if (map.isMoving()) return;
@@ -268,7 +295,7 @@ export default function Mapbox({
             onDisableAddingMarker?.();
             return;
           }
-          const feature = e.target.queryRenderedFeatures(e.point, { layers: activeLayers })[0];
+          const feature = e.target.queryRenderedFeatures(e.point, { layers: clickableLayerIds })[0];
           if (feature?.properties?.type === "place") {
             handleMarkerClick(feature.properties.id);
           } else if (feature) {
@@ -297,7 +324,7 @@ export default function Mapbox({
             border: "1px solid var(--input)",
             padding: 0,
             marginRight: "1rem",
-            marginBottom: "1rem",
+            marginBottom: "0.25rem",
           }}
         />
         <Source id="hotspot-layer" type="geojson" data={hotspotLayer || EMPTY_LAYER}>
@@ -308,6 +335,14 @@ export default function Mapbox({
           {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
           <Layer {...hsSelectedLayerStyle} />
         </Source>
+        <Source id="species-layer" type="geojson" data={speciesLayer || EMPTY_LAYER}>
+          {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
+          <Layer {...speciesLayerStyle} />
+          {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
+          <Layer {...speciesHaloLayerStyle} />
+          {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
+          <Layer {...speciesSelectedLayerStyle} />
+        </Source>
         <Source id="marker-layer" type="geojson" data={markerLayer}>
           {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
           <Layer {...markerLayerStyle} />
@@ -316,27 +351,7 @@ export default function Mapbox({
           {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
           <Layer {...markerSelectedLayerStyle} />
         </Source>
-        {obsLayer && (
-          <Source id="obs-layer" type="geojson" data={obsLayer}>
-            {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
-            <Layer {...obsLayerStyle} />
-            {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
-            <Layer {...obsHaloLayerStyle} />
-            {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
-            <Layer {...obsSelectedLayerStyle} />
-          </Source>
-        )}
       </Map>
-      {obsLayer && (
-        <div className="flex absolute bottom-0 left-0 bg-white/90 py-1.5 pl-2 pr-3 text-xs items-center gap-2 z-10 rounded-tr-sm">
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#555]" /> Personal Location
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ce0d02]" /> Hotspot
-          </span>
-        </div>
-      )}
       <div className="absolute bottom-0 left-16 right-16 h-4 sm:hidden">
         {/* Prevents map from panning when close PWA on iOS with no home button */}
       </div>

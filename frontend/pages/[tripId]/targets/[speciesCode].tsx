@@ -1,45 +1,38 @@
 import React from "react";
 import { useParams } from "react-router-dom";
 import TextareaAutosize from "react-textarea-autosize";
-import { useQuery } from "@tanstack/react-query";
 import { useDebounceCallback } from "usehooks-ts";
-import BackLink from "components/BackLink";
 import { Alert } from "components/ui/alert";
 import EmptyState from "components/EmptyState";
 import LoadingState from "components/LoadingState";
-import { Card } from "components/ui/card";
+import { Button } from "components/ui/button";
+import { inputVariants } from "components/ui/input";
 import TripPanelContent from "components/TripPanelContent";
-import SpeciesHero from "components/SpeciesHero";
-import SpeciesHotspotToolbar, { type SortKey } from "components/SpeciesHotspotToolbar";
-import SpeciesHotspotList, { type HotspotItem } from "components/SpeciesHotspotList";
+import MonthlyFrequencyChart from "components/MonthlyFrequencyChart";
+import SpeciesHeader from "components/SpeciesHeader";
+import SpeciesPhoto from "components/SpeciesPhoto";
+import SpeciesHotspotToolbar from "components/SpeciesHotspotToolbar";
+import SpeciesHotspotList from "components/SpeciesHotspotList";
 import { useTrip } from "hooks/useTrip";
-import useTripLifelist from "hooks/useTripLifelist";
 import useMutualTargets from "hooks/useMutualTargets";
 import { useModal } from "stores/modals";
 import useTripMap from "hooks/useTripMap";
 import useDownloadTargets from "hooks/useDownloadTargets";
-import useFetchSpeciesObs from "hooks/useFetchSpeciesObs";
+import useSpeciesHotspots from "hooks/useSpeciesHotspots";
 import useTripMutation from "hooks/useTripMutation";
-import { OPENBIRDING_API_URL } from "lib/config";
-import { dateTimeToRelative } from "lib/helpers";
-import { filterToArea, getPolygonBounds } from "lib/geo";
-import { getMonthRange } from "lib/targets";
-import { useSpeciesHotspotPreferences } from "stores/speciesHotspotPreferences";
-import { useTargetPreferencesStore } from "stores/targetPreferences";
-import type { OpenBirdingHotspotRankingResponse } from "@birdplan/shared";
+import { formatFrequency } from "lib/helpers";
+import { cn } from "lib/utils";
+import { hasActiveSpeciesHotspotFilters, useSpeciesHotspotPreferences } from "stores/speciesHotspotPreferences";
 
 export default function SpeciesDetail() {
   const { speciesCode = "" } = useParams();
   const { trip, canEdit, dateRangeLabel } = useTrip();
-  const { myLifelist } = useTripLifelist(trip);
   const { isMutual } = useMutualTargets(trip);
   const { open } = useModal();
   const { reveal } = useTripMap();
 
-  const { period, setPeriod } = useTargetPreferencesStore();
-  const [nowMs] = React.useState(() => Date.now());
-  const { scope, setScope, sort, setSort, minObservations, setMinObservations, recentDays, setRecentDays } =
-    useSpeciesHotspotPreferences();
+  const preferences = useSpeciesHotspotPreferences();
+  const { scope, clearFilters } = preferences;
 
   const { data: regionData } = useDownloadTargets({
     region: trip?.region,
@@ -52,9 +45,6 @@ export default function SpeciesDetail() {
   const target = regionData?.items?.find((it) => it.code === speciesCode);
   const speciesName = target?.name || "";
 
-  const isStarred = !!trip?.targetStars?.includes(speciesCode);
-  const isSeen = myLifelist.includes(speciesCode);
-
   const setNotesMutation = useTripMutation<{ code: string; notes: string }>({
     url: `/trips/${trip?._id}/targets/set-notes`,
     method: "PATCH",
@@ -64,112 +54,8 @@ export default function SpeciesDetail() {
     }),
   });
 
-  const { obs, allObs } = useFetchSpeciesObs({
-    region: trip?.region,
-    customArea: trip?.customArea,
-    code: speciesCode,
-  });
-  const regionCode = trip?.region.split(",")[0] || "";
-
-  const lastSeenByLocId: Record<string, string> = {};
-  allObs.forEach((o) => {
-    if (!o.obsDt) return;
-    const existing = lastSeenByLocId[o.id];
-    if (!existing || o.obsDt > existing) lastSeenByLocId[o.id] = o.obsDt;
-  });
-
-  const savedHotspots = trip?.hotspots || [];
-  const locationIds = savedHotspots.map((it) => it.id);
-  const hasSavedHotspots = locationIds.length > 0;
-  const savedIdSet = new Set(locationIds);
-
-  const apiSortBy: "best" | "frequency" = sort === "freq" ? "frequency" : "best";
-  const months = trip ? getMonthRange(trip.startMonth, trip.endMonth) : undefined;
-
-  let recentLocIds: string[] | null = null;
-  if (recentDays != null) {
-    const cutoff = new Date(nowMs - recentDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const ids = new Set<string>();
-    const recentObs = scope === "saved" ? allObs : obs;
-    for (const o of recentObs) if (o.obsDt && o.obsDt >= cutoff) ids.add(o.id);
-    recentLocIds = [...ids];
-  }
-
-  let scopedLocationIds: string[] | null = null;
-  if (recentLocIds && scope === "saved") {
-    scopedLocationIds = recentLocIds.filter((id) => savedIdSet.has(id));
-  } else if (recentLocIds) {
-    scopedLocationIds = recentLocIds;
-  } else if (scope === "saved") {
-    scopedLocationIds = locationIds;
-  }
-
-  const customArea = trip?.customArea;
-  const areaBbox = customArea ? getPolygonBounds(customArea) : null;
-  const areaBounds = areaBbox && {
-    minLng: areaBbox.minX,
-    minLat: areaBbox.minY,
-    maxLng: areaBbox.maxX,
-    maxLat: areaBbox.maxY,
-  };
-
-  const queryBody = {
-    sortBy: apiSortBy,
-    ...(period === "trip" && months ? { months } : {}),
-    ...(minObservations > 1 ? { minObservations } : {}),
-    ...(scopedLocationIds
-      ? { locationIds: scopedLocationIds }
-      : {
-          region: trip?.region,
-          limit: 500,
-          ...(areaBounds ? { bbox: areaBounds } : {}),
-        }),
-  };
-
-  const queryEnabled =
-    !!speciesCode && !!OPENBIRDING_API_URL && (scopedLocationIds ? scopedLocationIds.length > 0 : !!trip?.region);
-
-  const {
-    data: rankings,
-    isLoading: loadingRankings,
-    isFetching: fetchingRankings,
-    isError: rankingsError,
-    refetch: refetchRankings,
-  } = useQuery<OpenBirdingHotspotRankingResponse>({
-    queryKey: ["openbirding-best-hotspots", speciesCode, scope, queryBody],
-    queryFn: async () => {
-      const res = await fetch(`${OPENBIRDING_API_URL}/api/v1/hotspots/species/${speciesCode}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(queryBody),
-      });
-      if (!res.ok) throw new Error("Failed to fetch hotspot rankings");
-      return res.json();
-    },
-    enabled: queryEnabled,
-    staleTime: 24 * 60 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    placeholderData: (prev) => prev,
-  });
-
-  const hotspotNameById = new Map(savedHotspots.map((h) => [h.id, h.name]));
-  const rankedHotspots = scopedLocationIds ? rankings?.items || [] : filterToArea(rankings?.items || [], customArea);
-  const hotspotItems: HotspotItem[] = rankedHotspots.map((it) => {
-    const obsDt = lastSeenByLocId[it.id];
-    return {
-      ...it,
-      name: hotspotNameById.get(it.id) || it.name,
-      saved: savedIdSet.has(it.id),
-      lastSeen: obsDt ? dateTimeToRelative(obsDt, regionCode, true) : "> 30 days ago",
-    };
-  });
-
-  const filtered = hotspotItems.slice();
-  const cmp: Record<SortKey, (a: HotspotItem, b: HotspotItem) => number> = {
-    best: (a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity),
-    freq: (a, b) => b.frequency - a.frequency,
-  };
-  filtered.sort(cmp[sort]);
+  const { hotspots, regionCode, citation, isLoading, isLoadingObs, isFetching, isError, refetch } =
+    useSpeciesHotspots(speciesCode);
 
   const canMutate = canEdit && !!target;
 
@@ -214,103 +100,110 @@ export default function SpeciesDetail() {
       : Array(12).fill(0);
 
   const handleHotspotClick = (id: string) => {
-    const hotspot = trip?.hotspots?.find((it) => it.id === id);
-    const ranked = rankings?.items?.find((it) => it.id === id);
-    const location = hotspot || ranked;
-    if (!location) return;
+    const hotspot = trip?.hotspots.find((it) => it.id === id) || hotspots.find((it) => it.id === id);
+    if (!hotspot) return;
     open("hotspot", {
-      hotspot: location,
+      hotspot,
       species: { code: speciesCode, name: speciesName || speciesCode },
     });
-    reveal(location);
+    reveal(hotspot);
   };
 
   return (
     <>
       {trip && speciesName && <title>{`${speciesName} | ${trip.name} | BirdPlan.app`}</title>}
-      <TripPanelContent>
-        <BackLink to={`/${trip?._id}/targets`} label="Back to targets" className="mb-4" />
-
-        {!target && regionData?.items && (
-          <Alert variant="warning">Species not found in this {customArea ? "area" : "region"}&apos;s targets.</Alert>
-        )}
-
-        <SpeciesHero
-          name={speciesName || speciesCode}
-          code={speciesCode}
-          scientificName={target?.sciName}
-          starred={isStarred}
-          mutual={isMutual(speciesCode)}
-          seen={isSeen}
-          monthly={monthly}
-        />
-
-        <Card className="mt-4 px-4 py-3 focus-within:outline-solid focus-within:outline-2 focus-within:outline-blue-500 focus-within:outline-offset-0">
-          <label
-            htmlFor="species-notes"
-            className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-          >
-            Notes
-          </label>
-          <TextareaAutosize
-            id="species-notes"
-            placeholder="Add notes about this species..."
-            value={tempNotes}
-            onChange={handleNotesChange}
-            onBlur={handleNotesBlur}
-            readOnly={!canMutate}
-            minRows={1}
-            maxRows={10}
-            className="block w-full resize-none overflow-hidden border-none bg-transparent text-sm leading-6 text-foreground outline-hidden"
+      <TripPanelContent
+        className="p-0"
+        toolbar={
+          <SpeciesHeader
+            name={speciesName || speciesCode}
+            code={speciesCode}
+            scientificName={target?.sciName}
+            mutual={isMutual(speciesCode)}
           />
-        </Card>
+        }
+      >
+        <SpeciesPhoto code={speciesCode} name={speciesName || speciesCode} />
 
-        <div className="mt-6 flex flex-col gap-4">
-          <SpeciesHotspotToolbar
-            scope={scope}
-            setScope={setScope}
-            sort={sort}
-            setSort={setSort}
-            minObservations={minObservations}
-            setMinObservations={setMinObservations}
-            recentDays={recentDays}
-            setRecentDays={setRecentDays}
-          />
-
-          {scope === "saved" && !hasSavedHotspots && (
-            <Alert variant="warning">You have not saved any hotspots for this trip.</Alert>
+        <div className="flex flex-col gap-4 border-b border-border p-4">
+          {!target && regionData?.items && (
+            <Alert variant="warning">Species not found in this {trip?.customArea ? "area" : "region"}&apos;s targets.</Alert>
           )}
-          {recentDays != null && scopedLocationIds?.length === 0 && (
-            <Alert variant="warning">
-              No {scope === "saved" ? "saved hotspots" : "hotspots"} have had a sighting in the last {recentDays} days.
-            </Alert>
+          {target && (
+            <div>
+              <div className="mb-2 flex items-baseline justify-between gap-2 text-sm">
+                <h2 className="font-semibold text-foreground">Frequency</h2>
+                <span className="text-muted-foreground">
+                  {dateRangeLabel}{" "}
+                  <span className="font-bold tabular-nums text-foreground">{formatFrequency(target.frequency)}%</span>
+                </span>
+              </div>
+              <MonthlyFrequencyChart
+                monthly={monthly}
+                startMonth={trip?.startMonth}
+                endMonth={trip?.endMonth}
+                className="h-20"
+              />
+            </div>
           )}
-          {rankingsError && (
-            <EmptyState
-              variant="destructive"
-              title="Failed to load hotspot rankings"
-              onRetry={() => refetchRankings()}
+          {(canMutate || tempNotes) && (
+            <TextareaAutosize
+              aria-label="Notes"
+              placeholder="Add notes about this species..."
+              value={tempNotes}
+              onChange={handleNotesChange}
+              onBlur={handleNotesBlur}
+              readOnly={!canMutate}
+              minRows={1}
+              maxRows={10}
+              className={cn(inputVariants({ size: "sm" }), "block h-auto resize-none")}
             />
           )}
-          {queryEnabled && loadingRankings && !rankings && (
-            <LoadingState label="Loading hotspot rankings…" className="py-4" />
-          )}
+        </div>
 
-          {queryEnabled && !rankingsError && rankings && filtered.length === 0 && (
-            <EmptyState title="No hotspots match these filters." />
-          )}
-          {queryEnabled && !rankingsError && rankings && filtered.length > 0 && (
+        <div className="min-h-full">
+          <SpeciesHotspotToolbar className="sticky top-0 z-10" />
+
+          {hotspots.length > 0 && !isLoading ? (
             <SpeciesHotspotList
-              hotspots={filtered}
+              hotspots={hotspots}
+              regionCode={regionCode}
               onSelect={handleHotspotClick}
-              monthMode={period}
-              setMonthMode={setPeriod}
-              tripRangeLabel={dateRangeLabel}
-              loading={fetchingRankings}
+              loading={isFetching}
+              loadingLastSeen={isLoadingObs}
             />
+          ) : (
+            <div className="p-4">
+              {isLoading ? (
+                <LoadingState label="Loading hotspot rankings…" className="py-4" />
+              ) : scope === "saved" && !trip?.hotspots.length ? (
+                <EmptyState
+                  icon="mapFlatPin"
+                  title="No saved hotspots yet"
+                  description="Switch to All to see the top hotspots for this species."
+                />
+              ) : isError ? (
+                <EmptyState
+                  variant="destructive"
+                  title="Failed to load hotspot rankings"
+                  onRetry={() => refetch()}
+                />
+              ) : hasActiveSpeciesHotspotFilters(preferences) ? (
+                <EmptyState
+                  title="No hotspots match your filters"
+                  action={
+                    <Button variant="outline" size="sm" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState title={`No ${scope === "saved" ? "saved hotspots" : "hotspots"} have this species.`} />
+              )}
+            </div>
           )}
 
-          {rankings?.citation && <p className="text-muted-foreground text-xs text-center pt-2">{rankings.citation}</p>}
+          {citation && <p className="px-4 py-4 text-center text-xs text-muted-foreground/70">{citation}</p>}
         </div>
       </TripPanelContent>
     </>

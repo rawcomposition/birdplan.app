@@ -1,3 +1,4 @@
+import FilterField from "components/FilterField";
 import MinStepper from "components/MinStepper";
 import { HotspotFilters } from "stores/hotspotFilterPreferences";
 
@@ -15,10 +16,9 @@ export default function HotspotFilterFields({ filters, onChange }: Props) {
   return (
     <div className="flex flex-col gap-4">
       {FIELDS.map(({ key, label, steps }) => (
-        <div key={key}>
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+        <FilterField key={key} label={label}>
           <MinStepper value={filters[key]} onChange={(value) => onChange({ [key]: value })} steps={steps} min={0} />
-        </div>
+        </FilterField>
       ))}
     </div>
   );

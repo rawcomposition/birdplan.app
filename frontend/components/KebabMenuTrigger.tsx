@@ -4,13 +4,13 @@ import { Button } from "components/ui/button";
 import Icon from "components/Icon";
 
 type Props = Omit<React.ComponentProps<typeof DropdownMenuTrigger>, "render"> & {
-  buttonClassName?: string;
+  size?: React.ComponentProps<typeof Button>["size"];
 };
 
-export default function KebabMenuTrigger({ buttonClassName, ...props }: Props) {
+export default function KebabMenuTrigger({ size = "icon-lg", ...props }: Props) {
   return (
     <DropdownMenuTrigger
-      render={<Button variant="outline-white" size="icon-lg" className={buttonClassName} />}
+      render={<Button variant="outline-white" size={size} />}
       {...props}
     >
       <Icon name="verticalDots" />

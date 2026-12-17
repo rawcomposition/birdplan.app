@@ -169,6 +169,10 @@
   @apply outline-hidden;
 }
 
+.mapboxgl-map .mapboxgl-ctrl-bottom-left {
+  @apply md:bottom-[calc(var(--map-legend-height,-0.75rem)+0.75rem)];
+}
+
 .mapboxgl-ctrl.mapboxgl-ctrl-attrib {
   font-size: 10px;
   line-height: 15px;

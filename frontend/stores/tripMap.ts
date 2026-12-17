@@ -19,7 +19,8 @@ const scrollToListItem = (id: string) => {
   if (!el) return;
   const rect = el.getBoundingClientRect();
   const container = getScrollParent(el)?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
-  if (rect.top >= container.top && rect.bottom <= container.bottom) return;
+  const top = rect.top - parseFloat(getComputedStyle(el).scrollMarginTop);
+  if (top >= container.top && rect.bottom <= container.bottom) return;
   el.scrollIntoView({ block: "center", behavior: "instant" });
 };
 

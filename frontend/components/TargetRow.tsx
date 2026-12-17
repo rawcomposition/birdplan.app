@@ -1,14 +1,11 @@
 import { Link } from "react-router-dom";
 import Icon from "components/Icon";
+import LastSeen from "components/LastSeen";
 import MiniFrequencyChart from "components/MiniFrequencyChart";
 import SpeciesThumb from "components/SpeciesThumb";
 import MutualBadge from "components/MutualBadge";
-import { dateTimeToRelative, getDaysSince } from "lib/helpers";
-import { cn } from "lib/utils";
 import type { Target } from "@birdplan/shared";
 import type { RecentSpecies } from "lib/types";
-
-const RECENT_DAYS = 7;
 
 type PropsT = Target & {
   samples?: number[];
@@ -51,10 +48,6 @@ export default function TargetRow({
     obs && samples ? obs.map((o, i) => (samples[i] > 0 ? Math.round((o / samples[i]) * 1000) / 10 : 0)) : null;
 
   const speciesUrl = `/${tripId}/targets/${code}`;
-  const lastSeenDate = lastReport?.date;
-  const isLoadingLastSeen = !lastSeenDate && loadingRecent;
-  const lastSeen = lastSeenDate ? dateTimeToRelative(lastSeenDate, regionCode, true).toLowerCase() : "> 30 days ago";
-  const isRecent = !!lastSeenDate && getDaysSince(lastSeenDate, regionCode) <= RECENT_DAYS;
   const mutualBadge = isMutual && <MutualBadge variant="icon" className="relative z-10 cursor-pointer" />;
 
   const handleToggleStar = () => {
@@ -75,15 +68,7 @@ export default function TargetRow({
         </Link>
         {showLastSeen && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {!isLoadingLastSeen && (
-              <span
-                className={cn(
-                  "size-1.5 shrink-0 rounded-full",
-                  lastSeenDate ? (isRecent ? "bg-success" : "bg-warning") : "bg-muted-foreground/50"
-                )}
-              />
-            )}
-            <span className="truncate">{isLoadingLastSeen ? "Loading last seen…" : `Seen ${lastSeen}`}</span>
+            <LastSeen date={lastReport?.date} regionCode={regionCode} isLoading={loadingRecent} />
             {mutualBadge}
           </div>
         )}

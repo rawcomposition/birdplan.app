@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { icons, markerIcons } from "../lib/icons";
-import { markerColors } from "../lib/helpers";
+import { lastSeenColors, markerColors } from "../lib/helpers";
 
 const OUT_DIR = path.join(import.meta.dirname, "..", "public", "markers");
 const SIZE = 64;
@@ -62,6 +62,9 @@ const main = async () => {
   for (const [i, color] of markerColors.entries()) {
     await makeMarker(`hotspot-${i}`, discSvg(color));
     await makeMarker(`saved-hotspot-${i}`, discSvg(color), starSvg(starColor(color)), 0.58);
+  }
+  for (const [age, color] of Object.entries(lastSeenColors)) {
+    await makeMarker(`saved-hotspot-${age}`, discSvg(color), starSvg(starColor(color)), 0.58);
   }
   await makeMarker("deleted-hotspot", discSvg(DELETED_COLOR, "#6b7280"), iconSvg("xMarkBold", "#f3f4f6"), 0.5);
   for (const [name, def] of Object.entries(markerIcons)) {

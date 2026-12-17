@@ -1,13 +1,11 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import Icon from "components/Icon";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
-import { Star, ExternalLink, Check } from "lucide-react";
-import { Badge } from "components/ui/badge";
-import SpeciesThumb from "components/SpeciesThumb";
+import { ArrowLeft, Check, ExternalLink } from "lucide-react";
+import { Button } from "components/ui/button";
 import MutualBadge from "components/MutualBadge";
-import MonthlyFrequencyChart from "components/MonthlyFrequencyChart";
+import SeenBadge from "components/SeenBadge";
 import useTripLifelist from "hooks/useTripLifelist";
-import { useSpeciesImages } from "hooks/useSpeciesImages";
 import { useTrip } from "hooks/useTrip";
 import { useQueryClient } from "@tanstack/react-query";
 import useMutation from "hooks/useMutation";
@@ -18,21 +16,16 @@ type Props = {
   name: string;
   scientificName?: string;
   code: string;
-  starred: boolean;
   mutual: boolean;
-  seen: boolean;
-  monthly: number[];
 };
 
-export default function SpeciesHero({ name, scientificName, code, starred, mutual, seen, monthly }: Props) {
+export default function SpeciesHeader({ name, scientificName, code, mutual }: Props) {
   const { trip, canEdit } = useTrip();
-  const { getSpeciesImg } = useSpeciesImages();
-  const photo = getSpeciesImg(code);
   const queryClient = useQueryClient();
   const { myLifelist } = useTripLifelist(trip);
 
   const canMutate = canEdit && !!code;
-  const viewerListMode = trip?.viewer?.listMode ?? "world";
+  const isCustomList = trip?.viewer?.listMode === "custom";
   const isStarred = !!trip?.targetStars?.includes(code);
   const isSeen = myLifelist.includes(code);
 
@@ -95,45 +88,65 @@ export default function SpeciesHero({ name, scientificName, code, starred, mutua
 
   const handleMarkSeen = () => {
     if (!canMutate || isSeen) return;
-    const listLabel = viewerListMode === "custom" ? "your custom list for this trip" : "your life list";
+    const listLabel = isCustomList ? "your custom list for this trip" : "your life list";
     if (!confirm(`Are you sure you want to add ${name} to ${listLabel}?`)) return;
-    if (viewerListMode === "custom") customSeenMutation.mutate({ code });
+    if (isCustomList) customSeenMutation.mutate({ code });
     else worldSeenMutation.mutate({ code });
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-3">
-        <SpeciesThumb img={photo} name={name} className="w-20 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h1 className="text-lg font-bold leading-tight text-foreground">{name}</h1>
-            {starred && <Icon name="star" className="text-star" />}
-            {mutual && <MutualBadge />}
-            {seen && (
-              <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
-                <Icon name="check" className="text-[10px]" />
-                Seen
-              </Badge>
-            )}
-          </div>
-          {scientificName && <div className="mt-0.5 text-sm italic text-muted-foreground">{scientificName}</div>}
+    <div className="flex items-center gap-2">
+      <Button
+        variant="nav"
+        size="icon-toolbar"
+        href={`/${trip?._id}/targets`}
+        aria-label="Back to targets"
+        title="Back to targets"
+        className="shrink-0"
+      >
+        <ArrowLeft className="size-5" />
+      </Button>
+      <div className="min-w-0 flex-1">
+        <h1 className="text-base font-bold leading-tight text-foreground">
+          {name}
+          {isSeen && (
+            <SeenBadge
+              label={isCustomList ? "On your trip list" : "On your life list"}
+              className="ml-1.5 align-text-bottom"
+            />
+          )}
+        </h1>
+        <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          {scientificName && <span className="italic">{scientificName}</span>}
+          {mutual && <MutualBadge variant="icon" />}
         </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          variant="outline-white"
+          size="icon-toolbar"
+          onClick={handleToggleStar}
+          disabled={!canMutate}
+          aria-pressed={isStarred}
+          aria-label="Star species"
+          title={isStarred ? "Remove star" : "Star species"}
+        >
+          <Icon
+            name={isStarred ? "star" : "starOutline"}
+            className={isStarred ? "text-star" : "text-muted-foreground"}
+          />
+        </Button>
         <DropdownMenu>
-          <KebabMenuTrigger aria-label="More actions" />
+          <KebabMenuTrigger size="icon-toolbar" aria-label="More actions" title="Options" />
           <DropdownMenuContent align="end" className="w-auto min-w-[220px]">
-            <DropdownMenuItem onClick={handleToggleStar} disabled={!canEdit}>
-              <Star
-                className={starred ? undefined : "text-gray-500"}
-                fill={starred ? "rgb(234 179 8)" : "none"}
-                stroke={starred ? "rgb(234 179 8)" : "currentColor"}
-              />
-              {starred ? "Remove star" : "Star species"}
+            <DropdownMenuItem onClick={handleMarkSeen} disabled={!canMutate || isSeen}>
+              <Check />
+              {isSeen ? "Marked as seen" : "Mark as seen"}
             </DropdownMenuItem>
             <DropdownMenuItem
               render={<a href={`https://ebird.org/species/${code}`} target="_blank" rel="noopener noreferrer" />}
             >
-              <ExternalLink className="text-gray-500" />
+              <ExternalLink />
               Species Profile
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -149,22 +162,12 @@ export default function SpeciesHero({ name, scientificName, code, starred, mutua
                 />
               }
             >
-              <ExternalLink className="text-gray-500" />
+              <ExternalLink />
               eBird Map
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleMarkSeen} disabled={!canEdit || seen}>
-              <Check className={seen ? "text-success" : "text-gray-500"} />
-              {seen ? "Marked as seen" : "Mark as seen"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <MonthlyFrequencyChart
-        monthly={monthly}
-        startMonth={trip?.startMonth}
-        endMonth={trip?.endMonth}
-        className="h-28"
-      />
     </div>
   );
 }

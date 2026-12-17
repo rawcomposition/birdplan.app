@@ -1,4 +1,5 @@
 import React from "react";
+import PanelToolbar from "components/PanelToolbar";
 import { cn } from "lib/utils";
 
 type Props = React.ComponentProps<"div"> & {
@@ -21,9 +22,7 @@ export default function TripPanelContent({ toolbar, className, ...props }: Props
 
   return (
     <div className="flex h-full flex-col print:h-auto">
-      <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-background px-3 py-2.5 print:hidden">
-        {toolbar}
-      </div>
+      <PanelToolbar>{toolbar}</PanelToolbar>
       {content}
     </div>
   );
