@@ -75,7 +75,7 @@ export default function TargetRow({
       </div>
       <div className="flex shrink-0 items-center">
         {monthly && (
-          <Link to={speciesUrl} tabIndex={-1} aria-hidden className="relative mr-1.5 hidden xs:block">
+          <Link to={speciesUrl} tabIndex={-1} aria-hidden className="relative mr-1.5 hidden cursor-default xs:block">
             <MiniFrequencyChart monthly={monthly} startMonth={startMonth} endMonth={endMonth} />
           </Link>
         )}

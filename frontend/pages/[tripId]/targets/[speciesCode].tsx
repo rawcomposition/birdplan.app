@@ -1,12 +1,8 @@
-import React from "react";
 import { useParams } from "react-router-dom";
-import TextareaAutosize from "react-textarea-autosize";
-import { useDebounceCallback } from "usehooks-ts";
 import { Alert } from "components/ui/alert";
 import EmptyState from "components/EmptyState";
 import LoadingState from "components/LoadingState";
 import { Button } from "components/ui/button";
-import { inputVariants } from "components/ui/input";
 import TripPanelContent from "components/TripPanelContent";
 import MonthlyFrequencyChart from "components/MonthlyFrequencyChart";
 import SpeciesHeader from "components/SpeciesHeader";
@@ -19,14 +15,12 @@ import { useModal } from "stores/modals";
 import useTripMap from "hooks/useTripMap";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import useSpeciesHotspots from "hooks/useSpeciesHotspots";
-import useTripMutation from "hooks/useTripMutation";
 import { formatFrequency } from "lib/helpers";
-import { cn } from "lib/utils";
 import { hasActiveSpeciesHotspotFilters, useSpeciesHotspotPreferences } from "stores/speciesHotspotPreferences";
 
 export default function SpeciesDetail() {
   const { speciesCode = "" } = useParams();
-  const { trip, canEdit, dateRangeLabel } = useTrip();
+  const { trip, dateRangeLabel } = useTrip();
   const { isMutual } = useMutualTargets(trip);
   const { open } = useModal();
   const { reveal } = useTripMap();
@@ -45,51 +39,8 @@ export default function SpeciesDetail() {
   const target = regionData?.items?.find((it) => it.code === speciesCode);
   const speciesName = target?.name || "";
 
-  const setNotesMutation = useTripMutation<{ code: string; notes: string }>({
-    url: `/trips/${trip?._id}/targets/set-notes`,
-    method: "PATCH",
-    updateCache: (old, input) => ({
-      ...old,
-      targetNotes: { ...(old.targetNotes || {}), [input.code]: input.notes },
-    }),
-  });
-
   const { hotspots, regionCode, citation, isLoading, isLoadingObs, isFetching, isError, refetch } =
     useSpeciesHotspots(speciesCode);
-
-  const canMutate = canEdit && !!target;
-
-  const persistedNotes = trip?.targetNotes?.[speciesCode] || "";
-  const notesKey = `${trip?._id}|${speciesCode}`;
-  const [tempNotes, setTempNotes] = React.useState(persistedNotes);
-  const [seededKey, setSeededKey] = React.useState(notesKey);
-
-  if (notesKey !== seededKey) {
-    setSeededKey(notesKey);
-    setTempNotes(persistedNotes);
-  }
-
-  const saveNotes = React.useCallback(
-    (notes: string) => {
-      if (!canMutate || !speciesCode || notes === persistedNotes) return;
-      setNotesMutation.mutate({ code: speciesCode, notes });
-    },
-    [canMutate, persistedNotes, setNotesMutation, speciesCode],
-  );
-
-  const debouncedSaveNotes = useDebounceCallback(saveNotes, 1500);
-
-  const handleNotesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const nextNotes = e.target.value;
-    setTempNotes(nextNotes);
-    debouncedSaveNotes(nextNotes);
-  };
-
-  const handleNotesBlur = (e: React.FocusEvent<HTMLTextAreaElement>) => {
-    const nextNotes = e.target.value;
-    debouncedSaveNotes.cancel();
-    saveNotes(nextNotes);
-  };
 
   const monthly =
     target?.obs && regionData?.samples
@@ -145,19 +96,6 @@ export default function SpeciesDetail() {
                 className="h-20"
               />
             </div>
-          )}
-          {(canMutate || tempNotes) && (
-            <TextareaAutosize
-              aria-label="Notes"
-              placeholder="Add notes about this species..."
-              value={tempNotes}
-              onChange={handleNotesChange}
-              onBlur={handleNotesBlur}
-              readOnly={!canMutate}
-              minRows={1}
-              maxRows={10}
-              className={cn(inputVariants({ size: "sm" }), "block h-auto resize-none")}
-            />
           )}
         </div>
 

@@ -21,7 +21,6 @@ import DeletedHotspotNotice from "components/DeletedHotspotNotice";
 import useTripMutation from "hooks/useTripMutation";
 import useMutation from "hooks/useMutation";
 import { useQueryClient } from "@tanstack/react-query";
-import useTripMap from "hooks/useTripMap";
 
 type Props = {
   hotspot: HotspotT;
@@ -40,7 +39,6 @@ export default function Hotspot({ hotspot, species }: Props) {
   const [modalSpecies, setModalSpecies] = React.useState(species);
   const [tab, setTab] = React.useState(modalSpecies ? "checklists" : "targets");
   const queryClient = useQueryClient();
-  const tripMap = useTripMap();
 
   const tabs = [
     {
@@ -190,9 +188,6 @@ export default function Hotspot({ hotspot, species }: Props) {
           <DropdownMenu>
             <KebabMenuTrigger />
             <DropdownMenuContent align="end" className="w-[170px]">
-              {tripMap.isReady && (
-                <DropdownMenuItem onClick={() => tripMap.flyTo({ lat, lng })}>View on Map</DropdownMenuItem>
-              )}
               <DropdownMenuItem
                 render={<a href={`https://ebird.org/hotspot/${id}/media?yr=all&m=`} target="_blank" rel="noreferrer" />}
               >
