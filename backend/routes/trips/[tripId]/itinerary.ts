@@ -3,7 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { authenticate } from "lib/utils.js";
 import { connect, Trip } from "lib/db.js";
 import { isTripEditor } from "lib/participants.js";
-import { updateDayTravelTimes, moveLocation, densifyItinerary } from "lib/itinerary.js";
+import { updateDayTravelTimes, densifyItinerary } from "lib/itinerary.js";
 import type {
   ItineraryNotesInput,
   MoveLocationInput,
@@ -51,7 +51,8 @@ itinerary.patch("/:dayId/move-location", async (c) => {
   if (!tripId) throw new HTTPException(400, { message: "Trip ID is required" });
   if (!dayId) throw new HTTPException(400, { message: "Day ID is required" });
 
-  const data = await c.req.json<MoveLocationInput>();
+  const { id, toDayId, index, dayIds } = await c.req.json<MoveLocationInput>();
+  if (toDayId === dayId) throw new HTTPException(400, { message: "Location is already on that day" });
 
   await connect();
   const [trip, isEditor] = await Promise.all([
@@ -61,26 +62,35 @@ itinerary.patch("/:dayId/move-location", async (c) => {
   if (!trip) throw new HTTPException(404, { message: "Trip not found" });
   if (!isEditor) throw new HTTPException(403, { message: "Forbidden" });
 
-  const day = trip.itinerary?.find((it) => it.id === dayId);
-  if (!day) throw new HTTPException(404, { message: "Day not found" });
+  const itinerary = densifyItinerary(trip.itinerary, dayIds);
+  const fromDay = itinerary.find((it) => it.id === dayId);
+  const toDay = itinerary.find((it) => it.id === toDayId);
+  if (!fromDay || !toDay) throw new HTTPException(404, { message: "Day not found" });
 
-  const updatedDay = {
-    ...day,
-    locations: moveLocation(day.locations, data.id, data.direction),
-  };
+  const location = fromDay.locations?.find((it) => it.id === id);
+  if (!location) throw new HTTPException(404, { message: "Location not found" });
+  if (toDay.locations?.some((it) => it.locationId === location.locationId)) {
+    throw new HTTPException(400, { message: "This place is already on that day" });
+  }
 
-  const updatedDayWithTravel = await updateDayTravelTimes(trip as any, updatedDay as any);
+  const toLocations = [...(toDay.locations || [])];
+  toLocations.splice(Math.max(0, Math.min(index, toLocations.length)), 0, location);
 
-  await Trip.updateOne(
-    { _id: tripId, "itinerary.id": dayId },
-    {
-      $set: {
-        "itinerary.$.locations": updatedDayWithTravel.locations || [],
-      },
-    }
+  const tripWithItinerary = { ...trip, itinerary } as any;
+  const [updatedFromDay, updatedToDay] = await Promise.all([
+    updateDayTravelTimes(tripWithItinerary, {
+      ...fromDay,
+      locations: fromDay.locations.filter((it) => it.id !== id),
+    } as any),
+    updateDayTravelTimes(tripWithItinerary, { ...toDay, locations: toLocations } as any),
+  ]);
+
+  const updatedItinerary = itinerary.map((it) =>
+    it.id === dayId ? updatedFromDay : it.id === toDayId ? updatedToDay : it
   );
+  await Trip.updateOne({ _id: tripId }, { $set: { itinerary: updatedItinerary } });
 
-  return c.json({});
+  return c.json({ itinerary: updatedItinerary });
 });
 
 itinerary.patch("/:dayId/reorder-locations", async (c) => {

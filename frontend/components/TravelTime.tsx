@@ -5,6 +5,7 @@ import { PersonStanding, Car, Bike } from "lucide-react";
 import { formatTime, formatDistance, getGoogleRouteUrl } from "lib/helpers";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "components/ui/dropdown-menu";
 import useTripMutation from "hooks/useTripMutation";
+import { findTripLocation } from "lib/itinerary";
 
 type Props = {
   dayId: string;
@@ -60,10 +61,8 @@ export default function TravelTime({ dayId, id, isLoading }: Props) {
     }),
   });
 
-  const findLocation = (locationId?: string) =>
-    trip?.hotspots?.find((h) => h.id === locationId) || trip?.markers?.find((m) => m.id === locationId);
   const routeUrl = getGoogleRouteUrl(
-    [findLocation(from?.locationId), findLocation(to?.locationId)].flatMap((it) =>
+    [findTripLocation(trip, from?.locationId), findTripLocation(trip, to?.locationId)].flatMap((it) =>
       it ? [{ lat: it.lat, lng: it.lng }] : []
     ),
     travel?.method

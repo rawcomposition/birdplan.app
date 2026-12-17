@@ -20,14 +20,12 @@ import PlaceRow from "components/PlaceRow";
 import DragHandle from "components/DragHandle";
 import { Plus, Route, X } from "lucide-react";
 import useTripMutation from "hooks/useTripMutation";
-import { useMutationState } from "@tanstack/react-query";
+import { useIsMutating, useMutationState } from "@tanstack/react-query";
 import { Day } from "@birdplan/shared";
 import { formatDistance, formatTime, getGoogleRouteUrl, getLocationImage, nanoId } from "lib/helpers";
-import { densifyItinerary, removeInvalidTravelData } from "lib/itinerary";
+import { densifyItinerary, findTripLocation, removeInvalidTravelData } from "lib/itinerary";
 import { cn } from "lib/utils";
-import { closestCenter, DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
-import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 type PropsT = {
@@ -35,19 +33,14 @@ type PropsT = {
   dayIndex: number;
   dayIds: string[];
   dragHandle?: React.ReactNode;
+  dragDisabled: boolean;
 };
 
-export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle }: PropsT) {
+export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle, dragDisabled }: PropsT) {
   const { trip, canEdit, isFetching: isFetchingTrip } = useTrip();
   const { open } = useModal();
   const { reveal } = useTripMap();
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-
-  const isAddingLocation = useMutationState({
-    filters: { mutationKey: [`/trips/${trip?._id}/itinerary/${day.id}/add-location`] },
-    select: (mutation) => mutation?.state.status === "pending",
-  })?.some(Boolean);
-
+  const isSaving = useIsMutating() > 0;
   const isCalculatingTravelTime = useMutationState({
     filters: { mutationKey: [`/trips/${trip?._id}/itinerary/${day.id}/calc-travel-time`] },
     select: (mutation) => mutation?.state.status === "pending",
@@ -62,25 +55,6 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle }: Prop
         old.itinerary?.map((it) =>
           it.id === day.id
             ? { ...it, locations: removeInvalidTravelData(it.locations?.filter((loc) => loc.id !== input.id) || []) }
-            : it
-        ) || [],
-    }),
-  });
-
-  const reorderMutation = useTripMutation<{ ids: string[] }>({
-    url: `/trips/${trip?._id}/itinerary/${day.id}/reorder-locations`,
-    method: "PATCH",
-    updateCache: (old, input) => ({
-      ...old,
-      itinerary:
-        old.itinerary?.map((it) =>
-          it.id === day.id
-            ? {
-                ...it,
-                locations: removeInvalidTravelData(
-                  input.ids.flatMap((id) => it.locations?.find((loc) => loc.id === id) || [])
-                ),
-              }
             : it
         ) || [],
     }),
@@ -104,7 +78,6 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle }: Prop
   >({
     url: `/trips/${trip?._id}/itinerary/${day.id}/add-location`,
     method: "POST",
-    mutationKey: [`/trips/${trip?._id}/itinerary/${day.id}/add-location`],
     updateCache: (old, input) => ({
       ...old,
       itinerary: densifyItinerary(old.itinerary, input.dayIds).map((it) =>
@@ -119,37 +92,13 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle }: Prop
     reconcile: (old, response) => ({ ...old, itinerary: response.itinerary }),
   });
 
-  const serverLocations = day.locations || [];
-
-  const [order, setOrder] = React.useState<string[] | null>(null);
-
-  const orderValid =
-    !!order && order.length === serverLocations.length && serverLocations.every((loc) => order.includes(loc.id));
-  const locations = orderValid ? order!.map((id) => serverLocations.find((loc) => loc.id === id)!) : serverLocations;
-
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
-    const ids = locations.map((it) => it.id);
-    const newIds = arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id)));
-    setOrder(newIds);
-    reorderMutation.mutate({ ids: newIds });
-  };
-
-  const isLoading =
-    reorderMutation.isPending ||
-    removeLocationMutation.isPending ||
-    isCalculatingTravelTime ||
-    isAddingLocation ||
-    isFetchingTrip;
-
-  const isStructuralPending = isAddingLocation || removeLocationMutation.isPending;
-  const dragDisabled = !canEdit || isStructuralPending;
+  const locations = day.locations || [];
+  const isLoading = isSaving || isCalculatingTravelTime || isFetchingTrip;
 
   const date = trip?.startDate ? dayjs(trip.startDate).add(dayIndex, "day").format("ddd, MMM D") : "";
   const { notes } = day;
 
-  const findLocation = (locationId: string) =>
-    trip?.hotspots?.find((h) => h.id === locationId) || trip?.markers?.find((m) => m.id === locationId);
+  const findLocation = (locationId: string) => findTripLocation(trip, locationId);
 
   const travelLegs = locations.slice(1).flatMap((it) => (it.travel && !it.travel.isDeleted ? [it.travel] : []));
   const travelTime = travelLegs.reduce((total, it) => total + it.time, 0);
@@ -215,66 +164,57 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle }: Prop
         placeholder="Add notes for this day"
         className="px-4 py-2"
       />
-      {!!locations.length && (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          modifiers={[restrictToVerticalAxis]}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={locations.map((it) => it.id)}
-            strategy={verticalListSortingStrategy}
-            disabled={dragDisabled}
-          >
-            <ol className="flex flex-col">
-              {locations.map(({ locationId, type, id }, index) => {
-                const location = findLocation(locationId);
+      <SortableContext
+        items={locations.map((it) => it.id)}
+        strategy={verticalListSortingStrategy}
+        disabled={dragDisabled}
+      >
+        <ol className="flex flex-col">
+          {locations.map(({ locationId, type, id }, index) => {
+            const location = findLocation(locationId);
 
-                return (
-                  <React.Fragment key={id}>
-                    {index !== 0 && (
-                      <li>
-                        <TravelTime isLoading={isLoading} dayId={day.id} id={id} />
-                      </li>
-                    )}
-                    <SortableLocationRow
-                      id={id}
-                      locationId={locationId}
-                      image={location && getLocationImage(location)}
-                      name={location?.name || "Unknown location"}
-                      note={location?.notes}
-                      showHandle={canEdit && locations.length > 1}
-                      disabled={dragDisabled}
-                      onClick={
-                        location &&
-                        (() => {
-                          if (type === "hotspot") open("hotspot", { hotspot: location });
-                          else open("viewMarker", { markerId: location.id });
-                          reveal(location);
-                        })
-                      }
-                      end={
-                        canEdit && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Remove from day"
-                            className="-mr-2 print:hidden"
-                            onClick={() => removeLocationMutation.mutate({ id })}
-                          >
-                            <X className="size-4 text-muted-foreground" />
-                          </Button>
-                        )
-                      }
-                    />
-                  </React.Fragment>
-                );
-              })}
-            </ol>
-          </SortableContext>
-        </DndContext>
-      )}
+            return (
+              <React.Fragment key={id}>
+                {index !== 0 && (
+                  <li>
+                    <TravelTime isLoading={isLoading} dayId={day.id} id={id} />
+                  </li>
+                )}
+                <SortableLocationRow
+                  id={id}
+                  locationId={locationId}
+                  image={location && getLocationImage(location)}
+                  name={location?.name || "Unknown location"}
+                  note={location?.notes}
+                  showHandle={canEdit}
+                  disabled={dragDisabled}
+                  onClick={
+                    location &&
+                    (() => {
+                      if (type === "hotspot") open("hotspot", { hotspot: location });
+                      else open("viewMarker", { markerId: location.id });
+                      reveal(location);
+                    })
+                  }
+                  end={
+                    canEdit && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Remove from day"
+                        className="-mr-2 print:hidden"
+                        onClick={() => removeLocationMutation.mutate({ id })}
+                      >
+                        <X className="size-4 text-muted-foreground" />
+                      </Button>
+                    )
+                  }
+                />
+              </React.Fragment>
+            );
+          })}
+        </ol>
+      </SortableContext>
       {!canEdit && !locations.length && !notes && (
         <p className="px-4 py-2 text-sm text-muted-foreground">Nothing planned</p>
       )}
@@ -339,14 +279,14 @@ function SortableLocationRow({ id, locationId, showHandle, disabled, ...props }:
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled,
-    animateLayoutChanges: () => false,
+    data: { type: "stop" },
   });
 
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(isDragging && "relative z-10 bg-card shadow-md")}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(isDragging && "opacity-40")}
     >
       <PlaceRow
         {...props}

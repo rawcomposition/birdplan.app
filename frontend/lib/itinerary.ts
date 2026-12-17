@@ -30,3 +30,6 @@ export const removeInvalidTravelData = (locations: Day["locations"]) => {
     }) || []
   );
 };
+
+export const findTripLocation = (trip: Trip | null | undefined, locationId?: string) =>
+  trip?.hotspots?.find((it) => it.id === locationId) || trip?.markers?.find((it) => it.id === locationId);

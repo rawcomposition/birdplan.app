@@ -432,7 +432,9 @@ export type ItineraryNotesInput = {
 
 export type MoveLocationInput = {
   id: string;
-  direction: "up" | "down";
+  toDayId: string;
+  index: number;
+  dayIds?: string[];
 };
 
 export type ReorderLocationsInput = {

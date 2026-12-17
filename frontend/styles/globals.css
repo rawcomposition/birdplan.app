@@ -159,6 +159,15 @@
     height: auto;
     overflow: visible;
   }
+
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="combobox-content"],
+  [data-slot="select-content"],
+  [data-slot="tooltip-content"] {
+    display: none !important;
+  }
 }
 
 .mapboxAddMarkerMode .mapboxgl-canvas-container {
