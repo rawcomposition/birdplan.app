@@ -3,9 +3,15 @@ import { useMatch } from "react-router-dom";
 import toast from "react-hot-toast";
 import MapBox from "components/Mapbox";
 import MapButton from "components/MapButton";
+import MapControls from "components/MapControls";
 import MapOverlay from "components/MapOverlay";
-import Icon from "components/Icon";
 import { Button } from "components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "components/ui/dropdown-menu";
 import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
 import useRegionHotspots from "hooks/useRegionHotspots";
@@ -15,7 +21,7 @@ import useDownloadTargets from "hooks/useDownloadTargets";
 import { TRIP_MAP_ID } from "hooks/useTripMap";
 import { DEFAULT_HOTSPOT_FILTERS, matchesHotspotFilters } from "stores/hotspotFilterPreferences";
 import { getMarkerColorIndex, buildHotspotsLayer } from "lib/helpers";
-import { Star, Utensils, MapPin, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Layers, MapPin, MapPinPlus, PanelLeftClose, PanelLeftOpen, Star, Utensils } from "lucide-react";
 
 export default function TripMap() {
   const { open } = useModal();
@@ -98,44 +104,49 @@ export default function TripMap() {
 
   return (
     <div className="relative grow print:hidden">
-      <div className="absolute top-4 right-4 sm:left-4 sm:right-auto flex flex-col gap-3 z-10">
+      <MapControls className="top-3 right-3 sm:right-auto sm:left-3">
         <MapButton
           onClick={() => setPanelOpen((prev) => !prev)}
-          tooltip={isPanelOpen ? "Hide panel" : "Show panel"}
-          className="hidden! md:flex!"
+          label={isPanelOpen ? "Hide panel" : "Show panel"}
+          className="hidden md:flex"
         >
-          {isPanelOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
+          {isPanelOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
         </MapButton>
-        <MapButton onClick={() => setShowSatellite((prev) => !prev)} tooltip="Satellite view" active={showSatellite}>
-          <Icon name="layers" />
+        <MapButton
+          onClick={() => setShowSatellite((prev) => !prev)}
+          label="Satellite view"
+          active={showSatellite}
+          aria-pressed={showSatellite}
+        >
+          <Layers />
         </MapButton>
-        {canEdit && (
-          <MapButton
-            onClick={() => setIsAddingMarker((prev) => !prev)}
-            tooltip={isAddingMarker ? "Cancel add marker" : "Add location"}
-            active={isAddingMarker}
-            childItems={[
-              {
-                label: "eBird Hotspot",
-                onClick: () => open("addHotspot"),
-                icon: <Star />,
-              },
-              {
-                label: "Place",
-                onClick: () => open("addPlace"),
-                icon: <Utensils />,
-              },
-              {
-                label: "Custom",
-                onClick: () => setIsAddingMarker((prev) => !prev),
-                icon: <MapPin />,
-              },
-            ]}
-          >
-            <Icon name="markerPlus" />
-          </MapButton>
-        )}
-      </div>
+        {canEdit &&
+          (isAddingMarker ? (
+            <MapButton onClick={() => setIsAddingMarker(false)} label="Cancel add marker" active>
+              <MapPinPlus />
+            </MapButton>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<MapButton label="Add location" />}>
+                <MapPinPlus />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="right" sideOffset={8} className="w-auto">
+                <DropdownMenuItem onClick={() => open("addHotspot")}>
+                  <Star />
+                  eBird Hotspot
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => open("addPlace")}>
+                  <Utensils />
+                  Place
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsAddingMarker(true)}>
+                  <MapPin />
+                  Custom
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ))}
+      </MapControls>
       {trip?.bounds && (
         <MapBox
           key={trip._id}

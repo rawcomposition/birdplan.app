@@ -292,11 +292,10 @@ export default function Mapbox({
           trackUserLocation={true}
           position="bottom-right"
           style={{
-            borderRadius: "50%",
-            boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
-            border: "none",
+            borderRadius: "var(--radius)",
+            boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+            border: "1px solid var(--input)",
             padding: 0,
-            color: "#374151",
             marginRight: "1rem",
             marginBottom: "1rem",
           }}

@@ -1,6 +1,6 @@
+import { SlidersHorizontal } from "lucide-react";
 import FilterChip from "components/FilterChip";
 import HotspotFilterFields from "components/HotspotFilterFields";
-import Icon from "components/Icon";
 import { Button } from "components/ui/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "components/ui/popover";
 import { DEFAULT_HOTSPOT_FILTERS, hasActiveHotspotFilters, HotspotFilters } from "stores/hotspotFilterPreferences";
@@ -18,7 +18,7 @@ export default function HotspotFilterPopover({ filters, onChange }: Props) {
       <PopoverTrigger
         render={<FilterChip active={isActive} aria-label="Filter hotspots" title="Filters" className="rounded-lg" />}
       >
-        <Icon name="sliders" />
+        <SlidersHorizontal className="size-4" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56">
         <div className="mb-4 flex items-center justify-between">
