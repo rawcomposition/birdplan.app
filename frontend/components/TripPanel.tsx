@@ -1,40 +1,96 @@
 import React from "react";
 import { Outlet } from "react-router-dom";
+import { Drawer } from "@base-ui/react/drawer";
 import TripNav from "components/TripNav";
 import ErrorBoundary from "components/ErrorBoundary";
 import { useTrip } from "hooks/useTrip";
 import useCloseOnOutsideClick from "hooks/useCloseOnOutsideClick";
+import useMediaQuery from "hooks/useMediaQuery";
 import { cn } from "lib/utils";
 
+const PEEK = "4.5rem";
+const HALF = 0.55;
+const FULL = 1;
+const snapPoints = [PEEK, HALF, FULL];
+
 export default function TripPanel() {
-  const { isPanelOpen } = useTrip();
-  const [isExpanded, setIsExpanded] = React.useState(false);
+  const isDesktop = useMediaQuery("(min-width: 768px), print");
   const handleContainerClick = useCloseOnOutsideClick();
 
-  return (
-    <aside
-      className={cn(
-        "absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-2xl bg-card shadow-left transition-[height] duration-200",
-        isExpanded ? "h-[calc(100%-1rem)]" : "h-[45%]",
-        "md:static md:z-auto md:h-auto md:w-[420px] md:shrink-0 md:rounded-none md:border-r md:border-border md:shadow-none md:transition-none",
-        !isPanelOpen && "md:hidden",
-        "print:static print:h-auto print:w-full print:overflow-visible print:rounded-none print:border-none print:shadow-none",
-      )}
-    >
-      <button
-        type="button"
-        aria-label={isExpanded ? "Collapse panel" : "Expand panel"}
-        onClick={() => setIsExpanded((prev) => !prev)}
-        className="flex shrink-0 justify-center pt-2 pb-1 md:hidden print:hidden"
-      >
-        <span className="h-1 w-10 rounded-full bg-input" />
-      </button>
+  const content = (
+    <>
       <TripNav />
       <div className="relative flex-1 min-h-0 print:min-h-0" onClick={handleContainerClick}>
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
       </div>
+    </>
+  );
+
+  return isDesktop ? <DesktopPanel>{content}</DesktopPanel> : <MobilePanel>{content}</MobilePanel>;
+}
+
+function DesktopPanel({ children }: { children: React.ReactNode }) {
+  const { isPanelOpen } = useTrip();
+
+  return (
+    <aside
+      className={cn(
+        "flex w-[420px] shrink-0 flex-col overflow-hidden border-r border-border bg-card",
+        !isPanelOpen && "hidden",
+        "print:flex print:h-auto print:w-full print:overflow-visible print:border-none"
+      )}
+    >
+      {children}
     </aside>
+  );
+}
+
+function MobilePanel({ children }: { children: React.ReactNode }) {
+  const [container, setContainer] = React.useState<HTMLDivElement | null>(null);
+  const [snapPoint, setSnapPoint] = React.useState<Drawer.Root.SnapPoint | null>(HALF);
+  const pointerStartY = React.useRef(0);
+
+  const toggleSnapPoint = (e: React.MouseEvent) => {
+    if (Math.abs(e.clientY - pointerStartY.current) > 5) return;
+    setSnapPoint((prev) => (prev === HALF ? FULL : HALF));
+  };
+
+  return (
+    <div ref={setContainer} className="pointer-events-none absolute inset-0 z-20">
+      {container && (
+        <Drawer.Root
+          open
+          modal={false}
+          disablePointerDismissal
+          snapPoints={snapPoints}
+          snapToSequentialPoints
+          snapPoint={snapPoint}
+          onSnapPointChange={(value) => value !== null && setSnapPoint(value)}
+          onOpenChange={(_, details) => details.cancel()}
+        >
+          <Drawer.Portal container={container}>
+            <Drawer.Viewport className="absolute inset-0 overflow-hidden">
+              <Drawer.Popup
+                initialFocus={false}
+                className="pointer-events-auto absolute inset-x-0 bottom-0 flex h-[calc(100%-0.5rem)] touch-none flex-col overflow-hidden rounded-t-2xl bg-card pb-[max(0px,calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))] shadow-left outline-none transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] [transform:translateY(calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))] data-swiping:duration-0 data-swiping:select-none data-starting-style:[transform:translateY(100%)]"
+              >
+                <Drawer.Title className="sr-only">Trip panel</Drawer.Title>
+                <div
+                  aria-hidden
+                  onPointerDown={(e) => (pointerStartY.current = e.clientY)}
+                  onClick={toggleSnapPoint}
+                  className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-2 select-none active:cursor-grabbing"
+                >
+                  <span className="h-1 w-10 rounded-full bg-input" />
+                </div>
+                <Drawer.Content className="flex min-h-0 flex-1 touch-auto flex-col">{children}</Drawer.Content>
+              </Drawer.Popup>
+            </Drawer.Viewport>
+          </Drawer.Portal>
+        </Drawer.Root>
+      )}
+    </div>
   );
 }
