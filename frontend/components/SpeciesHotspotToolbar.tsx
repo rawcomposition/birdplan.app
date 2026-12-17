@@ -102,7 +102,7 @@ function MoreFiltersMenu({
                 }}
                 className={cn("text-[11px] font-semibold hover:opacity-80", activeCount === 0 && "invisible")}
               >
-                Clear all
+                Clear
               </Button>
             </div>
             <SegmentedControl

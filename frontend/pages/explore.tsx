@@ -142,7 +142,6 @@ export default function Explore() {
                   setShowAllHotspots={setShowAllHotspots}
                   hotspotFilters={hotspotFilters}
                   setHotspotFilters={setHotspotFilters}
-                  popoverClassName="left-14"
                 />
                 <MapButton
                   onClick={() => setShowSatellite((prev) => !prev)}

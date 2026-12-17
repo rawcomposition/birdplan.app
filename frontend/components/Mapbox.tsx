@@ -46,6 +46,7 @@ const loadMarkerImages = (map: MapboxMap) => {
 
 const clickableLayerIds = ["markers", "hotspots", "obs"];
 const INITIAL_CENTER_ZOOM = 13;
+const EMPTY_LAYER: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 const HIDDEN_HOTSPOT_COLOR = "#4b5563";
 const HIDDEN_HOTSPOT_STROKE = "#1f2937";
@@ -218,7 +219,7 @@ export default function Mapbox({
   };
   const obsSelectedLayerStyle = { ...obsLayerStyle, id: "obs-selected", filter: isHighlighted };
 
-  const activeLayers = ["markers", hotspotLayer && "hotspots", obsLayer && "obs"].filter(Boolean);
+  const activeLayers = ["markers", "hotspots", obsLayer && "obs"].filter(Boolean);
   const { lat, lng } = initialCenter ?? getLatLngFromBounds(bounds);
   if (lat == null || lng == null) return null;
 
@@ -300,16 +301,14 @@ export default function Mapbox({
             marginBottom: "1rem",
           }}
         />
-        {hotspotLayer && (
-          <Source id="hotspot-layer" type="geojson" data={hotspotLayer}>
-            {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
-            <Layer {...hsLayerStyle} />
-            {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
-            <Layer {...hsHaloLayerStyle} />
-            {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
-            <Layer {...hsSelectedLayerStyle} />
-          </Source>
-        )}
+        <Source id="hotspot-layer" type="geojson" data={hotspotLayer || EMPTY_LAYER}>
+          {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
+          <Layer {...hsLayerStyle} />
+          {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
+          <Layer {...hsHaloLayerStyle} />
+          {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
+          <Layer {...hsSelectedLayerStyle} />
+        </Source>
         <Source id="marker-layer" type="geojson" data={markerLayer}>
           {/* @ts-expect-error react-map-gl Layer style spread typing mismatch */}
           <Layer {...markerLayerStyle} />

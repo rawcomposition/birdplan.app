@@ -6,13 +6,15 @@ import { useModal } from "stores/modals";
 import TripPanelContent from "components/TripPanelContent";
 import SearchInput from "components/SearchInput";
 import FilterChip from "components/FilterChip";
+import HotspotFilterPopover from "components/HotspotFilterPopover";
 import Icon from "components/Icon";
 import SelectDropdown from "components/SelectDropdown";
 import EmptyState from "components/EmptyState";
+import { Button } from "components/ui/button";
 import PlaceRow from "components/PlaceRow";
+import { DEFAULT_HOTSPOT_FILTERS, matchesHotspotFilters } from "stores/hotspotFilterPreferences";
 import { getHotspotImage, getPlaceImage, getSavedHotspotImage } from "lib/helpers";
 
-type ListMode = "saved" | "all";
 type SortKey = "species" | "name";
 
 type Place = {
@@ -33,12 +35,11 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 const ALL_LIMIT = 500;
 
 export default function TripHotspots() {
-  const { trip, hotspotFilters } = useTrip();
+  const { trip, showAllHotspots, setShowAllHotspots, hotspotFilters, setHotspotFilters } = useTrip();
   const { open } = useModal();
   const { reveal } = useTripMap();
   const { data: regionHotspots } = useRegionHotspots(trip?.region, { area: trip?.customArea });
   const [search, setSearch] = React.useState("");
-  const [mode, setMode] = React.useState<ListMode>("saved");
   const [sort, setSort] = React.useState<SortKey>("species");
 
   const hotspots = trip?.hotspots || [];
@@ -46,18 +47,20 @@ export default function TripHotspots() {
   const savedIds = new Set(hotspots.map((it) => it.id));
 
   const savedPlaces: Place[] = [
-    ...hotspots.map((it) => ({
-      kind: "hotspot" as const,
-      id: it.id,
-      name: it.name,
-      image: getSavedHotspotImage(it),
-      species: it.species || 0,
-      note: it.deletedAt ? "Deleted from eBird" : undefined,
-      onSelect: () => {
-        open("hotspot", { hotspot: it });
-        reveal(it);
-      },
-    })),
+    ...hotspots
+      .filter((it) => matchesHotspotFilters(it, hotspotFilters))
+      .map((it) => ({
+        kind: "hotspot" as const,
+        id: it.id,
+        name: it.name,
+        image: getSavedHotspotImage(it),
+        species: it.species || 0,
+        note: it.deletedAt ? "Deleted from eBird" : undefined,
+        onSelect: () => {
+          open("hotspot", { hotspot: it });
+          reveal(it);
+        },
+      })),
     ...markers.map((it) => ({
       kind: "marker" as const,
       id: it.id,
@@ -72,10 +75,7 @@ export default function TripHotspots() {
   ];
 
   const unsavedPlaces: Place[] = (regionHotspots || [])
-    .filter(
-      (it) =>
-        !savedIds.has(it.id) && it.checklists >= hotspotFilters.minChecklists && it.species >= hotspotFilters.minSpecies
-    )
+    .filter((it) => !savedIds.has(it.id) && matchesHotspotFilters(it, hotspotFilters))
     .map((it) => ({
       kind: "hotspot" as const,
       id: it.id,
@@ -89,13 +89,14 @@ export default function TripHotspots() {
     }));
 
   const allPlaces = [...savedPlaces, ...unsavedPlaces];
-  const places = mode === "saved" ? savedPlaces : allPlaces;
+  const places = showAllHotspots ? allPlaces : savedPlaces;
+  const isFilteredOut = !places.length && (hotspots.length > 0 || (showAllHotspots && !!regionHotspots?.length));
 
   const query = search.trim().toLowerCase();
   const filtered = places
     .filter((it) => it.name.toLowerCase().includes(query))
     .sort((a, b) => (sort === "species" ? b.species - a.species : 0) || a.name.localeCompare(b.name));
-  const isTruncated = mode === "all" && filtered.length > ALL_LIMIT;
+  const isTruncated = showAllHotspots && filtered.length > ALL_LIMIT;
   const visible = isTruncated ? filtered.slice(0, ALL_LIMIT) : filtered;
 
   return (
@@ -108,7 +109,7 @@ export default function TripHotspots() {
               className="flex-1"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={mode === "saved" ? "Search saved places" : `Search ${allPlaces.length} places`}
+              placeholder={showAllHotspots ? `Search ${allPlaces.length} places` : "Search saved places"}
             />
             <SelectDropdown
               value={sort}
@@ -117,12 +118,18 @@ export default function TripHotspots() {
               label="Sort"
               className="rounded-lg"
             />
+            <HotspotFilterPopover filters={hotspotFilters} onChange={setHotspotFilters} />
           </div>
           <div className="flex items-center gap-1.5">
-            <FilterChip size="sm" active={mode === "all"} onClick={() => setMode("all")}>
+            <FilterChip size="sm" active={showAllHotspots} onClick={() => setShowAllHotspots(true)}>
               All {allPlaces.length}
             </FilterChip>
-            <FilterChip size="sm" active={mode === "saved"} onClick={() => setMode("saved")} className="pl-2">
+            <FilterChip
+              size="sm"
+              active={!showAllHotspots}
+              onClick={() => setShowAllHotspots(false)}
+              className="pl-2"
+            >
               <Icon name="star" className="text-star" />
               Saved {savedPlaces.length}
             </FilterChip>
@@ -155,13 +162,22 @@ export default function TripHotspots() {
         <div className="p-4">
           {query && places.length ? (
             <EmptyState inline title="No places match your search." />
-          ) : mode === "all" ? (
+          ) : isFilteredOut ? (
+            <EmptyState
+              title="No hotspots match your filters"
+              action={
+                <Button variant="outline" size="sm" onClick={() => setHotspotFilters(DEFAULT_HOTSPOT_FILTERS)}>
+                  Clear filters
+                </Button>
+              }
+            />
+          ) : showAllHotspots ? (
             <EmptyState inline title="No hotspots found in this region." />
           ) : (
             <EmptyState
               icon="mapFlatPin"
               title="No saved places yet"
-              description="Click a hotspot on the map to save it to your trip, or add a custom location."
+              description="Switch to All to find hotspots to save, or add a custom location from the map."
             />
           )}
         </div>

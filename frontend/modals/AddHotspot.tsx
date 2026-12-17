@@ -1,4 +1,5 @@
 import React from "react";
+import { useMatch, useNavigate } from "react-router-dom";
 import { Header, Body } from "components/Modal";
 import SearchInput from "components/SearchInput";
 import { useModal } from "stores/modals";
@@ -15,6 +16,8 @@ export default function AddHotspot() {
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const { open, close } = useModal();
   const { trip, showAllHotspots, setShowAllHotspots } = useTrip();
+  const navigate = useNavigate();
+  const isItinerary = !!useMatch("/:tripId/itinerary");
   const { data: hotspots = [] } = useTripHotspots();
 
   const addHotspotMutation = useTripMutation<HotspotInput>({
@@ -71,7 +74,7 @@ export default function AddHotspot() {
               autoFocus
               onChange={(e: any) => setQuery(e.target.value)}
             />
-            {!showAllHotspots && (
+            {(!showAllHotspots || isItinerary) && (
               <p className="text-[12px] text-gray-700 -mt-3">
                 <Button
                   variant="link"
@@ -79,6 +82,7 @@ export default function AddHotspot() {
                   onClick={() => {
                     setShowAllHotspots(true);
                     close();
+                    navigate(`/${trip?._id}`);
                   }}
                 >
                   Or view hotspot map

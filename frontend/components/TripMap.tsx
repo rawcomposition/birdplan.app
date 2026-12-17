@@ -4,7 +4,6 @@ import toast from "react-hot-toast";
 import MapBox from "components/Mapbox";
 import MapButton from "components/MapButton";
 import MapOverlay from "components/MapOverlay";
-import HotspotFilterMenu from "components/HotspotFilterMenu";
 import Icon from "components/Icon";
 import { Button } from "components/ui/button";
 import { useModal } from "stores/modals";
@@ -14,6 +13,7 @@ import useSyncHotspots from "hooks/useSyncHotspots";
 import useFetchSpeciesObs from "hooks/useFetchSpeciesObs";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import { TRIP_MAP_ID } from "hooks/useTripMap";
+import { DEFAULT_HOTSPOT_FILTERS, matchesHotspotFilters } from "stores/hotspotFilterPreferences";
 import { getMarkerColorIndex, buildHotspotsLayer } from "lib/helpers";
 import { Star, Utensils, MapPin, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
@@ -26,14 +26,16 @@ export default function TripMap() {
     isPanelOpen,
     setPanelOpen,
     showAllHotspots,
-    setShowAllHotspots,
     showSatellite,
     setShowSatellite,
     hotspotFilters,
-    setHotspotFilters,
   } = useTrip();
   const [isAddingMarker, setIsAddingMarker] = React.useState(false);
   const speciesCode = useMatch("/:tripId/targets/:speciesCode")?.params.speciesCode;
+  const isItinerary = !!useMatch("/:tripId/itinerary");
+  const isPlaces = !!useMatch("/:tripId");
+  const mapFilters = isPlaces ? hotspotFilters : DEFAULT_HOTSPOT_FILTERS;
+  const isShowingAll = showAllHotspots && !isItinerary;
 
   const savedHotspots = trip?.hotspots || [];
   const customMarkers = trip?.markers || [];
@@ -64,19 +66,21 @@ export default function TripMap() {
   const hotspotLayer = React.useMemo(
     () =>
       buildHotspotsLayer(
-        (showAllHotspots ? regionHotspots : regionHotspots?.filter((it) => it.id === selectedMarkerId)) || [],
+        (isShowingAll ? regionHotspots : regionHotspots?.filter((it) => it.id === selectedMarkerId)) || [],
         trip?.hotspots || [],
       ),
-    [regionHotspots, trip?.hotspots, showAllHotspots, selectedMarkerId],
+    [regionHotspots, trip?.hotspots, isShowingAll, selectedMarkerId],
   );
 
-  const savedHotspotMarkers = savedHotspots.map((it) => ({
-    lat: it.lat,
-    lng: it.lng,
-    shade: getMarkerColorIndex(it.species || 0),
-    id: it.id,
-    deleted: !!it.deletedAt,
-  }));
+  const savedHotspotMarkers = savedHotspots
+    .filter((it) => it.id === selectedMarkerId || matchesHotspotFilters(it, mapFilters))
+    .map((it) => ({
+      lat: it.lat,
+      lng: it.lng,
+      shade: getMarkerColorIndex(it.species || 0),
+      id: it.id,
+      deleted: !!it.deletedAt,
+    }));
 
   const handleHotspotClick = (id: string) => {
     const observation = species ? obs.find((it) => it.id === id) : undefined;
@@ -102,14 +106,6 @@ export default function TripMap() {
         >
           {isPanelOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
         </MapButton>
-        {!species && (
-          <HotspotFilterMenu
-            showAllHotspots={showAllHotspots}
-            setShowAllHotspots={setShowAllHotspots}
-            hotspotFilters={hotspotFilters}
-            setHotspotFilters={setHotspotFilters}
-          />
-        )}
         <MapButton onClick={() => setShowSatellite((prev) => !prev)} tooltip="Satellite view" active={showSatellite}>
           <Icon name="layers" />
         </MapButton>
@@ -149,7 +145,7 @@ export default function TripMap() {
           customMarkers={customMarkers}
           hotspotLayer={species ? undefined : hotspotLayer}
           obsLayer={species ? obsLayer : undefined}
-          hotspotFilters={hotspotFilters}
+          hotspotFilters={mapFilters}
           bounds={trip.bounds}
           addingMarker={isAddingMarker}
           onDisableAddingMarker={() => setIsAddingMarker(false)}

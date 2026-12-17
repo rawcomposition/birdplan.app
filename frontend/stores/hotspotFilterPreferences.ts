@@ -13,6 +13,14 @@ export const DEFAULT_HOTSPOT_FILTERS: HotspotFilters = {
   minSpecies: 0,
 };
 
+export const hasActiveHotspotFilters = ({ minChecklists, minSpecies }: HotspotFilters) =>
+  minChecklists !== DEFAULT_HOTSPOT_FILTERS.minChecklists || minSpecies !== DEFAULT_HOTSPOT_FILTERS.minSpecies;
+
+export const matchesHotspotFilters = (
+  { checklists = 0, species = 0 }: { checklists?: number; species?: number },
+  { minChecklists, minSpecies }: HotspotFilters
+) => checklists >= minChecklists && species >= minSpecies;
+
 type HotspotFilterPreferencesState = {
   filters: Record<HotspotFilterScope, HotspotFilters>;
   exploreShowAll: boolean;
