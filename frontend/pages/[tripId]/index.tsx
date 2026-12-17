@@ -116,7 +116,7 @@ export default function TripHotspots() {
               onChange={setSort}
               options={SORT_OPTIONS}
               label="Sort"
-              className="rounded-lg"
+              variant="toolbar"
             />
             <HotspotFilterPopover filters={hotspotFilters} onChange={setHotspotFilters} />
           </div>

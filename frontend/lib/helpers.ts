@@ -216,6 +216,9 @@ export const dateTimeToRelative = (date: string, regionCode: string, includeAgo?
   return result;
 };
 
+export const getDaysSince = (date: string, regionCode: string) =>
+  dayjs().diff(dayjs.tz(date, getTzByRegion(regionCode)), "day");
+
 //https://decipher.dev/30-seconds-of-typescript/docs/debounce/
 export const debounce = (fn: (...args: any[]) => void, ms = 300) => {
   let timeoutId: ReturnType<typeof setTimeout>;

@@ -4,7 +4,8 @@ import { createJSONStorage, persist } from "zustand/middleware";
 export type TargetView = "group" | "personal";
 export type TargetPeriod = "trip" | "all";
 export type TargetFilters = { starred?: boolean; mutual?: boolean };
-export type TargetListState = { search?: string; page?: number };
+export type TargetSort = "frequency" | "recent" | "name";
+export type TargetListState = { search?: string; page?: number; sort?: TargetSort };
 
 type TargetPreferencesState = {
   viewByTrip: Record<string, TargetView>;

@@ -12,6 +12,7 @@ import KebabMenuTrigger from "components/KebabMenuTrigger";
 import TargetRow from "components/TargetRow";
 import SearchInput from "components/SearchInput";
 import FilterChip from "components/FilterChip";
+import SelectDropdown from "components/SelectDropdown";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import useDownloadGroupLifelist from "hooks/useDownloadGroupLifelist";
 import useFetchRecentSpecies from "hooks/useFetchRecentSpecies";
@@ -20,15 +21,31 @@ import { useSpeciesImages } from "hooks/useSpeciesImages";
 import Icon from "components/Icon";
 import LoadingState from "components/LoadingState";
 import { Download } from "lucide-react";
+import type { TargetSort } from "stores/targetPreferences";
 
 const PAGE_SIZE = 100;
+
+const SORT_OPTIONS: { value: TargetSort; label: string }[] = [
+  { value: "frequency", label: "Frequency" },
+  { value: "recent", label: "Last seen" },
+  { value: "name", label: "Name" },
+];
 
 export default function TripTargets() {
   const { trip, canEdit } = useTrip();
 
-  const { search, showStarred, showMutual, page, setSearch, setShowStarred, setShowMutual, setPage } = useTargetFilters(
-    trip?._id
-  );
+  const {
+    search,
+    showStarred,
+    showMutual,
+    page,
+    sort: preferredSort,
+    setSearch,
+    setShowStarred,
+    setShowMutual,
+    setPage,
+    setSort,
+  } = useTargetFilters(trip?._id);
   const scrollRestore = useScrollRestore(trip ? `targets-${trip._id}` : undefined);
   const showCount = page * PAGE_SIZE;
 
@@ -54,6 +71,9 @@ export default function TripTargets() {
   const { allSpecies, isLoading: loadingRecent } = useFetchRecentSpecies(trip?.customArea ? undefined : trip?.region);
   const recentByCode = new Map((allSpecies ?? []).map((it) => [it.code, it]));
   const regionCode = trip?.region.split(",")[0] || "";
+  const hasLastSeen = !trip?.customArea && (loadingRecent || !!allSpecies);
+  const sortOptions = SORT_OPTIONS.filter((it) => it.value !== "recent" || hasLastSeen);
+  const sort = preferredSort === "recent" && !hasLastSeen ? "frequency" : preferredSort;
 
   const addStarMutation = useTripMutation<{ code: string }>({
     url: `/trips/${trip?._id}/targets/add-star`,
@@ -75,12 +95,22 @@ export default function TripTargets() {
 
   const targetSpecies = regionData?.items?.filter((it) => !lifelist.includes(it.code)) || [];
 
-  const filteredTargets = targetSpecies?.filter(
-    (it) =>
-      it.name.toLowerCase().includes(search.toLowerCase()) &&
-      (showStarred ? trip?.targetStars?.includes(it.code) : true) &&
-      (showMutual && isGroup ? isMutual(it.code) : true)
-  );
+  const filteredTargets = targetSpecies
+    .filter(
+      (it) =>
+        it.name.toLowerCase().includes(search.toLowerCase()) &&
+        (showStarred ? trip?.targetStars?.includes(it.code) : true) &&
+        (showMutual && isGroup ? isMutual(it.code) : true)
+    )
+    .sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name);
+      if (sort === "recent") {
+        const aDate = recentByCode.get(a.code)?.date ?? "";
+        const bDate = recentByCode.get(b.code)?.date ?? "";
+        return bDate.localeCompare(aDate);
+      }
+      return 0;
+    });
 
   const truncatedTargets = filteredTargets?.slice(0, showCount);
 
@@ -93,6 +123,7 @@ export default function TripTargets() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder={targetSpecies.length ? `Search ${targetSpecies.length} species` : "Search species"}
         />
+        <SelectDropdown value={sort} onChange={setSort} options={sortOptions} label="Sort" variant="toolbar" />
         <OptionsMenu
           items={[
             {
@@ -108,8 +139,7 @@ export default function TripTargets() {
         </OptionsMenu>
       </div>
       <div className="flex items-center gap-1.5">
-        <TargetViewToggle trip={trip} align="left" className="h-7 rounded-lg px-2.5" />
-        <div className="flex-1" />
+        <TargetViewToggle trip={trip} variant="heading" align="left" className="mr-auto" />
         <FilterChip
           size="sm"
           tone="amber"
@@ -198,7 +228,7 @@ export default function TripTargets() {
               img={getSpeciesImg(it.code)}
               lastReport={recentByCode.get(it.code)}
               loadingRecent={loadingRecent}
-              showLastSeen={!trip?.customArea}
+              showLastSeen={hasLastSeen}
               addStar={addStarMutation.mutate}
               removeStar={removeStarMutation.mutate}
             />
