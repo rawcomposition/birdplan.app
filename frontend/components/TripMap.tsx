@@ -5,6 +5,7 @@ import MapBox from "components/Mapbox";
 import MapButton from "components/MapButton";
 import MapControls from "components/MapControls";
 import MapOverlay from "components/MapOverlay";
+import HotspotMapLegend from "components/HotspotMapLegend";
 import SpeciesMapLegend from "components/SpeciesMapLegend";
 import { Button } from "components/ui/button";
 import {
@@ -174,7 +175,7 @@ export default function TripMap() {
           showSatellite={showSatellite}
         />
       )}
-      {species && <SpeciesMapLegend showPersonal={personalObs.length > 0} />}
+      {species ? <SpeciesMapLegend showPersonal={personalObs.length > 0} /> : <HotspotMapLegend />}
       {isAddingMarker && (
         <MapOverlay onClose={() => setIsAddingMarker(false)} title="Click to add marker">
           or{" "}
