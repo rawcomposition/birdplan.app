@@ -1,5 +1,10 @@
 [
   {
+    "date": "2026-12-18",
+    "title": "A new map-centric trip page",
+    "description": "Your trip now lives on one map with a panel for places, targets, and your itinerary, plus a Recommended view that ranks hotspots by how many of your targets they hold."
+  },
+  {
     "date": "2026-09-13",
     "title": "Explore hotspots",
     "description": "Browse eBird hotspots anywhere on a new Explore map, save them to lists with notes, then turn a list into a trip or add it to an existing one."

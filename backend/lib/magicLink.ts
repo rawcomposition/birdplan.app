@@ -30,7 +30,7 @@ export async function redeemMagicLink(token: string, meta: RedeemMeta = {}) {
   const link = await MagicLink.findOneAndUpdate(
     { tokenHash: sha256(token), consumedAt: null, expiresAt: { $gt: now } },
     { $set: { consumedAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
 
   if (!link) throw new HTTPException(400, { message: "This link is invalid or has expired." });

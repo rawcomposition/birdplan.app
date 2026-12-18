@@ -28,7 +28,7 @@ export async function verifyOtp(email: string, code: string) {
   const otp = await OtpCode.findOneAndUpdate(
     { email, consumedAt: null, expiresAt: { $gt: now }, attempts: { $lt: OTP_MAX_ATTEMPTS } },
     { $inc: { attempts: 1 } },
-    { sort: { createdAt: -1 }, new: true }
+    { sort: { createdAt: -1 }, returnDocument: "after" }
   ).lean();
 
   if (!otp) {

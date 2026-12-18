@@ -11,7 +11,6 @@ import FilterChip from "components/FilterChip";
 import FilterField from "components/FilterField";
 import HotspotFilterPopover from "components/HotspotFilterPopover";
 import Icon from "components/Icon";
-import InfoPopover from "components/InfoPopover";
 import SelectDropdown from "components/SelectDropdown";
 import SegmentedControl from "components/SegmentedControl";
 import TargetViewToggle from "components/TargetViewToggle";
@@ -251,14 +250,7 @@ export default function TripHotspots() {
                 options={FREQUENCY_OPTIONS}
                 label="Frequency"
               />
-              <span className="ml-auto flex items-center gap-1.5 pr-1 text-xs text-muted-foreground">
-                Targets
-                <InfoPopover label="About target counts">
-                  Targets seen on at least {frequency}% of checklists. Frequencies are adjusted for the number of
-                  checklists, so a hotspot with few checklists needs a higher frequency for a species to count. A
-                  hotspot&apos;s own target list isn&apos;t adjusted and can show more species.
-                </InfoPopover>
-              </span>
+              <span className="ml-auto pr-1 text-xs text-muted-foreground">Targets</span>
             </div>
           )}
         </>
