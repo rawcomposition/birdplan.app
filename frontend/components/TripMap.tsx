@@ -19,6 +19,7 @@ import { useTrip } from "hooks/useTrip";
 import useRegionHotspots from "hooks/useRegionHotspots";
 import useSyncHotspots from "hooks/useSyncHotspots";
 import useSpeciesHotspots from "hooks/useSpeciesHotspots";
+import useRecommendedHotspots from "hooks/useRecommendedHotspots";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import { TRIP_MAP_ID } from "hooks/useTripMap";
 import useMediaQuery from "hooks/useMediaQuery";
@@ -35,7 +36,7 @@ export default function TripMap() {
     selectedMarkerId,
     isPanelOpen,
     setPanelOpen,
-    showAllHotspots,
+    placesView,
     showSatellite,
     setShowSatellite,
     hotspotFilters,
@@ -47,8 +48,9 @@ export default function TripMap() {
   const speciesCode = useMatch("/:tripId/targets/:speciesCode")?.params.speciesCode;
   const isItinerary = !!useMatch("/:tripId/itinerary");
   const isPlaces = !!useMatch("/:tripId");
-  const mapFilters = isPlaces ? hotspotFilters : DEFAULT_HOTSPOT_FILTERS;
-  const isShowingAll = showAllHotspots && !isItinerary;
+  const isRecommended = placesView === "recommended" && isPlaces;
+  const mapFilters = isPlaces && !isRecommended ? hotspotFilters : DEFAULT_HOTSPOT_FILTERS;
+  const isShowingAll = placesView !== "saved" && !isItinerary && !isRecommended;
 
   const savedHotspots = trip?.hotspots || [];
   const customMarkers = trip?.markers || [];
@@ -65,7 +67,15 @@ export default function TripMap() {
     isLoading,
     isError,
   } = useSpeciesHotspots(speciesCode);
-  const listedIds = speciesCode && !isLoading && !isError ? new Set(speciesHotspots.map((it) => it.id)) : undefined;
+  const recommended = useRecommendedHotspots({ enabled: isRecommended });
+  const recommendedHotspots = recommended.hotspots;
+  const isRecommendedReady = isRecommended && !recommended.isLoading && !recommended.isError;
+  const listedIds =
+    speciesCode && !isLoading && !isError
+      ? new Set(speciesHotspots.map((it) => it.id))
+      : isRecommendedReady
+        ? new Set(recommendedHotspots.map((it) => it.hotspot.id))
+        : undefined;
   const { data: targets } = useDownloadTargets({
     region: trip?.region,
     customArea: trip?.customArea,
@@ -80,14 +90,15 @@ export default function TripMap() {
       }
     : undefined;
 
-  const hotspotLayer = React.useMemo(
-    () =>
-      buildHotspotsLayer(
-        (isShowingAll ? regionHotspots : regionHotspots?.filter((it) => it.id === selectedMarkerId)) || [],
-        trip?.hotspots || [],
-      ),
-    [regionHotspots, trip?.hotspots, isShowingAll, selectedMarkerId],
-  );
+  const hotspotLayer = React.useMemo(() => {
+    const recommendedIds = new Set(isRecommended ? recommendedHotspots.map((it) => it.hotspot.id) : []);
+    return buildHotspotsLayer(
+      (isShowingAll
+        ? regionHotspots
+        : regionHotspots?.filter((it) => it.id === selectedMarkerId || recommendedIds.has(it.id))) || [],
+      trip?.hotspots || [],
+    );
+  }, [regionHotspots, trip?.hotspots, isShowingAll, selectedMarkerId, isRecommended, recommendedHotspots]);
 
   const savedHotspotMarkers = savedHotspots
     .filter(

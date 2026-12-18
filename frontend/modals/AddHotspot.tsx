@@ -16,7 +16,7 @@ export default function AddHotspot() {
   const [query, setQuery] = React.useState("");
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const { open, close } = useModal();
-  const { trip, showAllHotspots, setShowAllHotspots } = useTrip();
+  const { trip, placesView, setPlacesView } = useTrip();
   const navigate = useNavigate();
   const isItinerary = !!useMatch("/:tripId/itinerary");
   const { data: hotspots = [] } = useTripHotspots();
@@ -72,13 +72,13 @@ export default function AddHotspot() {
               autoFocus
               onChange={(e: any) => setQuery(e.target.value)}
             />
-            {(!showAllHotspots || isItinerary) && (
+            {(placesView !== "all" || isItinerary) && (
               <p className="text-[12px] text-gray-700 -mt-3">
                 <Button
                   variant="link"
                   type="button"
                   onClick={() => {
-                    setShowAllHotspots(true);
+                    setPlacesView("all");
                     close();
                     navigate(`/${trip?._id}`);
                   }}

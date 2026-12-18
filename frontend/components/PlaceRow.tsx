@@ -8,7 +8,7 @@ type Props = Omit<React.ComponentProps<"div">, "id" | "onClick"> & {
   id: string;
   image?: string;
   name: string;
-  species?: number;
+  count?: number;
   note?: React.ReactNode;
   divided?: boolean;
   start?: React.ReactNode;
@@ -20,7 +20,7 @@ export default function PlaceRow({
   id,
   image,
   name,
-  species,
+  count,
   note,
   divided = true,
   start,
@@ -59,8 +59,8 @@ export default function PlaceRow({
         )}
         {note && <span className="block truncate text-xs text-muted-foreground">{note}</span>}
       </span>
-      {species != null && (
-        <span className="w-8 shrink-0 text-right text-sm font-bold tabular-nums text-foreground">{species}</span>
+      {count != null && (
+        <span className="w-8 shrink-0 text-right text-sm font-bold tabular-nums text-foreground">{count}</span>
       )}
       {end && <span className="relative flex shrink-0 items-center">{end}</span>}
     </div>

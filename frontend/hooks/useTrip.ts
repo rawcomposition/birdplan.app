@@ -6,7 +6,7 @@ import { useSessionToken } from "lib/sessionToken";
 import { HttpError } from "lib/http";
 import { formatMonthRange, getTripIdFromPath } from "lib/helpers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHotspotFilters, useTripShowAllHotspots } from "stores/hotspotFilterPreferences";
+import { useHotspotFilters, useTripPlacesView } from "stores/hotspotFilterPreferences";
 import { useTripMapStore } from "stores/tripMap";
 
 type SetState<T> = T | ((prev: T) => T);
@@ -63,7 +63,7 @@ export const useTrip = () => {
   const selectedMarkerId = useTripMapStore((s) => s.selectedId);
   const setSelectedMarkerId = useTripMapStore((s) => s.setSelectedId);
   const { hotspotFilters, setHotspotFilters } = useHotspotFilters("trip");
-  const { showAllHotspots, setShowAllHotspots } = useTripShowAllHotspots(id);
+  const { placesView, setPlacesView } = useTripPlacesView(id);
   const errorStatus = error instanceof HttpError ? error.status : undefined;
   const is404 = !!id && !trip && !isLoading && (errorStatus === 404 || errorStatus === 403);
 
@@ -78,12 +78,12 @@ export const useTrip = () => {
     is404,
     selectedMarkerId,
     dateRangeLabel,
-    showAllHotspots,
+    placesView,
     showSatellite: ui.showSatellite,
     isPanelOpen: ui.isPanelOpen,
     hotspotFilters,
     setSelectedMarkerId,
-    setShowAllHotspots,
+    setPlacesView,
     setShowSatellite: ui.setShowSatellite,
     setPanelOpen: ui.setPanelOpen,
     setHotspotFilters,

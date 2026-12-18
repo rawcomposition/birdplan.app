@@ -533,6 +533,24 @@ export type OpenBirdingHotspotRankingResponse = {
   queryTime: string;
 };
 
+export type OpenBirdingBestHotspot = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  regionCode: string;
+  regionName: string | null;
+  lifers: number;
+  totalSpecies: number;
+  checklists: number;
+};
+
+export type OpenBirdingBestHotspotsResponse = {
+  items: OpenBirdingBestHotspot[];
+  citation: string;
+  queryTime: string;
+};
+
 export type OpenBirdingHotspotBBoxResponse = {
   items: [string, number, number, number][];
 };
