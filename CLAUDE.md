@@ -44,6 +44,12 @@ Never use `Profile.lifelist` directly to decide what's been seen on a trip. Each
 - Hotspots, targets, and sightings shown for a trip should respect it (see `filterToArea` in the frontend). `useTripHotspots` is deliberately region-wide, so hotspot search and saved-hotspot stats work outside the area.
 - Area targets come from OpenBirding, which sums ~7 km cells, so the edge is approximate. County regions are only filtered to their state, and very large areas are rejected.
 
+## OpenBirding
+
+OpenBirding is a closely related sibling project that supplies BirdPlan's targets, species hotspots, and recommended hotspots. Its repo is checked out at `../../OpenBirding/web` (relative to this repo root), with the Rust API (axum + rusqlite) in `../../OpenBirding/web/api-rust`. Agents may read that repo freely, without asking, whenever a task touches its endpoints or response shapes; it has its own `CLAUDE.md`. Only edit it when asked.
+
+BirdPlan calls it through `OPENBIRDING_API_URL` (`VITE_OPENBIRDING_API_URL` on the frontend).
+
 ## Deployment
 
 Frontend on Vercel (region `pdx1`), backend on Dokploy, MongoDB Atlas. Backend builds to `dist/` and runs with `node`; frontend is a Vite static build to `dist/` (`frontend/vercel.json` sets `framework: vite` with an SPA rewrite to `index.html`). Env vars are read from `.env` files in `backend/` and `frontend/` (frontend vars exposed to the client are prefixed `VITE_`, e.g. `VITE_API_URL`).
