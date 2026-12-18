@@ -10,6 +10,7 @@ import {
   ComboboxEmpty,
 } from "components/ui/combobox";
 import { useTrip } from "hooks/useTrip";
+import useLocationFilter from "hooks/useLocationFilter";
 import dayjs from "dayjs";
 import { useModal } from "stores/modals";
 import useTripMap from "hooks/useTripMap";
@@ -117,6 +118,7 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle, dragDi
 
   const [addOpen, setAddOpen] = React.useState(false);
   const [addQuery, setAddQuery] = React.useState("");
+  const matchesLocation = useLocationFilter();
 
   const addedIds = new Set((locations || []).map((it) => it.locationId));
   const addOptions: AddOption[] = [
@@ -222,6 +224,7 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle, dragDi
         <Combobox<AddOption>
           items={addOptions}
           itemToStringLabel={(option) => option.name}
+          filter={matchesLocation}
           autoHighlight
           value={null}
           open={addOpen}

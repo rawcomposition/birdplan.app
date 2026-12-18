@@ -58,7 +58,7 @@ export default function AddPlace() {
     <>
       <Header>Add Place</Header>
       <Body>
-        <div className="flex gap-2 mb-2">
+        <div className="flex gap-2 pb-6">
           <div className="flex flex-col gap-5 w-full">
             {!place && (
               <Field label="Find a place">

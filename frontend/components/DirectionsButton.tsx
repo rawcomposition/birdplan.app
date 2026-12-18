@@ -11,6 +11,7 @@ import {
   ComboboxSeparator,
 } from "components/ui/combobox";
 import { useTrip } from "hooks/useTrip";
+import useLocationFilter from "hooks/useLocationFilter";
 import PlaceIcon from "components/PlaceIcon";
 import Icon from "components/Icon";
 import OrganicMapsIcon from "components/OrganicMapsIcon";
@@ -36,6 +37,7 @@ type Origin = {
 export default function DirectionsButton({ lat, lng, hotspotId, markerId, googleUrl }: Props) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const matchesLocation = useLocationFilter();
   const { trip } = useTrip();
 
   const hotspot = trip?.hotspots.find((it) => it.id === hotspotId);
@@ -67,6 +69,7 @@ export default function DirectionsButton({ lat, lng, hotspotId, markerId, google
     <Combobox<Origin>
       items={origins}
       itemToStringLabel={(origin) => origin.name}
+      filter={matchesLocation}
       autoHighlight
       value={null}
       open={open}

@@ -151,7 +151,7 @@ export default function Marker({
           {marker.name}
         </Header>
         <Body className="relative min-h-[200px]" noPadding>
-          <div className="px-4 sm:px-6 pt-4">
+          <div className="px-4 sm:px-6 pt-4 pb-4">
             <div className="flex gap-2 mb-2">
               <DirectionsButton lat={marker.lat} lng={marker.lng} markerId={marker.id} googleUrl={googleUrl} />
               <DropdownMenu>
@@ -187,7 +187,7 @@ export default function Marker({
     <>
       <Header>{isEditing ? "Edit Marker" : "Add Custom Marker"}</Header>
       <Body>
-        <div className="flex gap-2 mb-2">
+        <div className="flex gap-2 pb-6">
           <div className="flex flex-col gap-5 w-full">
             <Field label="Name">
               <Input size="sm"

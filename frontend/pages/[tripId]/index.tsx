@@ -2,6 +2,7 @@ import React from "react";
 import { useTrip } from "hooks/useTrip";
 import useTripMap from "hooks/useTripMap";
 import useRegionHotspots from "hooks/useRegionHotspots";
+import useLocationFilter from "hooks/useLocationFilter";
 import { useModal } from "stores/modals";
 import TripPanelContent from "components/TripPanelContent";
 import SearchInput from "components/SearchInput";
@@ -41,6 +42,7 @@ export default function TripHotspots() {
   const { data: regionHotspots } = useRegionHotspots(trip?.region, { area: trip?.customArea });
   const [search, setSearch] = React.useState("");
   const [sort, setSort] = React.useState<SortKey>("species");
+  const matchesLocation = useLocationFilter();
 
   const hotspots = trip?.hotspots || [];
   const markers = trip?.markers || [];
@@ -92,9 +94,8 @@ export default function TripHotspots() {
   const places = showAllHotspots ? allPlaces : savedPlaces;
   const isFilteredOut = !places.length && (hotspots.length > 0 || (showAllHotspots && !!regionHotspots?.length));
 
-  const query = search.trim().toLowerCase();
   const filtered = places
-    .filter((it) => it.name.toLowerCase().includes(query))
+    .filter((it) => matchesLocation(it, search))
     .sort((a, b) => (sort === "species" ? b.species - a.species : 0) || a.name.localeCompare(b.name));
   const isTruncated = showAllHotspots && filtered.length > ALL_LIMIT;
   const visible = isTruncated ? filtered.slice(0, ALL_LIMIT) : filtered;
@@ -160,7 +161,7 @@ export default function TripHotspots() {
         </div>
       ) : (
         <div className="p-4">
-          {query && places.length ? (
+          {search.trim() && places.length ? (
             <EmptyState inline title="No places match your search." />
           ) : isFilteredOut ? (
             <EmptyState
