@@ -62,7 +62,8 @@ itinerary.patch("/:dayId/move-location", async (c) => {
   if (!trip) throw new HTTPException(404, { message: "Trip not found" });
   if (!isEditor) throw new HTTPException(403, { message: "Forbidden" });
 
-  const itinerary = densifyItinerary(trip.itinerary, dayIds);
+  const existingDays = trip.itinerary || [];
+  const itinerary = densifyItinerary(existingDays, dayIds);
   const fromDay = itinerary.find((it) => it.id === dayId);
   const toDay = itinerary.find((it) => it.id === toDayId);
   if (!fromDay || !toDay) throw new HTTPException(404, { message: "Day not found" });
@@ -73,24 +74,53 @@ itinerary.patch("/:dayId/move-location", async (c) => {
     throw new HTTPException(400, { message: "This place is already on that day" });
   }
 
-  const toLocations = [...(toDay.locations || [])];
-  toLocations.splice(Math.max(0, Math.min(index, toLocations.length)), 0, location);
+  const missingDays = itinerary.slice(existingDays.length);
+  if (missingDays.some((it) => it.id === toDayId)) {
+    await Trip.updateOne(
+      { _id: tripId, "itinerary.id": { $nin: missingDays.map((it) => it.id) } },
+      { $push: { itinerary: { $each: missingDays } } }
+    );
+  }
 
-  const tripWithItinerary = { ...trip, itinerary } as any;
-  const [updatedFromDay, updatedToDay] = await Promise.all([
-    updateDayTravelTimes(tripWithItinerary, {
-      ...fromDay,
-      locations: fromDay.locations.filter((it) => it.id !== id),
-    } as any),
-    updateDayTravelTimes(tripWithItinerary, { ...toDay, locations: toLocations } as any),
-  ]);
-
-  const updatedItinerary = itinerary.map((it) =>
-    it.id === dayId ? updatedFromDay : it.id === toDayId ? updatedToDay : it
+  const movedLocation = { id: location.id, type: location.type, locationId: location.locationId };
+  const moved = await Trip.updateOne(
+    {
+      _id: tripId,
+      $and: [
+        { itinerary: { $elemMatch: { id: dayId, "locations.id": id } } },
+        { itinerary: { $elemMatch: { id: toDayId, "locations.locationId": { $ne: location.locationId } } } },
+      ],
+    },
+    {
+      $pull: { "itinerary.$[from].locations": { id } },
+      $push: {
+        "itinerary.$[to].locations": { $each: [movedLocation], $position: Math.max(0, Math.trunc(index) || 0) },
+      },
+    },
+    { arrayFilters: [{ "from.id": dayId }, { "to.id": toDayId }] }
   );
-  await Trip.updateOne({ _id: tripId }, { $set: { itinerary: updatedItinerary } });
+  if (!moved.modifiedCount) throw new HTTPException(409, { message: "The itinerary changed. Please try again." });
 
-  return c.json({ itinerary: updatedItinerary });
+  const movedTrip = await Trip.findById(tripId).lean();
+  const movedDays = (movedTrip?.itinerary || []).filter((it) => it.id === dayId || it.id === toDayId);
+  const daysWithTravel = await Promise.all(movedDays.map((it) => updateDayTravelTimes(movedTrip as any, it as any)));
+
+  const travelUpdates = daysWithTravel.flatMap((day) =>
+    (day.locations || []).map((it) => ({
+      updateOne: {
+        filter: { _id: tripId },
+        update: it.travel
+          ? { $set: { "itinerary.$[day].locations.$[loc].travel": it.travel } }
+          : { $unset: { "itinerary.$[day].locations.$[loc].travel": "" as const } },
+        arrayFilters: [{ "day.id": day.id }, { "loc.id": it.id }],
+      },
+    }))
+  );
+  if (travelUpdates.length) await Trip.bulkWrite(travelUpdates);
+
+  const updatedTrip = await Trip.findById(tripId).select("itinerary").lean();
+
+  return c.json({ itinerary: updatedTrip?.itinerary || [] });
 });
 
 itinerary.patch("/:dayId/reorder-locations", async (c) => {

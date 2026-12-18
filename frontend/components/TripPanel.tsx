@@ -6,15 +6,13 @@ import ErrorBoundary from "components/ErrorBoundary";
 import { useTrip } from "hooks/useTrip";
 import useCloseOnOutsideClick from "hooks/useCloseOnOutsideClick";
 import useMediaQuery from "hooks/useMediaQuery";
+import { DESKTOP_PANEL_QUERY, PANEL_SNAP, PanelSnapPoint, useTripMapStore } from "stores/tripMap";
 import { cn } from "lib/utils";
 
-const PEEK = "4.5rem";
-const HALF = 0.55;
-const FULL = 1;
-const snapPoints = [PEEK, HALF, FULL];
+const snapPoints = Object.values(PANEL_SNAP);
 
 export default function TripPanel() {
-  const isDesktop = useMediaQuery("(min-width: 768px), print");
+  const isDesktop = useMediaQuery(DESKTOP_PANEL_QUERY);
   const handleContainerClick = useCloseOnOutsideClick();
 
   const content = (
@@ -49,12 +47,13 @@ function DesktopPanel({ children }: { children: React.ReactNode }) {
 
 function MobilePanel({ children }: { children: React.ReactNode }) {
   const [container, setContainer] = React.useState<HTMLDivElement | null>(null);
-  const [snapPoint, setSnapPoint] = React.useState<Drawer.Root.SnapPoint | null>(HALF);
+  const snapPoint = useTripMapStore((s) => s.panelSnapPoint);
+  const setSnapPoint = useTripMapStore((s) => s.setPanelSnapPoint);
   const pointerStartY = React.useRef(0);
 
   const toggleSnapPoint = (e: React.MouseEvent) => {
     if (Math.abs(e.clientY - pointerStartY.current) > 5) return;
-    setSnapPoint((prev) => (prev === HALF ? FULL : HALF));
+    setSnapPoint(snapPoint === PANEL_SNAP.half ? PANEL_SNAP.full : PANEL_SNAP.half);
   };
 
   return (
@@ -67,7 +66,7 @@ function MobilePanel({ children }: { children: React.ReactNode }) {
           snapPoints={snapPoints}
           snapToSequentialPoints
           snapPoint={snapPoint}
-          onSnapPointChange={(value) => value !== null && setSnapPoint(value)}
+          onSnapPointChange={(value) => value !== null && setSnapPoint(value as PanelSnapPoint)}
           onOpenChange={(_, details) => details.cancel()}
         >
           <Drawer.Portal container={container}>

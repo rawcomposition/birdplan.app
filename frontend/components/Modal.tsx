@@ -107,7 +107,7 @@ const ModalLayerContent = ({
         open={mounted && !entry.closing}
         onClose={handleDismiss}
       >
-        <Component {...entry.modalProps} />
+        <Component key={entry.contentKey} {...entry.modalProps} />
         <ModalLayer entries={entries} index={index + 1} />
       </ModalWrapper>
     </PositionContext.Provider>

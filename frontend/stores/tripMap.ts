@@ -1,11 +1,17 @@
 import { create } from "zustand";
 import { cn } from "lib/utils";
 
+export const PANEL_SNAP = { peek: "4.5rem", half: 0.55, full: 1 } as const;
+export type PanelSnapPoint = (typeof PANEL_SNAP)[keyof typeof PANEL_SNAP];
+export const DESKTOP_PANEL_QUERY = "(min-width: 768px), print";
+
 type TripMapState = {
   hoveredId?: string;
   selectedId?: string;
+  panelSnapPoint: PanelSnapPoint;
   setHoveredId: (id?: string) => void;
   setSelectedId: (id?: string) => void;
+  setPanelSnapPoint: (snapPoint: PanelSnapPoint) => void;
 };
 
 const getScrollParent = (el: HTMLElement) => {
@@ -15,16 +21,23 @@ const getScrollParent = (el: HTMLElement) => {
 };
 
 const scrollToListItem = (id: string) => {
-  const el = document.querySelector<HTMLElement>(`[data-map-list-id="${CSS.escape(id)}"]`);
-  if (!el) return;
-  const rect = el.getBoundingClientRect();
-  const container = getScrollParent(el)?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
-  const top = rect.top - parseFloat(getComputedStyle(el).scrollMarginTop);
-  if (top >= container.top && rect.bottom <= container.bottom) return;
-  el.scrollIntoView({ block: "center", behavior: "instant" });
+  const items = [...document.querySelectorAll<HTMLElement>(`[data-map-list-id="${CSS.escape(id)}"]`)];
+  const scroller = items[0] && getScrollParent(items[0]);
+  if (!scroller) return;
+  const container = scroller.getBoundingClientRect();
+  const isInView = (el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    const top = rect.top - parseFloat(getComputedStyle(el).scrollMarginTop);
+    return top >= container.top && rect.bottom <= container.bottom;
+  };
+  if (items.some(isInView)) return;
+  const rect = items[0].getBoundingClientRect();
+  scroller.scrollTop += rect.top + rect.height / 2 - (container.top + container.height / 2);
 };
 
 export const useTripMapStore = create<TripMapState>((set, get) => ({
+  panelSnapPoint: PANEL_SNAP.half,
+  setPanelSnapPoint: (panelSnapPoint) => set({ panelSnapPoint }),
   setHoveredId: (hoveredId) => {
     if (get().hoveredId !== hoveredId) set({ hoveredId });
   },

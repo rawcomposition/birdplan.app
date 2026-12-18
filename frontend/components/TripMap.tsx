@@ -21,6 +21,8 @@ import useSyncHotspots from "hooks/useSyncHotspots";
 import useSpeciesHotspots from "hooks/useSpeciesHotspots";
 import useDownloadTargets from "hooks/useDownloadTargets";
 import { TRIP_MAP_ID } from "hooks/useTripMap";
+import useMediaQuery from "hooks/useMediaQuery";
+import { DESKTOP_PANEL_QUERY, PANEL_SNAP, useTripMapStore } from "stores/tripMap";
 import { DEFAULT_HOTSPOT_FILTERS, matchesHotspotFilters } from "stores/hotspotFilterPreferences";
 import { getLastSeenAge, getMarkerColorIndex, buildHotspotsLayer, buildSpeciesLayer } from "lib/helpers";
 import { Layers, MapPin, MapPinPlus, PanelLeftClose, PanelLeftOpen, Star, Utensils } from "lucide-react";
@@ -39,6 +41,9 @@ export default function TripMap() {
     hotspotFilters,
   } = useTrip();
   const [isAddingMarker, setIsAddingMarker] = React.useState(false);
+  const isDesktop = useMediaQuery(DESKTOP_PANEL_QUERY);
+  const panelSnapPoint = useTripMapStore((s) => s.panelSnapPoint);
+  const drawerHeight = typeof panelSnapPoint === "number" ? `${panelSnapPoint * 100}%` : panelSnapPoint;
   const speciesCode = useMatch("/:tripId/targets/:speciesCode")?.params.speciesCode;
   const isItinerary = !!useMatch("/:tripId/itinerary");
   const isPlaces = !!useMatch("/:tripId");
@@ -115,7 +120,10 @@ export default function TripMap() {
   };
 
   return (
-    <div className="relative grow print:hidden">
+    <div
+      className="relative grow print:hidden"
+      style={{ "--map-bottom-inset": isDesktop ? undefined : drawerHeight } as React.CSSProperties}
+    >
       <MapControls className="top-3 right-3 sm:right-auto sm:left-3">
         <MapButton
           onClick={() => setPanelOpen((prev) => !prev)}
@@ -170,6 +178,7 @@ export default function TripMap() {
           speciesLayer={species ? buildSpeciesLayer(speciesHotspots, personalObs, regionCode) : undefined}
           hotspotFilters={mapFilters}
           bounds={trip.bounds}
+          coveredBottom={!isDesktop && panelSnapPoint === PANEL_SNAP.half ? PANEL_SNAP.half : 0}
           addingMarker={isAddingMarker}
           onDisableAddingMarker={() => setIsAddingMarker(false)}
           showSatellite={showSatellite}

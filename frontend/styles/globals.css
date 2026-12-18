@@ -178,6 +178,12 @@
   @apply outline-hidden;
 }
 
+.mapboxgl-map .mapboxgl-ctrl-bottom-left,
+.mapboxgl-map .mapboxgl-ctrl-bottom-right {
+  bottom: var(--map-bottom-inset, 0px);
+  transition: bottom 300ms;
+}
+
 .mapboxgl-map .mapboxgl-ctrl-bottom-left {
   @apply md:bottom-[calc(var(--map-legend-height,-0.75rem)+0.75rem)];
 }

@@ -1,4 +1,3 @@
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import Icon from "components/Icon";
 import { Button } from "components/ui/button";
@@ -26,11 +25,6 @@ export default function Header() {
     { to: "/trips", label: "Trips" },
     { to: "/explore", label: "Explore" },
   ];
-
-  const handleShare = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    open("share");
-  };
 
   return (
     <>
@@ -84,8 +78,14 @@ export default function Header() {
           )}
         </div>
         {canEdit && (
-          <div className="ml-auto mr-3 sm:mr-4 flex items-center gap-2">
-            <Button type="button" variant="outline-inverse" size="sm" className="rounded-lg" onClick={handleShare}>
+          <div className="ml-auto mr-3 sm:mr-4 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <Button
+              type="button"
+              variant="outline-inverse"
+              size="sm"
+              className="rounded-lg"
+              onClick={() => open("share")}
+            >
               <Share2 className="size-4" />
               <span className="hidden xs:inline">Share</span>
             </Button>
