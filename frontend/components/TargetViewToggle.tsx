@@ -1,15 +1,16 @@
 import { Trip } from "@birdplan/shared";
-import SelectDropdown from "components/SelectDropdown";
+import SelectDropdown, { type SelectDropdownVariant } from "components/SelectDropdown";
 import useTargetView from "hooks/useTargetView";
 
 type Props = {
   trip?: Trip | null;
   compact?: boolean;
+  variant?: SelectDropdownVariant;
   align?: "left" | "right";
   className?: string;
 };
 
-export default function TargetViewToggle({ trip, compact, align, className }: Props) {
+export default function TargetViewToggle({ trip, compact, variant, align, className }: Props) {
   const { canChoose, view, setView } = useTargetView(trip);
 
   if (!canChoose) return null;
@@ -18,6 +19,7 @@ export default function TargetViewToggle({ trip, compact, align, className }: Pr
     <SelectDropdown
       className={className}
       compact={compact}
+      variant={variant}
       align={align}
       value={view}
       onChange={setView}

@@ -21,15 +21,14 @@ import DeletedHotspotNotice from "components/DeletedHotspotNotice";
 import useTripMutation from "hooks/useTripMutation";
 import useMutation from "hooks/useMutation";
 import { useQueryClient } from "@tanstack/react-query";
-import useMapLink from "hooks/useMapLink";
-import { Link } from "react-router-dom";
 
 type Props = {
   hotspot: HotspotT;
+  species?: { code: string; name: string };
 };
 
-export default function Hotspot({ hotspot }: Props) {
-  const { trip, canEdit, selectedSpecies, setSelectedMarkerId } = useTrip();
+export default function Hotspot({ hotspot, species }: Props) {
+  const { trip, canEdit, setSelectedMarkerId } = useTrip();
   const { id, lat, lng } = hotspot;
   const savedHotspot = trip?.hotspots.find((it) => it.id === id);
   const isSaved = !!savedHotspot;
@@ -37,10 +36,9 @@ export default function Hotspot({ hotspot }: Props) {
   const notes = savedHotspot?.notes;
   const originalName = savedHotspot?.originalName;
   const isDeleted = !!savedHotspot?.deletedAt;
-  const [modalSpecies, setModalSpecies] = React.useState(selectedSpecies);
+  const [modalSpecies, setModalSpecies] = React.useState(species);
   const [tab, setTab] = React.useState(modalSpecies ? "checklists" : "targets");
   const queryClient = useQueryClient();
-  const mapLink = useMapLink("hotspot", id);
 
   const tabs = [
     {
@@ -190,7 +188,6 @@ export default function Hotspot({ hotspot }: Props) {
           <DropdownMenu>
             <KebabMenuTrigger />
             <DropdownMenuContent align="end" className="w-[170px]">
-              {mapLink && <DropdownMenuItem render={<Link to={mapLink} />}>View on Map</DropdownMenuItem>}
               <DropdownMenuItem
                 render={<a href={`https://ebird.org/hotspot/${id}/media?yr=all&m=`} target="_blank" rel="noreferrer" />}
               >

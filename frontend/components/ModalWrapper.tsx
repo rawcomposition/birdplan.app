@@ -3,6 +3,7 @@ import { Dialog, DialogContent } from "components/ui/dialog";
 import { Sheet, SheetContent } from "components/ui/sheet";
 import ErrorBoundary from "components/ErrorBoundary";
 import { ModalPosition } from "stores/modals";
+import { cn } from "lib/utils";
 
 type Props = {
   open: boolean;
@@ -66,13 +67,16 @@ function RightSheet({ open, onClose, dismissable = true, children }: RoleProps) 
         showCloseButton={dismissable}
         initialFocus={false}
         finalFocus={false}
-        className="gap-0 p-0 shadow-left data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+        className={cn(
+          "gap-0 p-0 shadow-left data-[side=right]:w-full data-[side=right]:sm:max-w-md",
+          "data-[side=right]:sm:top-[calc(60px+1rem)] data-[side=right]:sm:right-4 data-[side=right]:sm:bottom-auto data-[side=right]:sm:h-auto data-[side=right]:sm:max-h-[calc(100dvh-60px-2rem)] data-[side=right]:sm:overflow-hidden data-[side=right]:sm:rounded-xl data-[side=right]:sm:border data-[side=right]:sm:shadow-lg",
+        )}
         overlayProps={{
           className: "z-40 bg-black/50 sm:hidden",
           onClick: () => dismissable && onClose(),
         }}
       >
-        <div className="grow overflow-y-auto">
+        <div className="min-h-0 grow overflow-y-auto">
           <ErrorBoundary>{children}</ErrorBoundary>
         </div>
       </SheetContent>

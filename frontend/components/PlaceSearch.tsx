@@ -1,6 +1,6 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Input } from "components/ui/input";
+import SearchInput from "components/SearchInput";
 import { Spinner } from "components/ui/spinner";
 import { PlaceSearchResult } from "lib/types";
 import useDebouncedValue from "hooks/useDebouncedValue";
@@ -48,7 +48,10 @@ export default function PlaceSearch({ className, bounds, restrictToBounds = true
   const query = useDebouncedValue(search.trim());
 
   const { data, isFetching } = useQuery<{ features: PhotonFeature[] }>({
-    queryKey: [PHOTON_API_URL, { q: query, limit: 10, lang: "en", ...(bounds ? boundsToParams(bounds, restrictToBounds) : {}) }],
+    queryKey: [
+      PHOTON_API_URL,
+      { q: query, limit: 10, lang: "en", ...(bounds ? boundsToParams(bounds, restrictToBounds) : {}) },
+    ],
     enabled: query.length >= 2,
     staleTime: 5 * 60 * 1000,
   });
@@ -89,9 +92,7 @@ export default function PlaceSearch({ className, bounds, restrictToBounds = true
 
   return (
     <div className="relative">
-      <Input
-        size="sm"
-        type="search"
+      <SearchInput
         autoFocus={focus}
         value={search}
         onChange={(e) => {

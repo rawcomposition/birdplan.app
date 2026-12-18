@@ -6,12 +6,12 @@ import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
 import { nanoId } from "lib/helpers";
 import { CustomMarker, PlaceSearchResult } from "lib/types";
-import MarkerWithIcon from "components/MarkerWithIcon";
+import PlaceIcon from "components/PlaceIcon";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 import PlaceSearch from "components/PlaceSearch";
 import Icon from "components/Icon";
-import { getGooglePlaceUrl } from "lib/helpers";
+import { getGooglePlaceUrl, getPlaceImage } from "lib/helpers";
 import { MarkerIconT, markerIcons, suggestMarkerIcon } from "lib/icons";
 import useTripMutation from "hooks/useTripMutation";
 
@@ -58,7 +58,7 @@ export default function AddPlace() {
     <>
       <Header>Add Place</Header>
       <Body>
-        <div className="flex gap-2 mb-2">
+        <div className="flex gap-2 pb-6">
           <div className="flex flex-col gap-5 w-full">
             {!place && (
               <Field label="Find a place">
@@ -105,7 +105,7 @@ export default function AddPlace() {
                           icon === it ? "border-primary rounded-md" : "border-transparent"
                         )}
                       >
-                        <MarkerWithIcon icon={it as MarkerIconT} className="scale-125" />
+                        <PlaceIcon image={getPlaceImage(it)} className="size-8" />
                       </button>
                     ))}
                   </div>

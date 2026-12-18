@@ -120,7 +120,7 @@ export default function CreateTrip() {
     <div className="flex h-full flex-col">
       <title>Create Trip | BirdPlan.app</title>
 
-      <Header border />
+      <Header />
       <main className="relative min-h-0 flex-1 overflow-hidden lg:flex">
         <div className="h-full overflow-y-auto lg:w-[37rem] lg:shrink-0 xl:w-[43rem]">
           <div className="mx-auto flex min-h-full max-w-xl flex-col xl:max-w-2xl">

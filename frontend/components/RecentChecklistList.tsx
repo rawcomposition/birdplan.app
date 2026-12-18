@@ -7,6 +7,8 @@ import useFetchRecentChecklists from "hooks/useFetchRecentChecklists";
 import useFetchRecentSpecies from "hooks/useFetchRecentSpecies";
 import useFetchHotspotObs from "hooks/useFetchHotspotObs";
 import useLocationTargets from "hooks/useLocationTargets";
+import { getMonthRange } from "lib/targets";
+import { useTargetPreferencesStore } from "stores/targetPreferences";
 import { RecentChecklist } from "lib/types";
 import Icon from "components/Icon";
 import { Spinner } from "components/ui/spinner";
@@ -25,7 +27,8 @@ export default function RecentChecklistList({ hotspotId, speciesCode, speciesNam
   const [view, setView] = React.useState<string>("all");
   const [expanded, setExpanded] = React.useState(false);
   const [showDatasetTip, setShowDatasetTip] = React.useState(false);
-  const { trip } = useTrip();
+  const { trip, dateRangeLabel } = useTrip();
+  const period = useTargetPreferencesStore((s) => s.period);
 
   const { data: targets, isLoading: isLoadingTargets } = useLocationTargets(hotspotId);
   const { groupedChecklists, isLoading, error, refetch } = useFetchRecentChecklists(hotspotId);
@@ -36,8 +39,10 @@ export default function RecentChecklistList({ hotspotId, speciesCode, speciesNam
   const checklists = expanded ? mergedChecklists : mergedChecklists.slice(0, 10);
 
   const targetItem = speciesCode ? targets?.items.find((it) => it.code === speciesCode) : undefined;
-  const totalSamples = targets?.samples.reduce((a, b) => a + b, 0) ?? 0;
-  const totalObs = targetItem?.obs.reduce((a, b) => a + b, 0) ?? 0;
+  const months = period === "trip" && trip ? getMonthRange(trip.startMonth, trip.endMonth) : getMonthRange(1, 12);
+  const rangeLabel = months.length < 12 ? dateRangeLabel : "";
+  const totalSamples = months.reduce((sum, m) => sum + (targets?.samples[m - 1] || 0), 0);
+  const totalObs = months.reduce((sum, m) => sum + (targetItem?.obs[m - 1] || 0), 0);
   const successRate = totalSamples && totalObs ? totalObs / totalSamples : null;
 
   const datasetVersion = targets?.citation.match(/EBD_rel([A-Za-z]+)-(\d{4})/);
@@ -55,6 +60,7 @@ export default function RecentChecklistList({ hotspotId, speciesCode, speciesNam
             <div className="mt-0.5 text-gray-600">
               <strong className="text-xl text-success">{Math.round(successRate * 100)}%</strong> of{" "}
               {totalSamples.toLocaleString()} checklists
+              {rangeLabel && ` in ${rangeLabel}`}
               {datasetAsOf && (
                 <span className="relative inline-block ml-1.5">
                   <button

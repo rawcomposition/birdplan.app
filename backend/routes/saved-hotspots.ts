@@ -69,7 +69,7 @@ savedHotspots.post("/", async (c) => {
       },
       $setOnInsert: requestedListIds ? {} : { listIds },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   ).lean();
   await Promise.all([
     HiddenHotspot.deleteOne({ userId: session.userId, hotspotId }),
@@ -161,7 +161,7 @@ savedHotspots.patch("/:hotspotId/lists", async (c) => {
   const previous = await SavedHotspot.findOneAndUpdate(
     { userId: session.userId, hotspotId },
     { $set: { listIds } },
-    { new: false },
+    { returnDocument: "before" },
   ).lean();
   if (!previous) throw new HTTPException(404, { message: "Saved hotspot not found" });
   if (listIds.length === 0) {

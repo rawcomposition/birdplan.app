@@ -11,11 +11,12 @@ import {
   ComboboxSeparator,
 } from "components/ui/combobox";
 import { useTrip } from "hooks/useTrip";
-import MarkerWithIcon from "components/MarkerWithIcon";
+import useLocationFilter from "hooks/useLocationFilter";
+import PlaceIcon from "components/PlaceIcon";
 import Icon from "components/Icon";
 import OrganicMapsIcon from "components/OrganicMapsIcon";
 import GoogleMapsIcon from "components/GoogleMapsIcon";
-import { MarkerIconT } from "lib/icons";
+import { getLocationImage } from "lib/helpers";
 
 type Props = {
   lat: number;
@@ -30,12 +31,13 @@ type Origin = {
   name: string;
   lat: number;
   lng: number;
-  icon: MarkerIconT | "hotspot";
+  image: string;
 };
 
 export default function DirectionsButton({ lat, lng, hotspotId, markerId, googleUrl }: Props) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const matchesLocation = useLocationFilter();
   const { trip } = useTrip();
 
   const hotspot = trip?.hotspots.find((it) => it.id === hotspotId);
@@ -43,10 +45,10 @@ export default function DirectionsButton({ lat, lng, hotspotId, markerId, google
   const origins: Origin[] = [
     ...(trip?.markers
       .filter((it) => it.id !== markerId)
-      .map((m) => ({ id: m.id, name: m.name, lat: m.lat, lng: m.lng, icon: m.icon as MarkerIconT })) ?? []),
+      .map((m) => ({ id: m.id, name: m.name, lat: m.lat, lng: m.lng, image: getLocationImage(m) })) ?? []),
     ...(trip?.hotspots
       .filter((it) => it.id !== hotspotId)
-      .map((h) => ({ id: h.id, name: h.name, lat: h.lat, lng: h.lng, icon: "hotspot" as const })) ?? []),
+      .map((h) => ({ id: h.id, name: h.name, lat: h.lat, lng: h.lng, image: getLocationImage(h) })) ?? []),
   ];
 
   const googleSearchUrl = googleUrl || `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
@@ -67,6 +69,7 @@ export default function DirectionsButton({ lat, lng, hotspotId, markerId, google
     <Combobox<Origin>
       items={origins}
       itemToStringLabel={(origin) => origin.name}
+      filter={matchesLocation}
       autoHighlight
       value={null}
       open={open}
@@ -108,11 +111,7 @@ export default function DirectionsButton({ lat, lng, hotspotId, markerId, google
         <ComboboxList>
           {(origin: Origin) => (
             <ComboboxItem key={origin.id} value={origin}>
-              <MarkerWithIcon
-                showStroke={false}
-                icon={origin.icon as MarkerIconT}
-                className="inline-block shrink-0 scale-75"
-              />
+              <PlaceIcon image={origin.image} className="size-5" />
               <span className="truncate">{origin.name}</span>
             </ComboboxItem>
           )}

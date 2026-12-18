@@ -7,7 +7,7 @@ import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
 import { nanoId } from "lib/helpers";
 import { MarkerIconT, markerIcons } from "lib/icons";
-import MarkerWithIcon from "components/MarkerWithIcon";
+import PlaceIcon from "components/PlaceIcon";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 import useTripMutation from "hooks/useTripMutation";
@@ -16,11 +16,9 @@ import DirectionsButton from "components/DirectionsButton";
 import InputNotes from "components/InputNotes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
-import { getGooglePlaceUrl } from "lib/helpers";
+import { getGooglePlaceUrl, getPlaceImage } from "lib/helpers";
 import EmptyState from "components/EmptyState";
 import ItineraryDays from "components/ItineraryDays";
-import useMapLink from "hooks/useMapLink";
-import { Link } from "react-router-dom";
 
 type Props = {
   markerId?: string;
@@ -41,7 +39,6 @@ export default function Marker({
 }: Props) {
   const { close } = useModal();
   const { trip, canEdit, setSelectedMarkerId, refetch } = useTrip();
-  const mapLink = useMapLink("marker", markerId);
 
   const marker = markerId ? trip?.markers?.find((m) => m.id === markerId) : undefined;
   const isEditing = !!marker;
@@ -150,17 +147,16 @@ export default function Marker({
     return (
       <>
         <Header>
-          <MarkerWithIcon icon={marker.icon as MarkerIconT} className="-mb-2 mr-2 -ml-1" />
+          <PlaceIcon image={getPlaceImage(marker.icon)} className="mr-2 -ml-1 inline-block size-7" />
           {marker.name}
         </Header>
         <Body className="relative min-h-[200px]" noPadding>
-          <div className="px-4 sm:px-6 pt-4">
+          <div className="px-4 sm:px-6 pt-4 pb-4">
             <div className="flex gap-2 mb-2">
               <DirectionsButton lat={marker.lat} lng={marker.lng} markerId={marker.id} googleUrl={googleUrl} />
               <DropdownMenu>
                 <KebabMenuTrigger />
                 <DropdownMenuContent align="start" className="w-[180px]">
-                  {mapLink && <DropdownMenuItem render={<Link to={mapLink} />}>View on Map</DropdownMenuItem>}
                   <DropdownMenuItem render={<a href={googleUrl} target="_blank" rel="noreferrer" />}>
                     View on Google Maps
                   </DropdownMenuItem>
@@ -191,7 +187,7 @@ export default function Marker({
     <>
       <Header>{isEditing ? "Edit Marker" : "Add Custom Marker"}</Header>
       <Body>
-        <div className="flex gap-2 mb-2">
+        <div className="flex gap-2 pb-6">
           <div className="flex flex-col gap-5 w-full">
             <Field label="Name">
               <Input size="sm"
@@ -240,7 +236,7 @@ export default function Marker({
                     onClick={() => setIcon(it as MarkerIconT)}
                     className={clsx("border-2 p-1", icon === it ? "border-primary rounded-md" : "border-transparent")}
                   >
-                    <MarkerWithIcon icon={it as MarkerIconT} className="scale-125" />
+                    <PlaceIcon image={getPlaceImage(it)} className="size-8" />
                   </button>
                 ))}
               </div>

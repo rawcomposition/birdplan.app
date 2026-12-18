@@ -44,7 +44,13 @@ export const MODAL_POSITIONS: Record<ModalId, ModalPosition> = {
   customArea: "center",
 };
 
-export type ModalEntry = { key: number; modalId: ModalId; modalProps: KeyValue; closing: boolean };
+export type ModalEntry = {
+  key: number;
+  contentKey: number;
+  modalId: ModalId;
+  modalProps: KeyValue;
+  closing: boolean;
+};
 
 type ModalState = {
   entries: ModalEntry[];
@@ -57,12 +63,10 @@ type ModalState = {
 const CLOSE_DELAY = 500;
 let nextKey = 0;
 
-const createEntry = (modalId: ModalId, props?: KeyValue): ModalEntry => ({
-  key: nextKey++,
-  modalId,
-  modalProps: props || {},
-  closing: false,
-});
+const createEntry = (modalId: ModalId, props?: KeyValue): ModalEntry => {
+  const key = nextKey++;
+  return { key, contentKey: key, modalId, modalProps: props || {}, closing: false };
+};
 
 const topEntry = (entries: ModalEntry[]) => entries.filter((it) => !it.closing).at(-1);
 

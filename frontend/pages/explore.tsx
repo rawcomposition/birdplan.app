@@ -3,7 +3,7 @@ import { Trip } from "@birdplan/shared";
 import Header from "components/Header";
 import MapBox from "components/Mapbox";
 import MapButton from "components/MapButton";
-import Icon from "components/Icon";
+import MapControls from "components/MapControls";
 import { Card } from "components/ui/card";
 import ErrorBoundary from "components/ErrorBoundary";
 import { useModal } from "stores/modals";
@@ -17,6 +17,7 @@ import useExploreHotspots from "hooks/useExploreHotspots";
 import ExploreToolbar, { ALL_LISTS } from "components/ExploreToolbar";
 import HotspotFilterMenu from "components/HotspotFilterMenu";
 import { useSearchParams } from "react-router-dom";
+import { Layers } from "lucide-react";
 import { buildHotspotsLayer, getMarkerColorIndex } from "lib/helpers";
 
 type Bounds = Trip["bounds"];
@@ -136,22 +137,22 @@ export default function Explore() {
           <div className="h-full grow flex sm:relative flex-col w-full">
             <div className="w-full grow relative">
               <ExploreToolbar listId={listId} onListChange={setListId} />
-              <div className="absolute top-[68px] left-4 flex flex-col gap-3 z-10">
+              <MapControls className="top-16 left-4">
                 <HotspotFilterMenu
                   showAllHotspots={showAllHotspots}
                   setShowAllHotspots={setShowAllHotspots}
                   hotspotFilters={hotspotFilters}
                   setHotspotFilters={setHotspotFilters}
-                  popoverClassName="left-14"
                 />
                 <MapButton
                   onClick={() => setShowSatellite((prev) => !prev)}
-                  tooltip="Satellite view"
+                  label="Satellite view"
                   active={showSatellite}
+                  aria-pressed={showSatellite}
                 >
-                  <Icon name="layers" />
+                  <Layers />
                 </MapButton>
-              </div>
+              </MapControls>
               {notice && (
                 <Card className="absolute top-16 left-1/2 z-10 -translate-x-1/2 px-4 py-2 text-sm text-muted-foreground shadow-md whitespace-nowrap">
                   {notice}

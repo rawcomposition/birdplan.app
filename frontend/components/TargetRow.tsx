@@ -1,15 +1,13 @@
-import React from "react";
+import { Link } from "react-router-dom";
 import Icon from "components/Icon";
-import MonthlyFrequencyChart from "components/MonthlyFrequencyChart";
-import { dateTimeToRelative } from "lib/helpers";
-import type { Target } from "@birdplan/shared";
-import type { RecentSpecies } from "lib/types";
+import LastSeen from "components/LastSeen";
+import MiniFrequencyChart from "components/MiniFrequencyChart";
 import SpeciesThumb from "components/SpeciesThumb";
 import MutualBadge from "components/MutualBadge";
-import { useNavigate } from "react-router-dom";
+import type { Target } from "@birdplan/shared";
+import type { RecentSpecies } from "lib/types";
 
 type PropsT = Target & {
-  index: number;
   samples?: number[];
   isMutual?: boolean;
   tripId?: string;
@@ -18,7 +16,6 @@ type PropsT = Target & {
   endMonth?: number;
   canEdit?: boolean;
   isStarred?: boolean;
-  notes?: string;
   img?: { url: string; by?: string };
   lastReport?: RecentSpecies;
   loadingRecent?: boolean;
@@ -27,8 +24,7 @@ type PropsT = Target & {
   removeStar: (input: { code: string }) => void;
 };
 
-function TargetRow({
-  index,
+export default function TargetRow({
   code,
   name,
   frequency,
@@ -41,7 +37,6 @@ function TargetRow({
   endMonth,
   canEdit,
   isStarred,
-  notes,
   img,
   lastReport,
   loadingRecent,
@@ -49,93 +44,55 @@ function TargetRow({
   addStar,
   removeStar,
 }: PropsT) {
-  const navigate = useNavigate();
-
   const monthly =
     obs && samples ? obs.map((o, i) => (samples[i] > 0 ? Math.round((o / samples[i]) * 1000) / 10 : 0)) : null;
 
-  const handleRowClick = () => {
-    if (!tripId) return;
-    navigate(`/${tripId}/targets/${code}`);
+  const speciesUrl = `/${tripId}/targets/${code}`;
+  const mutualBadge = isMutual && <MutualBadge variant="icon" className="relative z-10 cursor-pointer" />;
+
+  const handleToggleStar = () => {
+    if (isStarred) removeStar({ code });
+    else addStar({ code });
   };
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
-    <tr
-      className="w-full relative cursor-pointer hover:bg-primary/5"
-      onClick={handleRowClick}
-      role="button"
-      tabIndex={0}
-    >
-      <td className="text-gray-500 px-4 hidden sm:table-cell">{index + 1}.</td>
-      <td className="relative">
-        <div className="sm:hidden absolute top-1 left-2">
-          {isStarred && <Icon name="star" className="text-star" />}
-        </div>
-        <SpeciesThumb img={img} name={name} className="w-16 min-w-14 my-1 mx-1 sm:mx-0" />
-      </td>
-      <td>
-        <div className="flex items-center gap-1.5 w-full mt-1 pl-2 sm:pl-0">
-          <h3 className="text-sm lg:text-base font-bold text-gray-800">{name}</h3>
-          {isMutual && <MutualBadge />}
-        </div>
-      </td>
-      <td className="hidden md:table-cell">
-        {notes && (
-          <p className="w-[150px] md:w-[200px] lg:w-[300px] md:mr-2 lg:mr-8 text-[13px] text-gray-600 whitespace-pre-wrap line-clamp-3">
-            {notes}
-          </p>
+    <div className="relative flex min-h-13 items-center gap-2.5 border-b border-border/70 py-1.5 pl-4 pr-2.5 transition-colors hover:bg-primary/5">
+      <SpeciesThumb img={img} name={name} className="w-11 shrink-0 rounded-md" />
+      <div className="min-w-0 flex-1">
+        <Link
+          to={speciesUrl}
+          className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground after:absolute after:inset-0"
+        >
+          <span className="truncate">{name}</span>
+          {!showLastSeen && mutualBadge}
+        </Link>
+        {showLastSeen && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <LastSeen date={lastReport?.date} regionCode={regionCode} isLoading={loadingRecent} />
+            {mutualBadge}
+          </div>
         )}
-      </td>
-      <td className="text-gray-600 font-bold pr-1 pl-2 sm:pr-4 sm:pl-0">{frequency}%</td>
-      <td className="hidden md:table-cell pr-4 lg:pr-6">
+      </div>
+      <div className="flex shrink-0 items-center">
         {monthly && (
-          <MonthlyFrequencyChart monthly={monthly} startMonth={startMonth} endMonth={endMonth} variant="mini" />
+          <Link to={speciesUrl} tabIndex={-1} aria-hidden className="relative mr-1.5 hidden cursor-default xs:block">
+            <MiniFrequencyChart monthly={monthly} startMonth={startMonth} endMonth={endMonth} />
+          </Link>
         )}
-      </td>
-      {showLastSeen && (
-        <td className="text-[14px] text-gray-600 hidden sm:table-cell">
-          {lastReport?.date
-            ? dateTimeToRelative(lastReport.date, regionCode, true)
-            : loadingRecent
-              ? "loading last seen..."
-              : "> 30 days ago"}
-        </td>
-      )}
-      <td>
-        <div className="flex items-center gap-4 sm:gap-6 mr-4 sm:mr-6 ml-2 justify-end whitespace-nowrap">
-          {isStarred ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                stop(e);
-                removeStar({ code });
-              }}
-              className="items-center justify-center hidden sm:flex"
-              disabled={!canEdit}
-              aria-label="Remove star"
-            >
-              <Icon name="star" className="text-star text-lg" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                stop(e);
-                addStar({ code });
-              }}
-              className="items-center justify-center hidden sm:flex"
-              disabled={!canEdit}
-              aria-label="Add star"
-            >
-              <Icon name="starOutline" className="text-gray-500 text-lg" />
-            </button>
-          )}
-        </div>
-      </td>
-    </tr>
+        <span className="w-11 text-center text-sm font-bold tabular-nums text-foreground">{frequency}%</span>
+        <button
+          type="button"
+          onClick={handleToggleStar}
+          disabled={!canEdit}
+          aria-label={isStarred ? "Remove star" : "Add star"}
+          className="relative flex size-7 items-center justify-center"
+        >
+          <Icon
+            name={isStarred ? "star" : "starOutline"}
+            className={isStarred ? "text-star" : "text-muted-foreground"}
+          />
+        </button>
+      </div>
+    </div>
   );
 }
-
-export default TargetRow;

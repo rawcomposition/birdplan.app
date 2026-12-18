@@ -85,7 +85,7 @@ trips.get("/openbirding/:codeOrToken", shareCodeLimiter, async (c) => {
   if (isShareCode) {
     const minCreatedAt = new Date(Date.now() - SHARE_CODE_TTL_MINUTES * 60 * 1000);
     const trip = await Trip.findOneAndUpdate(
-      { shareCode: codeOrToken, shareCodeCreatedAt: { $gte: minCreatedAt } },
+      { shareCode: codeOrToken, shareCodeCreatedAt: { $gte: minCreatedAt.toISOString() } },
       { $unset: { shareCode: "", shareCodeCreatedAt: "" } },
       { returnDocument: "before" }
     ).lean();

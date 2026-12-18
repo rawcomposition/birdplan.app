@@ -432,7 +432,9 @@ export type ItineraryNotesInput = {
 
 export type MoveLocationInput = {
   id: string;
-  direction: "up" | "down";
+  toDayId: string;
+  index: number;
+  dayIds?: string[];
 };
 
 export type ReorderLocationsInput = {
@@ -527,6 +529,24 @@ export type OpenBirdingHotspotRanking = {
 
 export type OpenBirdingHotspotRankingResponse = {
   items: OpenBirdingHotspotRanking[];
+  citation: string;
+  queryTime: string;
+};
+
+export type OpenBirdingBestHotspot = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  regionCode: string;
+  regionName: string | null;
+  lifers: number;
+  totalSpecies: number;
+  checklists: number;
+};
+
+export type OpenBirdingBestHotspotsResponse = {
+  items: OpenBirdingBestHotspot[];
   citation: string;
   queryTime: string;
 };

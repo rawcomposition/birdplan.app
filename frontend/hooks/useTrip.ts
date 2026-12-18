@@ -1,4 +1,3 @@
-import React from "react";
 import { create } from "zustand";
 import { Trip, ParticipantView } from "@birdplan/shared";
 import { useLocation } from "react-router-dom";
@@ -7,22 +6,16 @@ import { useSessionToken } from "lib/sessionToken";
 import { HttpError } from "lib/http";
 import { formatMonthRange, getTripIdFromPath } from "lib/helpers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHotspotFilters, useTripShowAllHotspots } from "stores/hotspotFilterPreferences";
-
-type SelectedSpecies = {
-  code: string;
-  name: string;
-};
+import { useHotspotFilters, useTripPlacesView } from "stores/hotspotFilterPreferences";
+import { useTripMapStore } from "stores/tripMap";
 
 type SetState<T> = T | ((prev: T) => T);
 
 type TripUiState = {
-  selectedSpecies?: SelectedSpecies;
-  selectedMarkerId?: string;
   showSatellite: boolean;
-  setSelectedSpecies: (species?: SelectedSpecies) => void;
-  setSelectedMarkerId: (id?: string) => void;
+  isPanelOpen: boolean;
   setShowSatellite: (show: SetState<boolean>) => void;
+  setPanelOpen: (open: SetState<boolean>) => void;
 };
 
 const resolve = <T,>(value: SetState<T>, prev: T): T =>
@@ -30,18 +23,10 @@ const resolve = <T,>(value: SetState<T>, prev: T): T =>
 
 const useTripUiStore = create<TripUiState>((set) => ({
   showSatellite: false,
-  setSelectedSpecies: (selectedSpecies) => set({ selectedSpecies }),
-  setSelectedMarkerId: (selectedMarkerId) => set({ selectedMarkerId }),
+  isPanelOpen: true,
   setShowSatellite: (show) => set((s) => ({ showSatellite: resolve(show, s.showSatellite) })),
+  setPanelOpen: (open) => set((s) => ({ isPanelOpen: resolve(open, s.isPanelOpen) })),
 }));
-
-export const useClearSelectedSpeciesOnNavigate = () => {
-  const { pathname } = useLocation();
-  const setSelectedSpecies = useTripUiStore((s) => s.setSelectedSpecies);
-  React.useEffect(() => {
-    return () => setSelectedSpecies(undefined);
-  }, [pathname, setSelectedSpecies]);
-};
 
 export const useTrip = () => {
   const { pathname } = useLocation();
@@ -75,8 +60,10 @@ export const useTrip = () => {
   });
 
   const ui = useTripUiStore();
+  const selectedMarkerId = useTripMapStore((s) => s.selectedId);
+  const setSelectedMarkerId = useTripMapStore((s) => s.setSelectedId);
   const { hotspotFilters, setHotspotFilters } = useHotspotFilters("trip");
-  const { showAllHotspots, setShowAllHotspots } = useTripShowAllHotspots(id);
+  const { placesView, setPlacesView } = useTripPlacesView(id);
   const errorStatus = error instanceof HttpError ? error.status : undefined;
   const is404 = !!id && !trip && !isLoading && (errorStatus === 404 || errorStatus === 403);
 
@@ -86,19 +73,19 @@ export const useTrip = () => {
     trip: trip || null,
     isFetching,
     participants: participants || null,
-    selectedSpecies: ui.selectedSpecies,
     canEdit,
     isOwner,
     is404,
-    selectedMarkerId: ui.selectedMarkerId,
+    selectedMarkerId,
     dateRangeLabel,
-    showAllHotspots,
+    placesView,
     showSatellite: ui.showSatellite,
+    isPanelOpen: ui.isPanelOpen,
     hotspotFilters,
-    setSelectedSpecies: ui.setSelectedSpecies,
-    setSelectedMarkerId: ui.setSelectedMarkerId,
-    setShowAllHotspots,
+    setSelectedMarkerId,
+    setPlacesView,
     setShowSatellite: ui.setShowSatellite,
+    setPanelOpen: ui.setPanelOpen,
     setHotspotFilters,
     refetch,
   };

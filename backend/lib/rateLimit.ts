@@ -15,7 +15,7 @@ async function hitRule(scope: RateScope, rule: RateRule): Promise<boolean> {
       $inc: { count: 1 },
       $setOnInsert: { expiresAt: new Date(windowStartAt.getTime() + rule.windowMs) },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).lean<RateLimit>();
 
   if (!doc) return true;

@@ -53,8 +53,8 @@ admin.get("/", async (c) => {
     User.countDocuments({ lastActiveAt: { $gte: thirtyDaysAgo } }),
     User.countDocuments({ lastActiveAt: { $gte: sixMonthsAgo } }),
     Trip.countDocuments({}),
-    Trip.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
-    Trip.countDocuments({ createdAt: { $gte: sixMonthsAgo } }),
+    Trip.countDocuments({ createdAt: { $gte: thirtyDaysAgo.toISOString() } }),
+    Trip.countDocuments({ createdAt: { $gte: sixMonthsAgo.toISOString() } }),
     User.find({}).select("name email photoUrl lastActiveAt lastAuthenticatedAt createdAt").lean(),
     Log.find({}).sort({ createdAt: -1 }).limit(200).lean(),
   ]);

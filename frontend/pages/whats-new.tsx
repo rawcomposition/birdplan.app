@@ -8,6 +8,20 @@ export default function WhatsNew() {
     <PublicPage documentTitle="What's New | BirdPlan.app">
       <Heading title="What's New" className="mt-12" />
       <div className="prose prose-h2:text-foreground prose-h2:mt-12 prose-ul:list-none prose-ul:pl-4 mb-12">
+        <h2>December 18, 2026</h2>
+        <ul>
+          <li>
+            🎉 <strong>A new map-centric trip page.</strong> Your trip now lives on one map that stays in place, with
+            a panel for <strong>Places</strong>, <strong>Targets</strong>, and <strong>Itinerary</strong>. The map
+            always shows what the panel is showing.
+          </li>
+          <li>
+            ✨ <strong>Recommended hotspots.</strong> In Places, choose <strong>Recommended</strong> to rank hotspots
+            by how many of your targets they hold. Set a minimum frequency, and switch between all year and your trip
+            months.
+          </li>
+          <li>✨ Drag stops from one itinerary day to another.</li>
+        </ul>
         <h2>December 10, 2026</h2>
         <ul>
           <li>

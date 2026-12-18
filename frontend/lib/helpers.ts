@@ -1,10 +1,13 @@
-import { Trip, Hotspot, SavedHotspot, eBirdHotspot, TravelData } from "@birdplan/shared";
+import { Trip, Hotspot, CustomMarker, SavedHotspot, eBirdHotspot, TravelData } from "@birdplan/shared";
 import dayjs from "dayjs";
 import { customAlphabet } from "nanoid";
 import relativeTime from "dayjs/plugin/relativeTime";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { getTzByRegion } from "lib/tz";
+import { markerIcons } from "lib/icons";
+import type { SpeciesObs } from "hooks/useFetchSpeciesObs";
+import type { SpeciesHotspot } from "hooks/useSpeciesHotspots";
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -132,6 +135,16 @@ export const getMarkerColorIndex = (count: number) => {
   return markerColors.indexOf(color);
 };
 
+export const getSavedHotspotImage = ({ species, deletedAt }: { species?: number; deletedAt?: Date | null }) =>
+  deletedAt ? "deleted-hotspot" : `saved-hotspot-${getMarkerColorIndex(species || 0)}`;
+
+export const getHotspotImage = (species: number) => `hotspot-${getMarkerColorIndex(species)}`;
+
+export const getPlaceImage = (icon: string) => `place-${icon in markerIcons ? icon : "hotspot"}`;
+
+export const getLocationImage = (location: Hotspot | CustomMarker) =>
+  "icon" in location ? getPlaceImage(location.icon) : getSavedHotspotImage(location);
+
 export const buildHotspotsLayer = (
   hotspots: eBirdHotspot[],
   savedHotspots: Hotspot[],
@@ -159,6 +172,31 @@ export const buildHotspotsLayer = (
     features: [
       ...visible.filter((it) => hiddenIds.has(it.id)).map(toFeature),
       ...visible.filter((it) => !hiddenIds.has(it.id)).map(toFeature),
+    ],
+  };
+};
+
+export const buildSpeciesLayer = (
+  hotspots: SpeciesHotspot[],
+  personalObs: SpeciesObs[],
+  regionCode: string
+): GeoJSON.FeatureCollection => {
+  const toFeature = (
+    { lng, lat }: { lng: number; lat: number },
+    properties: GeoJSON.GeoJsonProperties
+  ): GeoJSON.Feature => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [lng, lat] },
+    properties,
+  });
+  return {
+    type: "FeatureCollection",
+    features: [
+      ...personalObs.map((it) => toFeature(it, { id: it.id, personal: true, age: getLastSeenAge(it.obsDt, regionCode) })),
+      ...hotspots
+        .filter((it) => !it.saved)
+        .map((it) => toFeature(it, { id: it.id, age: getLastSeenAge(it.lastSeenDate, regionCode) }))
+        .reverse(),
     ],
   };
 };
@@ -203,6 +241,22 @@ export const dateTimeToRelative = (date: string, regionCode: string, includeAgo?
     .replace("a ", "1 ");
 
   return result;
+};
+
+export const getDaysSince = (date: string, regionCode: string) =>
+  dayjs().diff(dayjs.tz(date, getTzByRegion(regionCode)), "day");
+
+export const lastSeenColors = {
+  week: "#1d6b00",
+  month: "#f59f0a",
+  older: "#b5b8bf",
+};
+
+export type LastSeenAge = keyof typeof lastSeenColors;
+
+export const getLastSeenAge = (date: string | undefined, regionCode: string): LastSeenAge => {
+  if (!date) return "older";
+  return getDaysSince(date, regionCode) <= 7 ? "week" : "month";
 };
 
 //https://decipher.dev/30-seconds-of-typescript/docs/debounce/

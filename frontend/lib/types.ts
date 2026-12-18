@@ -1,3 +1,4 @@
+import type { LastSeenAge } from "lib/helpers";
 import { MarkerIconT } from "lib/icons";
 
 export type Marker = {
@@ -5,6 +6,7 @@ export type Marker = {
   lng: number;
   id: string;
   shade?: number;
+  lastSeenAge?: LastSeenAge;
   deleted?: boolean;
 };
 

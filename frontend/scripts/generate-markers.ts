@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { icons, markerIcons } from "../lib/icons";
-import { markerColors } from "../lib/helpers";
+import { lastSeenColors, markerColors } from "../lib/helpers";
 
 const OUT_DIR = path.join(import.meta.dirname, "..", "public", "markers");
 const SIZE = 64;
@@ -47,20 +47,24 @@ const starColor = (bg: string) => {
   return `hsl(${Math.round(hh * 360)}, ${Math.round(ss * 100)}%, ${Math.round(ll * 100)}%)`;
 };
 
-const makeMarker = async (name: string, disc: string, icon: string, iconScale: number) => {
-  const iconSize = Math.round(SIZE * iconScale);
-  const overlay = await sharp(Buffer.from(icon)).resize(iconSize, iconSize, { fit: "inside" }).toBuffer();
-  await sharp(Buffer.from(disc))
-    .resize(SIZE, SIZE)
-    .composite([{ input: overlay, gravity: "center" }])
-    .png()
-    .toFile(path.join(OUT_DIR, `${name}.png`));
+const makeMarker = async (name: string, disc: string, icon?: string, iconScale = 0.5) => {
+  const image = sharp(Buffer.from(disc)).resize(SIZE, SIZE);
+  if (icon) {
+    const iconSize = Math.round(SIZE * iconScale);
+    const overlay = await sharp(Buffer.from(icon)).resize(iconSize, iconSize, { fit: "inside" }).toBuffer();
+    image.composite([{ input: overlay, gravity: "center" }]);
+  }
+  await image.png().toFile(path.join(OUT_DIR, `${name}.png`));
 };
 
 const main = async () => {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   for (const [i, color] of markerColors.entries()) {
+    await makeMarker(`hotspot-${i}`, discSvg(color));
     await makeMarker(`saved-hotspot-${i}`, discSvg(color), starSvg(starColor(color)), 0.58);
+  }
+  for (const [age, color] of Object.entries(lastSeenColors)) {
+    await makeMarker(`saved-hotspot-${age}`, discSvg(color), starSvg(starColor(color)), 0.58);
   }
   await makeMarker("deleted-hotspot", discSvg(DELETED_COLOR, "#6b7280"), iconSvg("xMarkBold", "#f3f4f6"), 0.5);
   for (const [name, def] of Object.entries(markerIcons)) {

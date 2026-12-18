@@ -3,7 +3,7 @@ import { EBIRD_BASE_URL } from "lib/config";
 import { filterToArea } from "lib/geo";
 import type { LngLat } from "@birdplan/shared";
 
-type Obs = {
+export type SpeciesObs = {
   id: string;
   lat: number;
   lng: number;
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export default function useFetchSpeciesObs({ region, customArea, code }: Props) {
-  const { data } = useQuery<Obs[]>({
+  const { data, isLoading } = useQuery<SpeciesObs[]>({
     queryKey: [`${EBIRD_BASE_URL}/data/obs/${region}/recent/${code}`, { back: 30, includeProvisional: true }],
     enabled: !!region && !!code,
     meta: {
@@ -31,7 +31,7 @@ export default function useFetchSpeciesObs({ region, customArea, code }: Props) 
     retry: 2,
   });
 
-  const allObs: Obs[] = (data || []).map(({ lat, lng, locId, locationPrivate, locName, obsDt }: any) => ({
+  const allObs: SpeciesObs[] = (data || []).map(({ lat, lng, locId, locationPrivate, locName, obsDt }: any) => ({
     lat,
     lng,
     id: locId,
@@ -41,28 +41,5 @@ export default function useFetchSpeciesObs({ region, customArea, code }: Props) 
   }));
   const obs = filterToArea(allObs, customArea);
 
-  const hasFetched = obs.length > 0;
-
-  const layer = hasFetched
-    ? {
-        type: "FeatureCollection",
-        features: [
-          ...obs.map((it) => {
-            return {
-              type: "Feature",
-              geometry: {
-                type: "Point",
-                coordinates: [it.lng, it.lat],
-              },
-              properties: {
-                id: it.id,
-                isPersonal: it.isPersonal ? "true" : "false",
-              },
-            };
-          }),
-        ],
-      }
-    : null;
-
-  return { obs, allObs, obsLayer: layer };
+  return { obs, allObs, isLoading };
 }

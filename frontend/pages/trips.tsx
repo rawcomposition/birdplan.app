@@ -59,7 +59,7 @@ export default function Trips() {
     <div className="flex h-full flex-col">
       <title>My Trips | BirdPlan.app</title>
 
-      <Header border />
+      <Header />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 md:px-7">
         <div className="mt-6 mb-12 flex items-end justify-between gap-4">
           <div>
