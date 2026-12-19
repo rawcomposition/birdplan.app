@@ -1,9 +1,9 @@
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 import SelectDropdown, { type SelectDropdownVariant } from "components/SelectDropdown";
 import useTargetView from "hooks/useTargetView";
 
 type Props = {
-  trip?: Trip | null;
+  trip?: TripDetail | null;
   compact?: boolean;
   variant?: SelectDropdownVariant;
   align?: "left" | "right";

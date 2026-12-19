@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM saved_hotspots\n                WHERE user_id = ? AND hotspot_id = ? AND json_array_length(list_ids) = 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "4533e9aef2dada7e0e6a2b5fca1dad30f05a52124d21853a514e41e5a7c6ed48"
+}

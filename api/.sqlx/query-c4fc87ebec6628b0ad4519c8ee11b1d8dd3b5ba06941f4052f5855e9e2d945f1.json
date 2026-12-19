@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_markers SET notes = CASE WHEN ? THEN ? ELSE notes END\n        WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "c4fc87ebec6628b0ad4519c8ee11b1d8dd3b5ba06941f4052f5855e9e2d945f1"
+}

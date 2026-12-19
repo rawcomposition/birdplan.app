@@ -25,7 +25,7 @@ export default function useSyncHotspots() {
           ...(u.lat !== undefined ? { lat: u.lat } : {}),
           ...(u.lng !== undefined ? { lng: u.lng } : {}),
           ...(u.name !== undefined ? { name: u.name } : {}),
-          deletedAt: u.deleted ? h.deletedAt || new Date() : undefined,
+          deletedAt: u.deleted ? h.deletedAt || new Date().toISOString() : undefined,
         };
       }),
     }),

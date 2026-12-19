@@ -1,12 +1,12 @@
 import React from "react";
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 
 export type MutualTargets = {
   isGroup: boolean;
   isMutual: (code: string) => boolean;
 };
 
-export default function useMutualTargets(trip?: Trip | null): MutualTargets {
+export default function useMutualTargets(trip?: TripDetail | null): MutualTargets {
   const isGroup = trip?.isGroupTrip ?? false;
   const union = trip?.unionLifelist;
   const unionSet = React.useMemo(() => (union ? new Set(union) : null), [union]);

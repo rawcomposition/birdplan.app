@@ -65,8 +65,8 @@ export default function ExploreHotspot({ hotspotId, lat, lng, species }: Props) 
       {
         _id: input.hotspotId,
         userId: "",
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         ...input,
         listIds: input.listIds || [],
       },
@@ -128,8 +128,8 @@ export default function ExploreHotspot({ hotspotId, lat, lng, species }: Props) 
           species: input.species,
           notes: input.notes,
           listIds: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
         },
         ...old,
       ];

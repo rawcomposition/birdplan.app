@@ -1,0 +1,129 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT t.id, t.name, t.region, t.img_url, t.start_date, t.end_date,\n            t.start_month, t.end_month, t.created_at,\n            (SELECT COUNT(*) FROM trip_hotspots h WHERE h.trip_id = t.id) AS \"hotspot_count!: i64\"\n        FROM trips t\n        WHERE t.id IN (SELECT trip_id FROM participants WHERE user_id = ?1 AND status = 'active')\n            AND (?2 IS NULL OR t.created_at < ?2 OR (t.created_at = ?2 AND t.id < ?3))\n        ORDER BY t.created_at DESC, t.id DESC\n        LIMIT ?4",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "region",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "name": "img_url",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "img_url"
+          }
+        }
+      },
+      {
+        "name": "start_date",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "start_date"
+          }
+        }
+      },
+      {
+        "name": "end_date",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "end_date"
+          }
+        }
+      },
+      {
+        "name": "start_month",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "start_month"
+          }
+        }
+      },
+      {
+        "name": "end_month",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "end_month"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "hotspot_count!: i64",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "95118a9e2a3dc3e9fb8e49e6c6feaca25249267a819dd0ebf0804bd87602e2b1"
+}

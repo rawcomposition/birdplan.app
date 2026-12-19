@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET share_code = NULL, share_code_created_at = NULL, updated_at = ?\n            WHERE share_code = ? AND share_code_created_at >= ?\n            RETURNING id AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "81cdfe2fb5084c07dcad02c8101cd39d291941c17e9e88ae8c34ab8af0f1781f"
+}

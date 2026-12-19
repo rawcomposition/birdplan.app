@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET bounds_min_x = ?, bounds_max_x = ?, bounds_min_y = ?, bounds_max_y = ?,\n                img_url = ?\n            WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "1c225a6f4411e7092986419d101c1996b076a61a2b4f931549780e2cc05ffd14"
+}

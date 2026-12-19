@@ -1,4 +1,4 @@
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 import useTripLifelist from "hooks/useTripLifelist";
 import { useTargetPreferencesStore, TargetView } from "stores/targetPreferences";
 
@@ -9,7 +9,7 @@ export type UseTargetView = {
   lifelist: string[];
 };
 
-export default function useTargetView(trip?: Trip | null): UseTargetView {
+export default function useTargetView(trip?: TripDetail | null): UseTargetView {
   const { lifelist: groupLifelist, myLifelist, isGroup } = useTripLifelist(trip);
   const tripId = trip?._id;
   const stored = useTargetPreferencesStore((state) => (tripId ? state.viewByTrip[tripId] : undefined));

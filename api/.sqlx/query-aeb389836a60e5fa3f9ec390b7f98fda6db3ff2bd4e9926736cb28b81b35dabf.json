@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM trip_markers WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "aeb389836a60e5fa3f9ec390b7f98fda6db3ff2bd4e9926736cb28b81b35dabf"
+}

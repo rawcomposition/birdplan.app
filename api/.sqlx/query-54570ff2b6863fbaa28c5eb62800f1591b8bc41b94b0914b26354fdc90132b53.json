@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE participants SET\n                status = 'active',\n                user_id = ?1,\n                name = COALESCE(?2, name),\n                invite_token = NULL,\n                invite_expires_at = NULL,\n                email = NULL,\n                updated_at = ?3\n            WHERE id = ?4 AND status = 'pending' AND user_id IS NULL AND invite_token = ?5",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "54570ff2b6863fbaa28c5eb62800f1591b8bc41b94b0914b26354fdc90132b53"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT hotspot_id FROM saved_hotspots\n        WHERE user_id = ? AND deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM json_each(saved_hotspots.list_ids) WHERE value = ?)\n        ORDER BY created_at, rowid",
+  "describe": {
+    "columns": [
+      {
+        "name": "hotspot_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "hotspot_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3cab791bce314be0d2ba1647f906d4637ad55364f9d8705baa577d1a4acfb397"
+}

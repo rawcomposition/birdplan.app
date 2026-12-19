@@ -68,21 +68,6 @@ export type RecentChecklist = {
   };
 };
 
-export type RecentSpecies = {
-  code: string;
-  name: string;
-  date: string;
-  checklistId: string;
-  count: number;
-};
-
-export type Observation = {
-  checklistId: string;
-  count: number;
-  date: string;
-  evidence: "N" | "P" | "A";
-};
-
 export type PlaceSearchResult = {
   name: string;
   lat: number;

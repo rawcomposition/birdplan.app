@@ -67,7 +67,7 @@ export default function ItineraryDays({ locationId, type, className }: Props) {
   );
 }
 
-const formatDayLabel = (startDate: string | undefined, dayIndex: number) =>
+const formatDayLabel = (startDate: string | null | undefined, dayIndex: number) =>
   startDate ? dayjs(startDate).add(dayIndex, "day").format("ddd, MMM D") : `Day ${dayIndex + 1}`;
 
 type ScheduledDayChipProps = {

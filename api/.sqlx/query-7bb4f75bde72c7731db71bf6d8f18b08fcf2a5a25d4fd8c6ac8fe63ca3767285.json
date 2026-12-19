@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_hotspots SET favs = json_insert(favs, '$[#]', json(?))\n        WHERE trip_id = ? AND id = ?\n            AND NOT EXISTS (SELECT 1 FROM json_each(favs) WHERE json_extract(value, '$.code') IS ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "7bb4f75bde72c7731db71bf6d8f18b08fcf2a5a25d4fd8c6ac8fe63ca3767285"
+}

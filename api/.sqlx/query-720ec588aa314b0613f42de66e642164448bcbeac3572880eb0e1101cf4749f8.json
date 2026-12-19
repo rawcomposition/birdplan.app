@@ -1,0 +1,35 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n            COUNT(*) AS \"total!: i64\",\n            COUNT(CASE WHEN created_at >= ?1 THEN 1 END) AS \"created30d!: i64\",\n            COUNT(CASE WHEN created_at >= ?2 THEN 1 END) AS \"created6mo!: i64\"\n        FROM trips",
+  "describe": {
+    "columns": [
+      {
+        "name": "total!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "created30d!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "created6mo!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "720ec588aa314b0613f42de66e642164448bcbeac3572880eb0e1101cf4749f8"
+}

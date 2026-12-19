@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO trip_hotspots\n                (trip_id, id, name, original_name, lat, lng, notes, species, checklists, deleted_at, favs)\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n            ON CONFLICT (trip_id, id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 11
+    },
+    "nullable": []
+  },
+  "hash": "9c5a5e5594d8c825a9fee43595ea2462a5f1782cd72f16b67a5428f5d8ff99e1"
+}

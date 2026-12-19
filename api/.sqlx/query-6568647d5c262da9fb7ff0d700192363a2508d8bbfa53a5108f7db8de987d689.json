@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO magic_links (id, token_hash, user_id, expires_at, consumed_at, created_by_user_id, created_at, updated_at)\n        VALUES (?, ?, ?, ?, NULL, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "6568647d5c262da9fb7ff0d700192363a2508d8bbfa53a5108f7db8de987d689"
+}

@@ -114,7 +114,7 @@ export default function Hotspot({ hotspot, species }: Props) {
     method: "POST",
     updateCache: (old, input) => ({
       ...old,
-      hotspots: [...(old.hotspots || []), input],
+      hotspots: [...(old.hotspots || []), { favs: [], ...input }],
     }),
   });
 

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE saved_hotspots\n        SET list_ids = (SELECT json_group_array(value ORDER BY key) FROM json_each(list_ids) WHERE value != ?1),\n            updated_at = ?2\n        WHERE user_id = ?3 AND EXISTS (SELECT 1 FROM json_each(list_ids) WHERE value = ?1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "03bf54be4a1940c8179c75d4be4ba1e2f2cbdcc4b4a28e73657f0f4ca06137b4"
+}

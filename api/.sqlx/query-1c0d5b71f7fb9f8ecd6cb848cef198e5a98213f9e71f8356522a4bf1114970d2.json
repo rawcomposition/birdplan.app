@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET share_code = ?, share_code_created_at = ?, updated_at = ?\n            WHERE id = ?\n            RETURNING share_code AS \"share_code!\", share_code_created_at AS \"share_code_created_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "share_code!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "share_code"
+          }
+        }
+      },
+      {
+        "name": "share_code_created_at!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "share_code_created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "1c0d5b71f7fb9f8ecd6cb848cef198e5a98213f9e71f8356522a4bf1114970d2"
+}

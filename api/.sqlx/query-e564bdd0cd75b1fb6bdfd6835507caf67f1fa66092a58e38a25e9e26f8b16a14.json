@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE saved_hotspots SET\n                lat = COALESCE(?1, lat),\n                lng = COALESCE(?2, lng),\n                species = COALESCE(?3, species),\n                name = COALESCE(?4, name),\n                deleted_at = CASE WHEN ?5 THEN ?6 ELSE NULL END,\n                updated_at = ?6\n            WHERE user_id = ?7 AND hotspot_id = ?8 AND (NOT ?5 OR deleted_at IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "e564bdd0cd75b1fb6bdfd6835507caf67f1fa66092a58e38a25e9e26f8b16a14"
+}

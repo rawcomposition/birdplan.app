@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT t.region,\n            (SELECT COUNT(*) FROM trip_hotspots h WHERE h.trip_id = t.id) AS \"hotspot_count!: i64\"\n        FROM trips t\n        WHERE t.id IN (SELECT trip_id FROM participants WHERE user_id = ? AND status = 'active')",
+  "describe": {
+    "columns": [
+      {
+        "name": "region",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "name": "hotspot_count!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "abfbfbab22d7eae3f42fb8cd01cb98257df7ef43e818c5695a9aabfa62301578"
+}

@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 import useTripLifelist from "hooks/useTripLifelist";
 import { lifelistToCsv } from "lib/lifelistCsv";
 
-export default function useDownloadGroupLifelist(trip?: Trip | null) {
+export default function useDownloadGroupLifelist(trip?: TripDetail | null) {
   const { isGroup, lifelist } = useTripLifelist(trip);
 
   const { data: taxonomy } = useQuery<

@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 60s
+    env_file:
+      - path: .env
+        required: false
+    expose:
+      - "5100"
+    volumes:
+      - birdplan-data:/data
+
+volumes:
+  birdplan-data:

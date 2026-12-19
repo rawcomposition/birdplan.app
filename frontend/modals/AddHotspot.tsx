@@ -26,7 +26,7 @@ export default function AddHotspot() {
     method: "POST",
     updateCache: (old, input) => ({
       ...old,
-      hotspots: [...(old.hotspots || []), input],
+      hotspots: [...(old.hotspots || []), { favs: [], ...input }],
     }),
   });
 

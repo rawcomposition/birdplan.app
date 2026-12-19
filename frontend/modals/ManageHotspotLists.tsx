@@ -25,7 +25,7 @@ export default function ManageHotspotLists() {
     method: "POST",
     updateCache: (old, input) => [
       ...old,
-      { userId: "", createdAt: new Date(), ...input },
+      { userId: "", createdAt: new Date().toISOString(), ...input },
     ],
   });
 

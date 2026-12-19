@@ -15,13 +15,17 @@
     "start:frontend": "npm run preview --workspace=frontend",
     "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
     "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:api": "cd api && cargo run",
     "dev:backend": "npm run dev --workspace=backend",
     "get-avicommons": "npm run get-avicommons --workspace=backend",
     "get-feature-photo": "npm run get-feature-photo --workspace=backend --",
     "tz-sync-regions": "npm run tz-sync-regions --workspace=backend",
+    "copy-to-sqlite": "npm run copy-to-sqlite --workspace=backend --",
+    "db:pull": "sh api/scripts/db-pull.sh",
     "lint": "npm run lint --workspace=frontend",
     "typecheck": "npm run build --workspace=backend && npm run typecheck --workspace=frontend && npm run typecheck --workspace=shared",
     "generate-markers": "npm run generate-markers --workspace=frontend",
+    "generate-types": "sh api/scripts/generate-types.sh",
     "format": "prettier --write ."
   },
   "devDependencies": {

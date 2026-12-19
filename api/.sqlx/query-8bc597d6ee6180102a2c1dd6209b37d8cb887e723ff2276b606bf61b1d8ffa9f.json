@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE saved_hotspots SET list_ids = '[]', updated_at = ?\n        WHERE user_id = ? AND hotspot_id = ? AND notes IS NOT NULL AND notes != ''",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "8bc597d6ee6180102a2c1dd6209b37d8cb887e723ff2276b606bf61b1d8ffa9f"
+}

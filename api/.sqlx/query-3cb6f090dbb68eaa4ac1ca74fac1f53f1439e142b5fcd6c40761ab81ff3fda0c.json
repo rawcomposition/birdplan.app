@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM otp_codes WHERE email = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "3cb6f090dbb68eaa4ac1ca74fac1f53f1439e142b5fcd6c40761ab81ff3fda0c"
+}

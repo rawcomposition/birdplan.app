@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET\n            name = COALESCE(?1, name),\n            exceptions = COALESCE(?2, exceptions),\n            dismissed_notice_id = COALESCE(?3, dismissed_notice_id),\n            updated_at = ?4\n        WHERE id = ?5",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "cbaabaefad0d3053358ae97c98e3a8b8c455079f08f66f1a1ca222462e7479df"
+}

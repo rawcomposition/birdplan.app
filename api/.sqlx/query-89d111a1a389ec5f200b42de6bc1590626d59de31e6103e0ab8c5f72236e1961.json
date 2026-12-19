@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO trips (id, owner_id, name, region, bounds_min_x, bounds_max_x,\n                bounds_min_y, bounds_max_y, start_month, end_month, share_code, created_at, updated_at)\n            VALUES (?, 'owner', 'Trip', 'US', 0, 0, 0, 0, 1, 1, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "89d111a1a389ec5f200b42de6bc1590626d59de31e6103e0ab8c5f72236e1961"
+}

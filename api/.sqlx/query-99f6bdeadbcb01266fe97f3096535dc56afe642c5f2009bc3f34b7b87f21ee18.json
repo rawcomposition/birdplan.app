@@ -1,0 +1,134 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, name, lat, lng, notes, icon, place_id, place_type, osm_type, osm_id\n        FROM trip_markers WHERE trip_id = ? ORDER BY seq",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "lat",
+        "ordinal": 2,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "lat"
+          }
+        }
+      },
+      {
+        "name": "lng",
+        "ordinal": 3,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "lng"
+          }
+        }
+      },
+      {
+        "name": "notes",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "name": "icon",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "icon"
+          }
+        }
+      },
+      {
+        "name": "place_id",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "place_id"
+          }
+        }
+      },
+      {
+        "name": "place_type",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "place_type"
+          }
+        }
+      },
+      {
+        "name": "osm_type",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "osm_type"
+          }
+        }
+      },
+      {
+        "name": "osm_id",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trip_markers",
+            "name": "osm_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "99f6bdeadbcb01266fe97f3096535dc56afe642c5f2009bc3f34b7b87f21ee18"
+}

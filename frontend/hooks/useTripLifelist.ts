@@ -1,4 +1,4 @@
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 import { useUser } from "hooks/useUser";
 
 export type TripLifelist = {
@@ -8,7 +8,7 @@ export type TripLifelist = {
   count: number;
 };
 
-export default function useTripLifelist(trip?: Trip | null): TripLifelist {
+export default function useTripLifelist(trip?: TripDetail | null): TripLifelist {
   const { lifelist: worldLifelist } = useUser();
 
   const lifelist = trip?.groupLifelist ?? trip?.tripLifelist ?? trip?.viewerLifelist ?? worldLifelist;

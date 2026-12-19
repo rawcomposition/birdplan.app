@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE hotspot_lists SET last_used_at = ?\n        WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "56a821b8672e9b1485ab5b82cd76b9cc51689fb8ef211723f003c1a768b76a6d"
+}

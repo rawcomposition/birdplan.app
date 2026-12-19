@@ -135,7 +135,7 @@ export const getMarkerColorIndex = (count: number) => {
   return markerColors.indexOf(color);
 };
 
-export const getSavedHotspotImage = ({ species, deletedAt }: { species?: number; deletedAt?: Date | null }) =>
+export const getSavedHotspotImage = ({ species, deletedAt }: { species?: number; deletedAt?: string | null }) =>
   deletedAt ? "deleted-hotspot" : `saved-hotspot-${getMarkerColorIndex(species || 0)}`;
 
 export const getHotspotImage = (species: number) => `hotspot-${getMarkerColorIndex(species)}`;
@@ -324,13 +324,13 @@ export function getGooglePlaceUrl(lat: number, lng: number, placeId?: string) {
 
 const GOOGLE_MAPS_MAX_STOPS = 11;
 
-const GOOGLE_TRAVEL_MODES: Record<TravelData["method"], string> = {
+const GOOGLE_TRAVEL_MODES: Record<NonNullable<TravelData["method"]>, string> = {
   driving: "driving",
   walking: "walking",
   cycling: "bicycling",
 };
 
-export function getGoogleRouteUrl(points: { lat: number; lng: number }[], method: TravelData["method"] = "driving") {
+export function getGoogleRouteUrl(points: { lat: number; lng: number }[], method: NonNullable<TravelData["method"]> = "driving") {
   if (points.length < 2) return null;
   const stops = points.slice(0, GOOGLE_MAPS_MAX_STOPS).map(({ lat, lng }) => `${lat},${lng}`);
   const params = new URLSearchParams({

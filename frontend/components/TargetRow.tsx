@@ -4,8 +4,7 @@ import LastSeen from "components/LastSeen";
 import MiniFrequencyChart from "components/MiniFrequencyChart";
 import SpeciesThumb from "components/SpeciesThumb";
 import MutualBadge from "components/MutualBadge";
-import type { Target } from "@birdplan/shared";
-import type { RecentSpecies } from "lib/types";
+import type { SpeciesObservation, Target } from "@birdplan/shared";
 
 type PropsT = Target & {
   samples?: number[];
@@ -17,7 +16,7 @@ type PropsT = Target & {
   canEdit?: boolean;
   isStarred?: boolean;
   img?: { url: string; by?: string };
-  lastReport?: RecentSpecies;
+  lastReport?: SpeciesObservation;
   loadingRecent?: boolean;
   showLastSeen?: boolean;
   addStar: (input: { code: string }) => void;

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT list_ids AS \"list_ids: SqlJson<Vec<String>>\"\n        FROM saved_hotspots WHERE user_id = ? AND hotspot_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "list_ids: SqlJson<Vec<String>>",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "list_ids"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "42686673bfaee6361608be280c1450222fe91acbf6ebdcff357248a8e4d25de1"
+}

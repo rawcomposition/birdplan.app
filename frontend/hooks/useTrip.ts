@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { Trip, ParticipantView } from "@birdplan/shared";
+import { TripDetail, ParticipantView } from "@birdplan/shared";
 import { useLocation } from "react-router-dom";
 import { useUser } from "hooks/useUser";
 import { useSessionToken } from "lib/sessionToken";
@@ -39,7 +39,7 @@ export const useTrip = () => {
     isLoading,
     error,
     refetch,
-  } = useQuery<Trip>({
+  } = useQuery<TripDetail>({
     queryKey: [`/trips/${id}`],
     enabled: !!id,
     refetchInterval: 1000 * 60 * 2,

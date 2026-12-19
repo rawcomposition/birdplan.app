@@ -36,7 +36,7 @@ export default function SaveToListsMenu({ saved, disabled, onChange }: Props) {
   const createList = useHotspotListMutation<HotspotListCreateInput>({
     url: "/hotspot-lists",
     method: "POST",
-    updateCache: (old, input) => [...old, { userId: "", createdAt: new Date(), ...input }],
+    updateCache: (old, input) => [...old, { userId: "", createdAt: new Date().toISOString(), ...input }],
   });
 
   const toggle = (listId: string, checked: boolean) => {

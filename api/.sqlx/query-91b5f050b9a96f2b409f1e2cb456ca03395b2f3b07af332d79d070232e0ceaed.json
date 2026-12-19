@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO integration_tokens (id, trip_id, type, last_used_at, created_at, updated_at)\n            VALUES (?, ?, 'openbirding', NULL, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "91b5f050b9a96f2b409f1e2cb456ca03395b2f3b07af332d79d070232e0ceaed"
+}

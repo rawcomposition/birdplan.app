@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO hotspot_lists (id, user_id, name, created_at) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "84d94499bb9e7d5cabfe4373fd43b30473512dbd898ad762b76fbb7accb5b33f"
+}

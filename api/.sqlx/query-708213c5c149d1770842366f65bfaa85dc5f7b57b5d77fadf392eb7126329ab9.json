@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO otp_codes (id, email, code_hash, expires_at, created_at, updated_at)\n            VALUES ('o1', 'a@b.co', ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "708213c5c149d1770842366f65bfaa85dc5f7b57b5d77fadf392eb7126329ab9"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO rate_limits (action, scope_type, scope_value, window_ms, window_start_at, count, expires_at)\n        VALUES (?, ?, ?, ?, ?, 1, ?)\n        ON CONFLICT (action, scope_type, scope_value, window_ms, window_start_at)\n        DO UPDATE SET count = count + 1\n        RETURNING count",
+  "describe": {
+    "columns": [
+      {
+        "name": "count",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "count"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b3d2e4ecc7fdad164012d038847793340b8c634f6f1195f88910651d9c99d073"
+}

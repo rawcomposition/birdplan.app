@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE integration_tokens SET last_used_at = ?, updated_at = ?\n        WHERE id = ? AND type = 'openbirding'\n        RETURNING trip_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "trip_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "integration_tokens",
+            "name": "trip_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "db9924bbfe8c4d284996c825d08f42c0efe7eeb21827a711e542c0e409ffab3c"
+}

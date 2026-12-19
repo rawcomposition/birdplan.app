@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_markers SET\n            name = COALESCE(?, name), lat = COALESCE(?, lat), lng = COALESCE(?, lng),\n            icon = CASE WHEN ? THEN ? ELSE icon END\n        WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "da5c825b3faf063c96c0c1c1731e20927fd9da532ea4b2f587ee28cb974eddad"
+}

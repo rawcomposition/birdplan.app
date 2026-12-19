@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO hidden_hotspots (id, user_id, hotspot_id, created_at) VALUES (?, ?, ?, ?)\n        ON CONFLICT (user_id, hotspot_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "72b36a4d4f908e9ce5d64f9e67b521a1693c1fda0c2267a391fd2fa9b62c7a0e"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO trip_markers\n            (trip_id, id, name, lat, lng, notes, icon, place_id, place_type, osm_type, osm_id)\n        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n        ON CONFLICT (trip_id, id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 11
+    },
+    "nullable": []
+  },
+  "hash": "80079913a142619d651cd612279711f6526eaf5b4bfac546956de2bb5a9c0818"
+}

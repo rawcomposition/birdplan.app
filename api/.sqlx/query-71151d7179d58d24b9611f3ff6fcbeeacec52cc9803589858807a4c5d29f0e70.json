@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_hotspots SET\n                    species = COALESCE(?, species), checklists = COALESCE(?, checklists),\n                    lat = COALESCE(?, lat), lng = COALESCE(?, lng), name = COALESCE(?, name),\n                    deleted_at = ?\n                WHERE trip_id = ? AND id = ? AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "71151d7179d58d24b9611f3ff6fcbeeacec52cc9803589858807a4c5d29f0e70"
+}
