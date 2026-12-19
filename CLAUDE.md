@@ -11,9 +11,10 @@ Code should be self-explanatory — **do not write code comments**. Comments are
 All commands run from the repo root (npm workspaces). Node >= 22.
 
 ```bash
-npm run dev              # run frontend (Vite :5280) + backend (:5100) concurrently
+npm run dev              # run frontend (Vite :5280) + Rust API (:5100) concurrently
 npm run dev:frontend     # Vite dev server on :5280
-npm run dev:backend      # Hono server with tsx watch on :5100
+npm run dev:api          # Rust API on :5100
+npm run dev:backend      # old Hono server with tsx watch on :5100
 npm run lint             # ESLint (frontend only)
 npm run typecheck        # builds backend + frontend, typechecks shared
 npm run build            # production build of frontend + backend
