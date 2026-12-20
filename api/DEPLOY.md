@@ -1,6 +1,6 @@
 # Deploying the API
 
-The API runs as a Dokploy **Docker Compose** app built from `api/docker-compose.yml`. The SQLite database is `/data/birdplan.db` on the named volume `birdplan-data`. Litestream (version pinned in `Dockerfile`) runs alongside the API in the container and streams every change to R2 within 10 seconds.
+The API runs as a Dokploy **Docker Compose** app built from `api/docker-compose.yml`. The SQLite database is `/data/birdplan.db` on the named volume `birdplan-data`. Litestream (version pinned in `Dockerfile`) runs alongside the API in the container and streams every change to R2 within a minute (`sync-interval` in `litestream.yml`).
 
 > **The Litestream bucket must be a separate, private R2 bucket.** Never point it at the image bucket (`S3_BUCKET`): that bucket is publicly readable, and a replica there would expose every user's data. Give the bucket no public access and no custom domain.
 
@@ -49,7 +49,7 @@ Two Litestream processes must never replicate to the same bucket and path at onc
 
 ## Point-in-time restore
 
-Litestream keeps 14 days of history (`snapshot.retention` in `litestream.yml`). A restore to time `T` returns the database as it was at a point at or slightly before `T`: within the last 5 minutes to the nearest 10 seconds, older than that to about 30 seconds. It never includes changes made after `T`.
+Litestream keeps 14 days of history (`snapshot.retention` in `litestream.yml`). A restore to time `T` returns the database as it was at a point at or slightly before `T`, to about the nearest minute. It never includes changes made after `T`.
 
 1. Pick a UTC time just before the mistake and pull that version to the laptop: `npm run db:pull -- --force --timestamp 2026-12-20T14:05:00Z`. Check it in a SQLite browser.
 2. If only a few rows need to come back, copy them over with SQL against the live database: `docker exec -it <container> sqlite3 /data/birdplan.db`.
