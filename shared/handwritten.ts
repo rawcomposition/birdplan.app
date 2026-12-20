@@ -86,3 +86,9 @@ export type OpenBirdingHotspotBBoxResponse = {
 export type OpenBirdingRegionHotspotsResponse = {
   items: eBirdHotspot[];
 };
+
+export type RegionTz = {
+  code: string;
+  tz: string | null;
+  subregions?: RegionTz[];
+};

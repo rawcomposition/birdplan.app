@@ -78,7 +78,7 @@ const fetchSubregions = async (countryCode: string): Promise<SubRegionTz[]> => {
 const syncCountries = async () => {
   console.log("Syncing countries and subregions...");
   try {
-    const filePath = path.join(__dirname, "../../frontend/timezones.json");
+    const filePath = path.join(import.meta.dirname, "../timezones.json");
 
     let oldData: RegionTz[] = [];
     if (fs.existsSync(filePath)) {
@@ -141,7 +141,7 @@ const syncCountries = async () => {
 
     fs.writeFileSync(filePath, JSON.stringify(newData, null, 2));
     fs.writeFileSync(
-      path.join(__dirname, "../../frontend/timezones-flat.json"),
+      path.join(import.meta.dirname, "../timezones-flat.json"),
       JSON.stringify(flattenedTimezones, null, 2)
     );
 

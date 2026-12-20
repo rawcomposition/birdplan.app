@@ -5,9 +5,6 @@
     "dev": "tsx watch --require dotenv/config index.ts",
     "build": "tsc && tsc-alias",
     "start": "node --require dotenv/config dist/backend/index.js",
-    "get-avicommons": "tsx --require dotenv/config scripts/get-avicommons.ts",
-    "get-feature-photo": "tsx scripts/get-feature-photo.ts",
-    "tz-sync-regions": "tsx --require dotenv/config scripts/tz-sync-regions.ts",
     "copy-to-sqlite": "tsx --require dotenv/config scripts/copy-to-sqlite.ts"
   },
   "dependencies": {

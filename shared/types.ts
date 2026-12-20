@@ -466,12 +466,6 @@ export type ItineraryLocation = {
   };
 };
 
-export type RegionTz = {
-  code: string;
-  tz: string | null;
-  subregions?: RegionTz[];
-};
-
 export type OpenBirdingHotspotLookupResponse = {
   items: OpenBirdingHotspot[];
 };

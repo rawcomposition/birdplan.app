@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "generate-markers": "tsx scripts/generate-markers.ts"
+    "generate-markers": "tsx scripts/generate-markers.ts",
+    "get-avicommons": "tsx scripts/get-avicommons.ts",
+    "get-feature-photo": "tsx scripts/get-feature-photo.ts",
+    "tz-sync-regions": "tsx --env-file=.env scripts/tz-sync-regions.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -60,6 +63,7 @@
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.6.0",
     "tailwindcss": "^4.3.1",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.61.1",
     "vite": "^8.0.16"
