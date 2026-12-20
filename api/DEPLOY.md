@@ -15,7 +15,7 @@ Enter these in the app's **Environment** tab. Dokploy writes them to `.env` next
 | `S3_KEY_ID`, `S3_SECRET`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_PUBLIC_URL` | The public image bucket, same as the Node backend |
 | `LITESTREAM_BUCKET` | The private database bucket |
 | `LITESTREAM_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
-| `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on the private bucket only |
+| `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on the private bucket only, restricted to the server's IP address |
 | `LITESTREAM_PATH` | Optional, defaults to `db`. Folder inside the bucket |
 
 Leave `PORT` unset (the container listens on 5100) and do not set `DATABASE_PATH`; `start.sh` pins it to `/data/birdplan.db`, the path Litestream replicates. If `LITESTREAM_BUCKET` is empty the API runs without backups and logs a warning at startup. If it is set but the endpoint or keys are missing, the container refuses to start.
@@ -43,9 +43,9 @@ On every start, `start.sh` runs `litestream restore -if-db-not-exists -if-replic
 
 Two Litestream processes must never replicate to the same bucket and path at once; the replica can become impossible to restore.
 
-- Moving to a new server: stop the app on the old server and confirm it has stopped, then deploy on the new one with the same variables. It restores from R2 on first boot.
+- Moving to a new server: stop the app on the old server and confirm it has stopped, then deploy on the new one with the same variables. It restores from R2 on first boot. The R2 token only accepts the server's IP address, so add the new server's IP to the token in Cloudflare first; otherwise R2 denies access and the container fails to start.
 - Never run a second app, a staging copy, or a local `docker compose up` with the production `LITESTREAM_*` values. A staging copy uses its own bucket or path.
-- The laptop gets a separate **read-only** R2 token (Object Read only) for `db:pull`, so nothing local can write to the replica by mistake.
+- The laptop gets a separate **read-only** R2 token (Object Read only) for `db:pull`, so nothing local can write to the replica by mistake. The server's token cannot be used from the laptop because of its IP restriction.
 
 ## Point-in-time restore
 
