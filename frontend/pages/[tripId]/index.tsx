@@ -58,7 +58,8 @@ export default function TripHotspots() {
   const { trip, dateRangeLabel, placesView, setPlacesView, hotspotFilters, setHotspotFilters } = useTrip();
   const { open } = useModal();
   const { reveal } = useTripMap();
-  const { data: regionHotspots } = useRegionHotspots(trip?.region, { area: trip?.customArea });
+  const regionHotspotsQuery = useRegionHotspots(trip?.region, { area: trip?.customArea });
+  const regionHotspots = regionHotspotsQuery.data;
   const [search, setSearch] = React.useState("");
   const [sort, setSort] = React.useState<SortKey>("species");
   const matchesLocation = useLocationFilter();
@@ -288,6 +289,14 @@ export default function TripHotspots() {
             <EmptyState
               inline
               title={`No hotspots with ≥ ${frequency}% targets${period === "trip" ? ` in ${dateRangeLabel}` : ""}.`}
+            />
+          ) : showAll && regionHotspotsQuery.isLoading ? (
+            <EmptyState inline title="Loading hotspots…" />
+          ) : showAll && regionHotspotsQuery.isError ? (
+            <EmptyState
+              variant="destructive"
+              title="Failed to load hotspots"
+              onRetry={() => regionHotspotsQuery.refetch()}
             />
           ) : showAll ? (
             <EmptyState inline title="No hotspots found in this region." />
