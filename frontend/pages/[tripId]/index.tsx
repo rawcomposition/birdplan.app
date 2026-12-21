@@ -141,7 +141,8 @@ export default function TripHotspots() {
   const filtered = isRecommended
     ? matching
     : matching.sort((a, b) => (sort === "species" ? (b.count ?? -1) - (a.count ?? -1) : 0) || byName(a, b));
-  const customPlaces = isRecommended ? markerPlaces.filter(matchesSearch).sort(byName) : [];
+  const isRecommendedReady = isRecommended && !recommended.isLoading && !recommended.isError;
+  const customPlaces = isRecommendedReady ? markerPlaces.filter(matchesSearch).sort(byName) : [];
   const isTruncated = showAll && filtered.length > ALL_LIMIT;
   const visible = isTruncated ? filtered.slice(0, ALL_LIMIT) : filtered;
   const isSearching = !!search.trim();
