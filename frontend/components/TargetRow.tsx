@@ -4,11 +4,13 @@ import LastSeen from "components/LastSeen";
 import MiniFrequencyChart from "components/MiniFrequencyChart";
 import SpeciesThumb from "components/SpeciesThumb";
 import MutualBadge from "components/MutualBadge";
+import SeenBadge from "components/SeenBadge";
 import type { SpeciesObservation, Target } from "@birdplan/shared";
 
 type PropsT = Target & {
   samples?: number[];
   isMutual?: boolean;
+  seenLabel?: string;
   tripId?: string;
   regionCode: string;
   startMonth?: number;
@@ -30,6 +32,7 @@ export default function TargetRow({
   obs,
   samples,
   isMutual,
+  seenLabel,
   tripId,
   regionCode,
   startMonth,
@@ -63,6 +66,7 @@ export default function TargetRow({
           className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground after:absolute after:inset-0"
         >
           <span className="truncate">{name}</span>
+          {seenLabel && <SeenBadge label={seenLabel} className="relative z-10" />}
           {!showLastSeen && mutualBadge}
         </Link>
         {showLastSeen && (

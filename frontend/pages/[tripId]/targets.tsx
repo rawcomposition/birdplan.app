@@ -21,6 +21,7 @@ import { useSpeciesImages } from "hooks/useSpeciesImages";
 import Icon from "components/Icon";
 import LoadingState from "components/LoadingState";
 import { Download } from "lucide-react";
+import type { Target } from "@birdplan/shared";
 import type { TargetSort } from "stores/targetPreferences";
 
 const PAGE_SIZE = 100;
@@ -63,7 +64,7 @@ export default function TripTargets() {
     enabled: !!trip,
   });
 
-  const { lifelist } = useTargetView(trip);
+  const { lifelist, view } = useTargetView(trip);
   const { isGroup, isMutual } = useMutualTargets(trip);
   const { isGroup: isGroupList, download: downloadGroupList } = useDownloadGroupLifelist(trip);
 
@@ -95,24 +96,35 @@ export default function TripTargets() {
 
   const targetSpecies = regionData?.items?.filter((it) => !lifelist.includes(it.code)) || [];
 
-  const filteredTargets = targetSpecies
-    .filter(
-      (it) =>
-        it.name.toLowerCase().includes(search.toLowerCase()) &&
-        (showStarred ? trip?.targetStars?.includes(it.code) : true) &&
-        (showMutual && isGroup ? isMutual(it.code) : true)
-    )
-    .sort((a, b) => {
-      if (sort === "name") return a.name.localeCompare(b.name);
-      if (sort === "recent") {
-        const aDate = recentByCode.get(a.code)?.date ?? "";
-        const bDate = recentByCode.get(b.code)?.date ?? "";
-        return bDate.localeCompare(aDate);
-      }
-      return 0;
-    });
+  const matchesFilters = (it: Target) =>
+    it.name.toLowerCase().includes(search.toLowerCase()) &&
+    (showStarred ? !!trip?.targetStars?.includes(it.code) : true) &&
+    (showMutual && isGroup ? isMutual(it.code) : true);
 
-  const truncatedTargets = filteredTargets?.slice(0, showCount);
+  const compareTargets = (a: Target, b: Target) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "recent") {
+      const aDate = recentByCode.get(a.code)?.date ?? "";
+      const bDate = recentByCode.get(b.code)?.date ?? "";
+      return bDate.localeCompare(aDate);
+    }
+    return 0;
+  };
+
+  const filteredTargets = targetSpecies.filter(matchesFilters).sort(compareTargets);
+  const seenMatches = search.trim()
+    ? (regionData?.items ?? []).filter((it) => lifelist.includes(it.code) && matchesFilters(it)).sort(compareTargets)
+    : [];
+
+  const truncatedTargets = filteredTargets.slice(0, showCount);
+  const truncatedSeen = seenMatches.slice(0, showCount - truncatedTargets.length);
+  const remainingCount = filteredTargets.length + seenMatches.length - showCount;
+
+  const getSeenLabel = () => {
+    if (isGroup && view === "group") return "Seen by everyone";
+    if (!trip?.viewer) return "On this trip's life list";
+    return trip.viewer.listMode === "custom" ? "On your trip list" : "On your life list";
+  };
 
   const toolbar = !isLoadingTargets && !!trip && (
     <>
@@ -170,6 +182,28 @@ export default function TripTargets() {
     </>
   );
 
+  const renderTarget = (it: Target, seenLabel?: string) => (
+    <TargetRow
+      key={it.code}
+      {...it}
+      samples={regionData?.samples}
+      isMutual={isMutual(it.code)}
+      seenLabel={seenLabel}
+      tripId={trip?._id}
+      regionCode={regionCode}
+      startMonth={trip?.startMonth}
+      endMonth={trip?.endMonth}
+      canEdit={canEdit}
+      isStarred={trip?.targetStars?.includes(it.code)}
+      img={getSpeciesImg(it.code)}
+      lastReport={recentByCode.get(it.code)}
+      loadingRecent={loadingRecent}
+      showLastSeen={hasLastSeen}
+      addStar={addStarMutation.mutate}
+      removeStar={removeStarMutation.mutate}
+    />
+  );
+
   return (
     <TripPanelContent {...scrollRestore} toolbar={toolbar} className="p-0">
       {trip && <title>{`${trip.name} | BirdPlan.app`}</title>}
@@ -194,7 +228,7 @@ export default function TripTargets() {
           />
         </div>
       )}
-      {!!regionData?.items?.length && !truncatedTargets?.length && (
+      {!!regionData?.items?.length && !truncatedTargets.length && !truncatedSeen.length && (
         <div className="p-4">
           <EmptyState
             title="No targets found"
@@ -211,34 +245,21 @@ export default function TripTargets() {
           <EmptyState title={`No target data available for this ${trip?.customArea ? "area" : "region"}`} />
         </div>
       )}
-      {!!truncatedTargets?.length && (
-        <div className="flex flex-col">
-          {truncatedTargets.map((it) => (
-            <TargetRow
-              key={it.code}
-              {...it}
-              samples={regionData?.samples}
-              isMutual={isMutual(it.code)}
-              tripId={trip?._id}
-              regionCode={regionCode}
-              startMonth={trip?.startMonth}
-              endMonth={trip?.endMonth}
-              canEdit={canEdit}
-              isStarred={trip?.targetStars?.includes(it.code)}
-              img={getSpeciesImg(it.code)}
-              lastReport={recentByCode.get(it.code)}
-              loadingRecent={loadingRecent}
-              showLastSeen={hasLastSeen}
-              addStar={addStarMutation.mutate}
-              removeStar={removeStarMutation.mutate}
-            />
-          ))}
-        </div>
+      {!!truncatedTargets.length && (
+        <div className="flex flex-col">{truncatedTargets.map((it) => renderTarget(it))}</div>
       )}
-      {filteredTargets?.length > showCount && (
+      {!!truncatedSeen.length && (
+        <section className="flex flex-col">
+          <h2 className="px-4 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Already seen
+          </h2>
+          {truncatedSeen.map((it) => renderTarget(it, getSeenLabel()))}
+        </section>
+      )}
+      {remainingCount > 0 && (
         <div className="my-4 text-center">
           <Button variant="link" type="button" className="text-sm" onClick={() => setPage(page + 1)}>
-            Show {Math.min(filteredTargets.length - showCount, PAGE_SIZE)} more
+            Show {Math.min(remainingCount, PAGE_SIZE)} more
           </Button>
         </div>
       )}
