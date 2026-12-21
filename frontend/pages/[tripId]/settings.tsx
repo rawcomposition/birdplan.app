@@ -200,7 +200,7 @@ function SettingsForm({ trip, initialRegion, isOwner }: SettingsFormProps) {
 
         <div className="mt-6 flex justify-end items-center gap-3">
           {isOwner && (
-            <div className="border-t border-border mr-auto">
+            <div className="mr-auto">
               <Button
                 type="button"
                 variant="link-danger"
