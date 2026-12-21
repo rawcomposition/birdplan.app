@@ -11,9 +11,10 @@ Code should be self-explanatory — **do not write code comments**. Comments are
 All commands run from the repo root (npm workspaces). Node >= 22.
 
 ```bash
-npm run dev              # run frontend (Vite :5280) + backend (:5100) concurrently
+npm run dev              # run frontend (Vite :5280) + Rust API (:5100) concurrently
 npm run dev:frontend     # Vite dev server on :5280
-npm run dev:backend      # Hono server with tsx watch on :5100
+npm run dev:api          # Rust API on :5100
+npm run dev:backend      # old Hono server with tsx watch on :5100
 npm run lint             # ESLint (frontend only)
 npm run typecheck        # builds backend + frontend, typechecks shared
 npm run build            # production build of frontend + backend
@@ -25,7 +26,7 @@ There is no test suite. `typecheck` is the primary correctness gate — run it a
 
 Monorepo with three npm workspaces:
 
-- **`shared/`** — `@birdplan/shared`: shared TypeScript types only (`types.ts`). The single source of truth for domain models (`Trip`, `Hotspot`, `Profile`, `Participant`, etc.). Imported by both frontend and backend via the `@birdplan/shared` alias. Changing a type here affects both sides — re-run `typecheck`. Removing, renaming, or narrowing a field can also break saved Mongo data and the frontend's offline cache; bump `QUERY_CACHE_BUSTER` (`frontend/main.tsx`) when cached data would no longer fit.
+- **`shared/`** — `@birdplan/shared`: shared TypeScript types only. Imported by both frontend and backend via the `@birdplan/shared` alias, which resolves differently on each side until the Rust API (`api/`) replaces `backend/`: the frontend gets `frontend.ts` (types generated from the Rust API into `generated/` by `npm run generate-types`, plus `handwritten.ts`), the backend gets `index.ts` (`types.ts` plus `handwritten.ts`). See "TypeScript types" in `api/CLAUDE.md`. Changing a type here can affect both sides — re-run `typecheck`. Removing, renaming, or narrowing a field can also break saved Mongo data and the frontend's offline cache; bump `QUERY_CACHE_BUSTER` (`frontend/main.tsx`) when cached data would no longer fit.
 - **`backend/`** — Hono API server (ESM, `type: module`). Connects to MongoDB via Mongoose. Auth is via self-issued opaque session tokens (OTP / magic-link login); images are stored in Cloudflare R2 (S3-compatible, `lib/storage.ts`).
 - **`frontend/`** — Vite SPA with **React Router 7** (`createBrowserRouter`; no `src/` dir). React 19, Tailwind 4, React Query, Zustand, Mapbox.
 

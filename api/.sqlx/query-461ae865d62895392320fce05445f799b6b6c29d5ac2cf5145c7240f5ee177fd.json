@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE participants SET invite_token = ?, invite_expires_at = ?, updated_at = ?\n        WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "461ae865d62895392320fce05445f799b6b6c29d5ac2cf5145c7240f5ee177fd"
+}

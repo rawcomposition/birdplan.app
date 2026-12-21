@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT 1 AS \"found!: i64\" FROM participants\n        WHERE trip_id = ?1 AND (email = ?2 OR (?3 IS NOT NULL AND user_id = ?3)) LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "found!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e0b86cfc05a26300a7e32df58b0d255266db923127c4a6c8467928597d1e6f16"
+}

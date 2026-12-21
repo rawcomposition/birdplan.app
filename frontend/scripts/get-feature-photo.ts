@@ -1,12 +1,11 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 
 const USER_AGENT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 const IMAGE_SIZE = 1800;
-const projectRoot = path.join(fileURLToPath(import.meta.url), "../../..");
-const dataFile = path.join(projectRoot, "frontend/data/feature-photos.json");
-const imageDir = path.join(projectRoot, "frontend/public/feature-photos");
+const frontendRoot = path.join(import.meta.dirname, "..");
+const dataFile = path.join(frontendRoot, "data/feature-photos.json");
+const imageDir = path.join(frontendRoot, "public/feature-photos");
 
 const LICENSES: Record<string, string> = {
   LICENSE5: "CC BY 4.0",

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_hotspots SET name = ?, original_name = ? WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "d55199894dcc925ed71c9078e59a5a879d589365228773ed9fc7acdf425ff0a9"
+}

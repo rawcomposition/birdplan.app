@@ -2,3 +2,6 @@ dist
 node_modules
 frontend/public
 package-lock.json
+shared/generated
+api/.sqlx
+api/target

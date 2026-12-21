@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE participants\n            SET email = ?, status = 'pending', list_mode = ?, invite_token = ?,\n                invite_expires_at = ?, updated_at = ?\n            WHERE id = ? AND user_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "1325fe6504070e71e77019b96498c720387b02fd450fed50d24c8f459b553751"
+}

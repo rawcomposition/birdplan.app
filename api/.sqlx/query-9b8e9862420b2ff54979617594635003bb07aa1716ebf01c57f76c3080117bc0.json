@@ -1,0 +1,134 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, name, original_name, lat, lng, notes, species, checklists, deleted_at,\n            favs AS \"favs: Json<Vec<HotspotFav>>\"\n        FROM trip_hotspots WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "original_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "original_name"
+          }
+        }
+      },
+      {
+        "name": "lat",
+        "ordinal": 3,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "lat"
+          }
+        }
+      },
+      {
+        "name": "lng",
+        "ordinal": 4,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "lng"
+          }
+        }
+      },
+      {
+        "name": "notes",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "name": "species",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "species"
+          }
+        }
+      },
+      {
+        "name": "checklists",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "checklists"
+          }
+        }
+      },
+      {
+        "name": "deleted_at",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "deleted_at"
+          }
+        }
+      },
+      {
+        "name": "favs: Json<Vec<HotspotFav>>",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trip_hotspots",
+            "name": "favs"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "9b8e9862420b2ff54979617594635003bb07aa1716ebf01c57f76c3080117bc0"
+}

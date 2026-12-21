@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE participants\n                SET list_mode = 'world', lifelist = '[]', lifelist_updated_at = NULL, updated_at = ?\n                WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "889fa45c4c2f3ae78d57af62b928bb48319c2a13e6ad05e674079f3aeaca197e"
+}

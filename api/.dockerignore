@@ -1,0 +1,11 @@
+target/
+data/
+scripts/
+.env
+.env.*
+*.db
+*.db-*
+.DS_Store
+docker-compose.yml
+DEPLOY.md
+CLAUDE.md

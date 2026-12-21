@@ -1,7 +1,7 @@
 import React from "react";
 import clsx from "clsx";
 import { Link, useLocation } from "react-router-dom";
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 import LifelistField from "components/LifelistField";
 import { useUser } from "hooks/useUser";
 import { useModal } from "stores/modals";
@@ -10,7 +10,7 @@ import useLifelistMode from "hooks/useLifelistMode";
 import { withReturnTo } from "lib/helpers";
 
 type Props = {
-  trip: Trip;
+  trip: TripDetail;
   mode: ReturnType<typeof useLifelistMode>;
   embedded?: boolean;
 };

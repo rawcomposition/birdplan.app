@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO participants\n                (id, trip_id, status, name, list_mode, lifelist, lifelist_updated_at, is_owner,\n                created_at, updated_at)\n            VALUES (?, ?, 'active', ?, 'custom', ?, ?, 0, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "0e3e4abacca185b2f02bcd46ef0ad705d990745aca96e479ed3e7aa4b5d20139"
+}

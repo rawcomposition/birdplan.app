@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET\n            target_stars = CASE\n                WHEN ?1 IS NULL OR EXISTS (SELECT 1 FROM json_each(target_stars) WHERE value = ?1)\n                    THEN target_stars\n                ELSE json_insert(target_stars, '$[#]', ?1)\n            END,\n            updated_at = ?2\n        WHERE id = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "093b18ee5e3ff14c5d4c5f854d679e20927b4b2f9accafb5b6826e79f8365029"
+}

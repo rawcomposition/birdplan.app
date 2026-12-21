@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_hotspots SET notes = CASE WHEN ? THEN ? ELSE notes END\n        WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "71f14ae55b37208c2778cee47e0a1ee8b77ad6082048afb633cbe7cdc9591d79"
+}

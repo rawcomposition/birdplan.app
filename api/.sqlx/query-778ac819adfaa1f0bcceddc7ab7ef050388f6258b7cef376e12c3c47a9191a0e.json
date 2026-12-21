@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM otp_codes WHERE expires_at <= ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "778ac819adfaa1f0bcceddc7ab7ef050388f6258b7cef376e12c3c47a9191a0e"
+}

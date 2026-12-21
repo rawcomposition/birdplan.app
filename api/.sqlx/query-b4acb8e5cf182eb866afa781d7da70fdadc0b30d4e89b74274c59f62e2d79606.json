@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT 1 AS \"found!: i64\" FROM otp_codes\n            WHERE email = ? AND consumed_at IS NULL AND expires_at > ? AND attempts >= ? LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "found!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b4acb8e5cf182eb866afa781d7da70fdadc0b30d4e89b74274c59f62e2d79606"
+}

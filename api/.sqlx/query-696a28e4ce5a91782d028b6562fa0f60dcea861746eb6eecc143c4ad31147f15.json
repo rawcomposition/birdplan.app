@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE magic_links SET consumed_at = NULL, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "696a28e4ce5a91782d028b6562fa0f60dcea861746eb6eecc143c4ad31147f15"
+}

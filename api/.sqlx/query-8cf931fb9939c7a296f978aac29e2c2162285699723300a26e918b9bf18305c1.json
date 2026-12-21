@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT target_notes AS \"target_notes: SqlJson<IndexMap<String, String>>\"\n        FROM trips WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "target_notes: SqlJson<IndexMap<String, String>>",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "target_notes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8cf931fb9939c7a296f978aac29e2c2162285699723300a26e918b9bf18305c1"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_hotspots SET favs = (\n            SELECT json_group_array(json(value) ORDER BY key) FROM json_each(favs)\n            WHERE json_extract(value, '$.code') IS NOT ?\n        )\n        WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "8ab8b6366706886fca76072af429d3d16549da02ed5ba32d3fe06aee91d1b30c"
+}

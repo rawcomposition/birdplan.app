@@ -1,0 +1,158 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO saved_hotspots\n            (id, user_id, hotspot_id, name, lat, lng, species, list_ids, created_at, updated_at)\n        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)\n        ON CONFLICT (user_id, hotspot_id) DO UPDATE SET\n            name = excluded.name,\n            lat = excluded.lat,\n            lng = excluded.lng,\n            species = COALESCE(excluded.species, saved_hotspots.species),\n            list_ids = CASE WHEN ?10 THEN excluded.list_ids ELSE saved_hotspots.list_ids END,\n            updated_at = excluded.updated_at\n        RETURNING id AS \"id!\", user_id AS \"user_id!\", hotspot_id AS \"hotspot_id!\", name AS \"name!\",\n            lat AS \"lat!\", lng AS \"lng!\", species, notes,\n            list_ids AS \"list_ids!: SqlJson<Vec<String>>\", deleted_at,\n            created_at AS \"created_at!\", updated_at AS \"updated_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "user_id!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "hotspot_id!",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "hotspot_id"
+          }
+        }
+      },
+      {
+        "name": "name!",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "lat!",
+        "ordinal": 4,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "lat"
+          }
+        }
+      },
+      {
+        "name": "lng!",
+        "ordinal": 5,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "lng"
+          }
+        }
+      },
+      {
+        "name": "species",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "species"
+          }
+        }
+      },
+      {
+        "name": "notes",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "name": "list_ids!: SqlJson<Vec<String>>",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "list_ids"
+          }
+        }
+      },
+      {
+        "name": "deleted_at",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "deleted_at"
+          }
+        }
+      },
+      {
+        "name": "created_at!",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "updated_at!",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "saved_hotspots",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "2189409df9b9f817b72f626d4fcb56b3ac0de118452784a6b55706639f669328"
+}

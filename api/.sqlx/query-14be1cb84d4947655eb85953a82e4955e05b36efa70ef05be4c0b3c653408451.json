@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT lifelist AS \"lifelist: SqlJson<Vec<String>>\" FROM users WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "lifelist: SqlJson<Vec<String>>",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "lifelist"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "14be1cb84d4947655eb85953a82e4955e05b36efa70ef05be4c0b3c653408451"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET start_date = ?, end_date = ?, start_month = ?, end_month = ?,\n            itinerary = COALESCE(?, itinerary), updated_at = ?\n        WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "5562b6ecf1d32820c15cf75e2165b6ab777c68505bb2ff83b30af215fcf55a24"
+}

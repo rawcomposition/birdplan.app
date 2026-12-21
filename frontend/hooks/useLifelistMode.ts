@@ -1,10 +1,10 @@
 import React from "react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { ParticipantListMode, Trip } from "@birdplan/shared";
+import { ParticipantListMode, TripDetail } from "@birdplan/shared";
 import useMutation from "hooks/useMutation";
 
-export default function useLifelistMode(trip: Trip | null | undefined) {
+export default function useLifelistMode(trip: TripDetail | null | undefined) {
   const queryClient = useQueryClient();
 
   const viewerId = trip?.viewer?.participantId;

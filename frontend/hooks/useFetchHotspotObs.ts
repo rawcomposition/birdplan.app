@@ -1,8 +1,8 @@
-import { Observation } from "lib/types";
+import { HotspotObservation } from "@birdplan/shared";
 import { useQuery } from "@tanstack/react-query";
 
 export default function useFetchHotspotObs(hotspotId: string, speciesCode?: string) {
-  const { data, isLoading, error, refetch } = useQuery<Observation[]>({
+  const { data, isLoading, error, refetch } = useQuery<HotspotObservation[]>({
     queryKey: [`/hotspots/${hotspotId}/obs`, { speciesCode }],
     enabled: !!hotspotId && !!speciesCode,
     staleTime: 60 * 60 * 1000, // 1 hour

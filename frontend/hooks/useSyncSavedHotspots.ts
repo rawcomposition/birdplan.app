@@ -23,7 +23,7 @@ export default function useSyncSavedHotspots() {
           ...(u.lng !== undefined ? { lng: u.lng } : {}),
           ...(u.species !== undefined ? { species: u.species } : {}),
           ...(u.name !== undefined ? { name: u.name } : {}),
-          deletedAt: u.deleted ? row.deletedAt || new Date() : undefined,
+          deletedAt: u.deleted ? row.deletedAt || new Date().toISOString() : undefined,
         };
       }),
   });

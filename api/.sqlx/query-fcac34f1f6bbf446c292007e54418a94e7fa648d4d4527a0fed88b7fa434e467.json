@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM hidden_hotspots WHERE user_id = ? AND hotspot_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "fcac34f1f6bbf446c292007e54418a94e7fa648d4d4527a0fed88b7fa434e467"
+}

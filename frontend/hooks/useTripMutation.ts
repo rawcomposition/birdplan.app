@@ -1,15 +1,15 @@
 import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { mutate } from "lib/http";
-import { Trip } from "@birdplan/shared";
+import { TripDetail } from "@birdplan/shared";
 import { useTrip } from "hooks/useTrip";
 
 type Options<TInput, TResponse> = {
   url: string | ((data: TInput) => string);
   method: "POST" | "PUT" | "DELETE" | "PATCH";
-  updateCache: (old: Trip, data: TInput) => Trip;
+  updateCache: (old: TripDetail, data: TInput) => TripDetail;
   mutationKey?: string[];
-  reconcile?: (old: Trip, response: TResponse, data: TInput) => Trip;
+  reconcile?: (old: TripDetail, response: TResponse, data: TInput) => TripDetail;
 };
 
 export default function useTripMutation<TInput, TResponse = any>({
@@ -33,7 +33,7 @@ export default function useTripMutation<TInput, TResponse = any>({
       await queryClient.cancelQueries({ queryKey: [`/trips/${trip?._id}`] });
       const prevData = queryClient.getQueryData([`/trips/${trip?._id}`]);
 
-      queryClient.setQueryData<Trip | undefined>([`/trips/${trip?._id}`], (old) => {
+      queryClient.setQueryData<TripDetail | undefined>([`/trips/${trip?._id}`], (old) => {
         if (!old) return old;
         return updateCache(old, input);
       });
@@ -42,7 +42,7 @@ export default function useTripMutation<TInput, TResponse = any>({
     },
     onSuccess: (response, input) => {
       if (!reconcile || !trip?._id) return;
-      queryClient.setQueryData<Trip | undefined>([`/trips/${trip._id}`], (old) =>
+      queryClient.setQueryData<TripDetail | undefined>([`/trips/${trip._id}`], (old) =>
         old ? reconcile(old, response, input) : old
       );
     },

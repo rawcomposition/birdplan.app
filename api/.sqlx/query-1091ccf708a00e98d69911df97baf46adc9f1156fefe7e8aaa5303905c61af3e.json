@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT itinerary AS \"itinerary: SqlJson<Vec<Day>>\" FROM trips WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "itinerary: SqlJson<Vec<Day>>",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "itinerary"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1091ccf708a00e98d69911df97baf46adc9f1156fefe7e8aaa5303905c61af3e"
+}

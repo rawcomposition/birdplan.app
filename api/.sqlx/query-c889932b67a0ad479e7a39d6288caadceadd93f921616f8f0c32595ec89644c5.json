@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO saved_hotspots\n            (id, user_id, hotspot_id, name, lat, lng, species, notes, list_ids, created_at, updated_at)\n        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, '[]', ?9, ?9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "c889932b67a0ad479e7a39d6288caadceadd93f921616f8f0c32595ec89644c5"
+}

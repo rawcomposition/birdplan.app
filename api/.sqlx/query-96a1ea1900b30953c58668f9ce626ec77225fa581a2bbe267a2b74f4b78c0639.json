@@ -1,0 +1,35 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n            COUNT(*) AS \"total!: i64\",\n            COUNT(CASE WHEN last_active_at >= ?1 THEN 1 END) AS \"active30d!: i64\",\n            COUNT(CASE WHEN last_active_at >= ?2 THEN 1 END) AS \"active6mo!: i64\"\n        FROM users",
+  "describe": {
+    "columns": [
+      {
+        "name": "total!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "active30d!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "active6mo!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "96a1ea1900b30953c58668f9ce626ec77225fa581a2bbe267a2b74f4b78c0639"
+}

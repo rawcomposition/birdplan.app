@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET itinerary = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "39b8b7b3216d8f73d137e57d9c7f1b90fc7fcbfeaa410d3f1f15a5be6e6a7b69"
+}

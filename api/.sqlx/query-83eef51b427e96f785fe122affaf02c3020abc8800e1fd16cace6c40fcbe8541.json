@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE otp_codes SET attempts = attempts + 1, updated_at = ?1\n        WHERE id = (\n            SELECT id FROM otp_codes\n            WHERE email = ?2 AND consumed_at IS NULL AND expires_at > ?1 AND attempts < ?3\n            ORDER BY created_at DESC LIMIT 1\n        )\n        RETURNING id, code_hash",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "otp_codes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "code_hash",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "otp_codes",
+            "name": "code_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "83eef51b427e96f785fe122affaf02c3020abc8800e1fd16cace6c40fcbe8541"
+}

@@ -10,4 +10,4 @@ Paths are relative to `backend/`.
 - **DB**: `lib/db.ts` exports `connect()` (idempotent Mongoose connection) and the Mongoose models. Call `connect()` at the start of any handler that touches the DB. Models live in `models/`; schemas are typed against the shared `@birdplan/shared` types via `Record<keyof ...>`.
 - Errors: throw `HTTPException(status, { message })`; the global `onError` in `index.ts` serializes them to JSON.
 - External services: eBird API (proxied via `routes/ebird-proxy.ts`), Mapbox (region images uploaded to R2), Resend (email), DeepL (translation).
-- **Utility scripts**: Live in `scripts/` (run via `tsx`, reusing the backend's deps, `.env`, models, and `@birdplan/shared` alias) and are exposed from the repo root, e.g. `npm run get-avicommons` (fetch bird image data), `npm run tz-sync-regions` (sync region timezones).
+- **Utility scripts**: Live in `scripts/` (run via `tsx`, reusing the backend's deps, `.env`, models, and `@birdplan/shared` alias) and are exposed from the repo root, e.g. `npm run copy-to-sqlite`. Scripts that only generate frontend files live in `frontend/scripts/`.

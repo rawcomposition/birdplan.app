@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT hotspot_id FROM hidden_hotspots WHERE user_id = ? ORDER BY created_at, rowid",
+  "describe": {
+    "columns": [
+      {
+        "name": "hotspot_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hidden_hotspots",
+            "name": "hotspot_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "24ff2d462aa329cc74d7a8c50317180455ebfcf6777c8f00a90e86c81c69a6f1"
+}

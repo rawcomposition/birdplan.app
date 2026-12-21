@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET lifelist = ?1, lifelist_updated_at = ?2, updated_at = ?2 WHERE id = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "db1459e1724b7f6b08ae6235318b3da1655cfb4d8d6017a468e93ccea0f591cd"
+}

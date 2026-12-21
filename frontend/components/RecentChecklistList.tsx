@@ -126,7 +126,7 @@ export default function RecentChecklistList({ hotspotId, speciesCode, speciesNam
                   const checklistIds = checklists.map((it) => it.subId);
                   const time = obsTime || "10:00";
                   const timestamp = dayjs(`${obsDt} ${time}`).format();
-                  const hasObs = obs?.some((it) => checklistIds.includes(it.checklistId));
+                  const hasObs = obs?.some((it) => !!it.checklistId && checklistIds.includes(it.checklistId));
                   const obsLabel = !obs?.length ? "--" : hasObs ? "✅" : "❌";
                   const region =
                     checklist?.loc.subnational2Code ||

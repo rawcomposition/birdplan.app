@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trips SET\n            target_stars = CASE\n                WHEN ?1 IS NULL THEN target_stars\n                ELSE (SELECT json_group_array(value ORDER BY key) FROM json_each(target_stars) WHERE value != ?1)\n            END,\n            updated_at = ?2\n        WHERE id = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "40d6e494b72de4dbd893526318f2b29a9b1963e42e5f18589750d4193b73f1d9"
+}

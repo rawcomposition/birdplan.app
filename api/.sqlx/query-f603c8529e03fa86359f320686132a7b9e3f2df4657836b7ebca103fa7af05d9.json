@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users\n                SET lifelist = CASE WHEN EXISTS (SELECT 1 FROM json_each(lifelist) WHERE value = ?1)\n                        THEN lifelist ELSE json_insert(lifelist, '$[#]', ?1) END,\n                    exceptions = (SELECT json_group_array(value ORDER BY key)\n                        FROM json_each(exceptions) WHERE value != ?1),\n                    updated_at = ?2\n                WHERE id = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "f603c8529e03fa86359f320686132a7b9e3f2df4657836b7ebca103fa7af05d9"
+}

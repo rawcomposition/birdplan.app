@@ -1,0 +1,290 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, owner_id, owner_name, is_public, name, region,\n                custom_area AS \"custom_area: Json<Vec<LngLat>>\",\n                bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y,\n                itinerary AS \"itinerary: Json<Vec<Day>>\",\n                start_date, end_date, start_month, end_month, img_url,\n                target_stars AS \"target_stars: Json<Vec<String>>\",\n                target_notes AS \"target_notes: Json<IndexMap<String, String>>\",\n                share_code, share_code_created_at, created_at, updated_at\n            FROM trips WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "owner_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "name": "owner_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "owner_name"
+          }
+        }
+      },
+      {
+        "name": "is_public",
+        "ordinal": 3,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "is_public"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "region",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "name": "custom_area: Json<Vec<LngLat>>",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "custom_area"
+          }
+        }
+      },
+      {
+        "name": "bounds_min_x",
+        "ordinal": 7,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "bounds_min_x"
+          }
+        }
+      },
+      {
+        "name": "bounds_max_x",
+        "ordinal": 8,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "bounds_max_x"
+          }
+        }
+      },
+      {
+        "name": "bounds_min_y",
+        "ordinal": 9,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "bounds_min_y"
+          }
+        }
+      },
+      {
+        "name": "bounds_max_y",
+        "ordinal": 10,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "bounds_max_y"
+          }
+        }
+      },
+      {
+        "name": "itinerary: Json<Vec<Day>>",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "itinerary"
+          }
+        }
+      },
+      {
+        "name": "start_date",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "start_date"
+          }
+        }
+      },
+      {
+        "name": "end_date",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "end_date"
+          }
+        }
+      },
+      {
+        "name": "start_month",
+        "ordinal": 14,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "start_month"
+          }
+        }
+      },
+      {
+        "name": "end_month",
+        "ordinal": 15,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "end_month"
+          }
+        }
+      },
+      {
+        "name": "img_url",
+        "ordinal": 16,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "img_url"
+          }
+        }
+      },
+      {
+        "name": "target_stars: Json<Vec<String>>",
+        "ordinal": 17,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "target_stars"
+          }
+        }
+      },
+      {
+        "name": "target_notes: Json<IndexMap<String, String>>",
+        "ordinal": 18,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "target_notes"
+          }
+        }
+      },
+      {
+        "name": "share_code",
+        "ordinal": 19,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "share_code"
+          }
+        }
+      },
+      {
+        "name": "share_code_created_at",
+        "ordinal": 20,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "share_code_created_at"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 21,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 22,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trips",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "0a3b06abd67b6830efe55b1535890ea7c1468589e1a748535d1b535a742463de"
+}

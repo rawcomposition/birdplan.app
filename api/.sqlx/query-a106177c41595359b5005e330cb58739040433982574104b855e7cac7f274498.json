@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE otp_codes SET consumed_at = ?, updated_at = ? WHERE email = ? AND consumed_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "a106177c41595359b5005e330cb58739040433982574104b855e7cac7f274498"
+}
