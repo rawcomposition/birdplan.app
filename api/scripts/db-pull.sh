@@ -5,17 +5,15 @@ API_DIR=$(cd "$(dirname "$0")/.." && pwd)
 OUT_DIR="$API_DIR/data"
 OUT="$OUT_DIR/prod.db"
 TMP_NAME=.prod.db.pull.$$
-FORCE=0
 TIMESTAMP=""
 
 usage() {
-  echo "Usage: npm run db:pull -- [--force] [--timestamp 2026-12-20T14:05:00Z]" >&2
+  echo "Usage: npm run db:pull -- [--timestamp 2026-12-20T14:05:00Z]" >&2
   exit 2
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --force) FORCE=1 ;;
     --timestamp)
       [ $# -ge 2 ] || usage
       TIMESTAMP=$2
@@ -46,11 +44,6 @@ for var in LITESTREAM_BUCKET LITESTREAM_ENDPOINT LITESTREAM_ACCESS_KEY_ID LITEST
     exit 1
   fi
 done
-
-if [ -e "$OUT" ] && [ "$FORCE" -ne 1 ]; then
-  echo "$OUT already exists. Re-run with --force to replace it." >&2
-  exit 1
-fi
 
 mkdir -p "$OUT_DIR"
 trap 'rm -f "$OUT_DIR/$TMP_NAME"' EXIT
