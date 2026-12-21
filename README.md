@@ -4,6 +4,8 @@ This is a project I put together to make planning for birding trips a lot easier
 
 Try it out at [https://BirdPlan.app](https://BirdPlan.app) or see [what's new](http://birdplan.app/whats-new) for the latest updates.
 
+![BirdPlan trip map showing hotspots around Uvita, Costa Rica](frontend/public/screenshot7.jpg)
+
 ## Tech Stack
 
 - [React](https://react.dev/) + [Vite](https://vitejs.dev/) + [React Router](https://reactrouter.com/) (frontend)

@@ -59,11 +59,11 @@ export default function BirdPlan() {
         <div className="relative overflow-hidden pt-8 md:pt-16 mb-12 md:mb-32">
           <div className="mx-auto max-w-7xl px-6 lg:px-8">
             <img
-              src="/screenshot6.jpg"
+              src="/screenshot7.jpg"
               alt="App screenshot"
               className="mb-[-12%] rounded-xl shadow-2xl ring-1 ring-foreground/10"
               width="2400"
-              height="1557"
+              height="1500"
             />
             <div className="relative" aria-hidden="true">
               <div className="absolute -inset-x-20 bottom-0 bg-linear-to-t from-[#fbfbfd] pt-[7%]"></div>
