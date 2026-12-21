@@ -12,3 +12,7 @@ Try it out at [https://BirdPlan.app](https://BirdPlan.app) or see [what's new](h
 - [Tailwind](https://tailwindcss.com/)
 - [Cloudflare R2](https://developers.cloudflare.com/r2/) (image storage)
 - [Typescript](https://www.typescriptlang.org/)
+
+## License
+
+The source is public for transparency. You're free to use and modify it, except to offer a competing product. If the project goes two years without a commit, it becomes MIT licensed. Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md). See [LICENSE.md](LICENSE.md) for the full terms.

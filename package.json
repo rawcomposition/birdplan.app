@@ -2,6 +2,7 @@
   "name": "birdplan",
   "version": "0.0.1",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "workspaces": [
     "frontend",
     "shared"
