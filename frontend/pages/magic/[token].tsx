@@ -4,7 +4,7 @@ import UtilityPage from "components/UtilityPage";
 import { Button } from "components/ui/button";
 import { Alert } from "components/ui/alert";
 import useRedeemMagicLink from "hooks/useRedeemMagicLink";
-import { withReturnTo } from "lib/helpers";
+import { getErrorMessage, withReturnTo } from "lib/helpers";
 
 export default function Magic() {
   const { token } = useParams<{ token: string }>();
@@ -18,8 +18,8 @@ export default function Magic() {
     try {
       await redeem.mutateAsync({ token });
       navigate(withReturnTo("/onboarding", "/trips"), { replace: true });
-    } catch (err: any) {
-      setError(err.message || "This link is invalid or has expired.");
+    } catch (err) {
+      setError(getErrorMessage(err, "This link is invalid or has expired."));
     }
   };
 

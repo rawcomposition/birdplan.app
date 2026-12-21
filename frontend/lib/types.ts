@@ -24,7 +24,7 @@ export type CustomMarker = {
 };
 
 export type KeyValue = {
-  [key: string]: any;
+  [key: string]: unknown;
 };
 
 export type Bounds = {

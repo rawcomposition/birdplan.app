@@ -318,16 +318,8 @@ export const formatBytes = (bytes: number) => {
   return `${value >= 100 || unit === "B" ? Math.round(value) : value.toFixed(1)} ${unit}`;
 };
 
-export function getRandomItemsFromArray(arr: any[], count: number): any[] {
-  const result: string[] = [];
-
-  for (let i = 0; i < count; i++) {
-    const randomIndex = Math.floor(Math.random() * arr.length);
-    result.push(arr[randomIndex]);
-  }
-
-  return result;
-}
+export const getErrorMessage = (error: unknown, fallback: string) =>
+  (error instanceof Error && error.message) || fallback;
 
 export function getGooglePlaceUrl(lat: number, lng: number, placeId?: string) {
   return placeId

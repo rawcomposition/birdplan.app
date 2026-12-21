@@ -3,6 +3,7 @@ import RegionSelect from "components/RegionSelect";
 import Field from "components/Field";
 import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
+import { Option } from "lib/types";
 import { RegionFieldsValue, requiresSubregion } from "lib/region";
 
 type Props = {
@@ -31,7 +32,7 @@ export default function RegionFields({ value, onChange }: Props) {
             <RegionSelect
               type="country"
               parent="world"
-              onChange={(country: any) =>
+              onChange={(country: Option) =>
                 onChange((v) => ({ ...v, country, states: undefined, counties: undefined }))
               }
               value={value.country}
@@ -44,7 +45,7 @@ export default function RegionFields({ value, onChange }: Props) {
                 <RegionSelect
                   type="subnational1"
                   parent={value.country.value}
-                  onChange={(states: any) => onChange((v) => ({ ...v, states, counties: undefined }))}
+                  onChange={(states: Option[]) => onChange((v) => ({ ...v, states, counties: undefined }))}
                   value={value.states}
                   menuPortalTarget={document.body}
                   isClearable={!requireSubregion}
@@ -56,7 +57,7 @@ export default function RegionFields({ value, onChange }: Props) {
                   <RegionSelect
                     type="subnational2"
                     parent={value.states[0].value}
-                    onChange={(counties: any) => onChange((v) => ({ ...v, counties }))}
+                    onChange={(counties: Option[]) => onChange((v) => ({ ...v, counties }))}
                     value={value.counties}
                     menuPortalTarget={document.body}
                     isClearable
@@ -74,7 +75,7 @@ export default function RegionFields({ value, onChange }: Props) {
             name="manualRegion"
             placeholder="E.g. US-OH-001,US-OH-003"
             value={value.manualRegion}
-            onChange={(e: any) => onChange((v) => ({ ...v, manualRegion: e.target.value }))}
+            onChange={(e) => onChange((v) => ({ ...v, manualRegion: e.target.value }))}
           />
         </Field>
       )}

@@ -18,7 +18,7 @@ export default function Notice() {
   const dismissMutation = useMutation({
     url: "/profile",
     method: "PATCH",
-    onMutate: async (data: any) => {
+    onMutate: async (data: { dismissedNoticeId: string }) => {
       await queryClient.cancelQueries({ queryKey: ["/auth/me"] });
       const prevData = queryClient.getQueryData(["/auth/me"]);
 

@@ -21,6 +21,7 @@ import { mutate } from "lib/http";
 import { avatarFromUser } from "lib/avatar";
 import { useUser } from "hooks/useUser";
 import { useModal } from "stores/modals";
+import { getErrorMessage } from "lib/helpers";
 
 dayjs.extend(relativeTime);
 
@@ -102,8 +103,8 @@ function UserActions({ user }: { user: AdminDashboardUser }) {
     try {
       const res = await mutate("POST", `/admin/users/${user._id}/magic-link`);
       open("generateMagicLink", { link: res as GenerateMagicLinkResponse, email: user.email });
-    } catch (err: any) {
-      toast.error(err.message || "Failed to generate link");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to generate link"));
     } finally {
       setGenerating(false);
     }

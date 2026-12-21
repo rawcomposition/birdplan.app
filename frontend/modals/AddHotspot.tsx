@@ -70,7 +70,7 @@ export default function AddHotspot() {
               placeholder="Search by name or ID"
               value={query}
               autoFocus
-              onChange={(e: any) => setQuery(e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
             />
             {(placesView !== "all" || isItinerary) && (
               <p className="text-[12px] text-gray-700 -mt-3">

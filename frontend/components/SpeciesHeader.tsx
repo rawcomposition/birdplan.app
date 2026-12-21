@@ -36,7 +36,7 @@ export default function SpeciesHeader({ name, scientificName, code, mutual }: Pr
       queryClient.invalidateQueries({ queryKey: ["/auth/me"] });
       queryClient.invalidateQueries({ queryKey: [`/trips/${trip?._id}`] });
     },
-    onMutate: async (data: any) => {
+    onMutate: async (data: { code: string }) => {
       await queryClient.cancelQueries({ queryKey: ["/auth/me"] });
       const prevData = queryClient.getQueryData(["/auth/me"]);
       queryClient.setQueryData<User | undefined>(["/auth/me"], (old) =>
@@ -50,7 +50,7 @@ export default function SpeciesHeader({ name, scientificName, code, mutual }: Pr
       );
       return { prevData };
     },
-    onError: (_e: any, _d: any, ctx: any) => queryClient.setQueryData(["/auth/me"], ctx?.prevData),
+    onError: (_e, _d, ctx) => queryClient.setQueryData(["/auth/me"], ctx?.prevData),
   });
 
   const customSeenMutation = useTripMutation<{ code: string }>({

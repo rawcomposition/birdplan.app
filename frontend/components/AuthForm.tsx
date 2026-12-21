@@ -9,7 +9,7 @@ import useVerifyCode from "hooks/useVerifyCode";
 import useReportNoCode from "hooks/useReportNoCode";
 import useNavContext from "hooks/useNavContext";
 import useTurnstile from "hooks/useTurnstile";
-import { getPostAuthDest, withReturnTo } from "lib/helpers";
+import { getErrorMessage, getPostAuthDest, withReturnTo } from "lib/helpers";
 
 type Props = {
   heading?: string;
@@ -48,8 +48,8 @@ export default function AuthForm({ heading, message, email: initialEmail, lockEm
       await requestCode.mutateAsync({ email: targetEmail, turnstileToken });
       setStep("code");
       setCooldown(RESEND_COOLDOWN);
-    } catch (err: any) {
-      setError(err.message || "Something went wrong. Please try again.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Something went wrong. Please try again."));
     }
   };
 
@@ -78,8 +78,8 @@ export default function AuthForm({ heading, message, email: initialEmail, lockEm
       const res = await verifyCode.mutateAsync({ email: email.trim().toLowerCase(), code: code.trim() });
       const dest = getPostAuthDest(navContext);
       navigate(res.isNewUser ? withReturnTo("/onboarding", dest) : dest);
-    } catch (err: any) {
-      setError(err.message || "Invalid or expired code.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Invalid or expired code."));
     }
   };
 

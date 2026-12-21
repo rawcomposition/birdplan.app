@@ -26,7 +26,7 @@ export default function EmailChangeForm({ currentEmail }: Props) {
       setError(null);
       setStep("code");
     },
-    onError: (err: any) => setError(err.message || "Something went wrong. Please try again."),
+    onError: (err) => setError(err.message || "Something went wrong. Please try again."),
   });
 
   const updateMutation = useMutation({
@@ -40,7 +40,7 @@ export default function EmailChangeForm({ currentEmail }: Props) {
       setEmail("");
       setCode("");
     },
-    onError: (err: any) => setError(err.message || "Invalid or expired code."),
+    onError: (err) => setError(err.message || "Invalid or expired code."),
   });
 
   const handleRequest = (e: React.FormEvent<HTMLFormElement>) => {

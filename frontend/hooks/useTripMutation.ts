@@ -12,7 +12,9 @@ type Options<TInput, TResponse> = {
   reconcile?: (old: TripDetail, response: TResponse, data: TInput) => TripDetail;
 };
 
-export default function useTripMutation<TInput, TResponse = any>({
+type MutationContext = { prevData?: TripDetail } | undefined;
+
+export default function useTripMutation<TInput, TResponse = unknown>({
   url,
   method,
   updateCache,
@@ -22,7 +24,7 @@ export default function useTripMutation<TInput, TResponse = any>({
   const { trip } = useTrip();
   const queryClient = useQueryClient();
 
-  return useMutation<TResponse, Error, TInput>({
+  return useMutation<TResponse, Error, TInput, MutationContext>({
     mutationKey,
     mutationFn: async (input?: TInput) => {
       const res = await mutate(method, typeof url === "function" ? url(input as TInput) : url, input);
@@ -31,7 +33,7 @@ export default function useTripMutation<TInput, TResponse = any>({
     onMutate: async (input) => {
       if (!trip?._id) return;
       await queryClient.cancelQueries({ queryKey: [`/trips/${trip?._id}`] });
-      const prevData = queryClient.getQueryData([`/trips/${trip?._id}`]);
+      const prevData = queryClient.getQueryData<TripDetail>([`/trips/${trip?._id}`]);
 
       queryClient.setQueryData<TripDetail | undefined>([`/trips/${trip?._id}`], (old) => {
         if (!old) return old;
@@ -50,7 +52,7 @@ export default function useTripMutation<TInput, TResponse = any>({
       if (reconcile) return;
       queryClient.invalidateQueries({ queryKey: [`/trips/${trip?._id}`] });
     },
-    onError: (error, data, context: any) => {
+    onError: (error, data, context) => {
       toast.error(error.message || "An error occurred");
       queryClient.setQueryData([`/trips/${trip?._id}`], context?.prevData);
     },

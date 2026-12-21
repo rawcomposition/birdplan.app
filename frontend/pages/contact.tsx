@@ -13,6 +13,7 @@ import useTurnstile from "hooks/useTurnstile";
 import BackLink from "components/BackLink";
 import { Link } from "react-router-dom";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "components/ui/select";
+import { getErrorMessage } from "lib/helpers";
 
 export default function Contact() {
   const { user } = useUser();
@@ -51,8 +52,8 @@ export default function Contact() {
     let turnstileToken: string | undefined;
     try {
       turnstileToken = await turnstile.getToken();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Something went wrong. Please try again."));
       return;
     }
 

@@ -12,10 +12,12 @@ type Options = {
   updateSavedCache?: (old: SavedHotspot[]) => SavedHotspot[];
 };
 
+type MutationContext = { prevHidden?: string[]; prevSaved?: SavedHotspot[] };
+
 export default function useHiddenHotspotMutation({ url, method, updateCache, updateSavedCache }: Options) {
   const queryClient = useQueryClient();
 
-  return useMutation<unknown, Error, void>({
+  return useMutation<unknown, Error, void, MutationContext>({
     mutationFn: async () => mutate(method, url),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: HIDDEN_HOTSPOTS_KEY });
@@ -32,7 +34,7 @@ export default function useHiddenHotspotMutation({ url, method, updateCache, upd
       queryClient.invalidateQueries({ queryKey: HIDDEN_HOTSPOTS_KEY });
       if (updateSavedCache) queryClient.invalidateQueries({ queryKey: SAVED_HOTSPOTS_KEY });
     },
-    onError: (error, _data, context: any) => {
+    onError: (error, _data, context) => {
       toast.error(error.message || "An error occurred");
       queryClient.setQueryData(HIDDEN_HOTSPOTS_KEY, context?.prevHidden);
       if (updateSavedCache) queryClient.setQueryData(SAVED_HOTSPOTS_KEY, context?.prevSaved);

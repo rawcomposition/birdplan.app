@@ -13,7 +13,9 @@ type Options<TInput> = {
   updateSavedCache?: (old: SavedHotspot[], data: TInput) => SavedHotspot[];
 };
 
-export default function useHotspotListMutation<TInput, TResponse = any>({
+type MutationContext = { prevLists?: HotspotList[]; prevSaved?: SavedHotspot[] };
+
+export default function useHotspotListMutation<TInput, TResponse = unknown>({
   url,
   method,
   updateCache,
@@ -21,7 +23,7 @@ export default function useHotspotListMutation<TInput, TResponse = any>({
 }: Options<TInput>) {
   const queryClient = useQueryClient();
 
-  return useMutation<TResponse, Error, TInput>({
+  return useMutation<TResponse, Error, TInput, MutationContext>({
     mutationFn: async (input?: TInput) => mutate(method, url, input),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: HOTSPOT_LISTS_KEY });
@@ -38,7 +40,7 @@ export default function useHotspotListMutation<TInput, TResponse = any>({
       queryClient.invalidateQueries({ queryKey: HOTSPOT_LISTS_KEY });
       if (updateSavedCache) queryClient.invalidateQueries({ queryKey: SAVED_KEY });
     },
-    onError: (error, _data, context: any) => {
+    onError: (error, _data, context) => {
       toast.error(error.message || "An error occurred");
       queryClient.setQueryData(HOTSPOT_LISTS_KEY, context?.prevLists);
       if (updateSavedCache) queryClient.setQueryData(SAVED_KEY, context?.prevSaved);

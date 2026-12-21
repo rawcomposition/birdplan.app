@@ -7,6 +7,7 @@ import { GenerateMagicLinkResponse } from "@birdplan/shared";
 import { Header, Body } from "components/Modal";
 import { mutate } from "lib/http";
 import { Button } from "components/ui/button";
+import { getErrorMessage } from "lib/helpers";
 
 dayjs.extend(relativeTime);
 
@@ -66,8 +67,8 @@ export default function GenerateMagicLink({ link: initialLink, email }: Props) {
     try {
       const res = await mutate("POST", "/admin/magic-link", { email: target });
       setLink(res as GenerateMagicLinkResponse);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to generate link");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to generate link"));
     } finally {
       setGenerating(false);
     }

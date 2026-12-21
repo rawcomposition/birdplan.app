@@ -92,11 +92,6 @@ const ModalLayerContent = ({
   const { Component, maxHeight, maxWidth, persistent } = modals[entry.modalId];
   const position = MODAL_POSITIONS[entry.modalId];
 
-  const handleDismiss = () => {
-    close();
-    entry.modalProps?.onDismiss?.();
-  };
-
   return (
     <PositionContext.Provider value={position}>
       <ModalWrapper
@@ -105,7 +100,7 @@ const ModalLayerContent = ({
         maxWidth={maxWidth}
         persistent={persistent}
         open={mounted && !entry.closing}
-        onClose={handleDismiss}
+        onClose={close}
       >
         <Component key={entry.contentKey} {...entry.modalProps} />
         <ModalLayer entries={entries} index={index + 1} />
