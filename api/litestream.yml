@@ -5,6 +5,7 @@ snapshot:
 shutdown-timeout: 50s
 
 heartbeat-url: ${LITESTREAM_HEARTBEAT_URL:-}
+heartbeat-interval: 1h
 
 dbs:
   - path: /data/birdplan.db

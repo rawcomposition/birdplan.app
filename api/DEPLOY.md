@@ -17,7 +17,7 @@ Enter these in the app's **Environment** tab. Dokploy writes them to `.env` next
 | `LITESTREAM_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
 | `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on the private bucket only, restricted to the server's IP address |
 | `LITESTREAM_PATH` | Optional, defaults to `db`. Folder inside the bucket |
-| `LITESTREAM_HEARTBEAT_URL` | Optional. A dead-man's-switch URL (for example a healthchecks.io check with a 15 minute grace period). Litestream requests it every 5 minutes, but only while replication is succeeding, so the check alerts when backups stop. Unset means no monitoring |
+| `LITESTREAM_HEARTBEAT_URL` | Optional. A dead-man's-switch URL (for example a healthchecks.io check with a 1 hour period and 1 hour grace). Litestream requests it every hour, but only while replication is succeeding, so the check alerts when backups stop. Unset means no monitoring |
 | `LITESTREAM_ALLOW_EMPTY` | Leave unset. Set to `1` for a single deploy only to start a new, empty database on purpose (see below) |
 
 Leave `PORT` unset (the container listens on 5100) and do not set `DATABASE_PATH`; `start.sh` pins it to `/data/birdplan.db`, the path Litestream replicates. With `NODE_ENV=production`, the container refuses to start when `LITESTREAM_BUCKET` is empty; without it (local use) the API runs without backups and logs a warning. If the bucket is set but the endpoint or keys are missing, the container refuses to start.
