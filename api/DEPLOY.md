@@ -11,8 +11,8 @@ Enter these in the app's **Environment** tab. Dokploy writes them to `.env` next
 | Variable | Value |
 | --- | --- |
 | `NODE_ENV` | `production` |
-| `CORS_ORIGINS`, `FRONTEND_URL`, `RESEND_API_KEY`, `MAPBOX_SERVER_KEY`, `DEEPL_KEY`, `EBIRD_API_KEY`, `OPENBIRDING_API_URL`, `NTFY_TOPIC`, `TURNSTILE_SECRET_KEY` | Same as the Node backend |
-| `S3_KEY_ID`, `S3_SECRET`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_PUBLIC_URL` | The public image bucket, same as the Node backend |
+| `CORS_ORIGINS`, `FRONTEND_URL`, `RESEND_API_KEY`, `MAPBOX_SERVER_KEY`, `DEEPL_KEY`, `EBIRD_API_KEY`, `OPENBIRDING_API_URL`, `NTFY_TOPIC`, `TURNSTILE_SECRET_KEY` | The API's keys and URLs (listed under Commands in `CLAUDE.md`) |
+| `S3_KEY_ID`, `S3_SECRET`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_PUBLIC_URL` | The public image bucket |
 | `LITESTREAM_BUCKET` | The private database bucket |
 | `LITESTREAM_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
 | `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on the private bucket only, restricted to the server's IP address |
@@ -25,7 +25,7 @@ Leave `PORT` unset (the container listens on 5100) and do not set `DATABASE_PATH
 ## First deploy
 
 1. In Dokploy, create a **Compose** app (type Docker Compose) from this repo and branch, with Compose Path `./api/docker-compose.yml`.
-2. Paste the environment variables. With an empty volume and an empty bucket the container refuses to start, so either place the database on the volume first (the cutover) or set `LITESTREAM_ALLOW_EMPTY=1` for this one deploy (a trial run with no data).
+2. Paste the environment variables. With an empty volume and an empty bucket the container refuses to start, so either place a database file on the volume first or set `LITESTREAM_ALLOW_EMPTY=1` for this one deploy (a trial run with no data).
 3. **Domains** tab: add the API domain for service `api`, container port `5100`, HTTPS on. Dokploy adds the Traefik labels and network itself.
 4. Deploy. The logs should show `Litestream: replicating /data/birdplan.db to bucket ...`, then `Server is running`.
 5. After the first write, check that objects appear under `<bucket>/db/` in R2.
@@ -38,7 +38,7 @@ On every start, `start.sh` runs `litestream restore -if-db-not-exists -if-replic
 
 - The database file exists: nothing is restored.
 - The volume is empty and a replica exists: the latest copy is downloaded before the API opens it. This is how a new server, or a deleted volume, gets its data back.
-- The volume is empty and the replica path is empty: the container refuses to start, because this almost always means `LITESTREAM_BUCKET` or `LITESTREAM_PATH` is wrong. To start a new, empty database on purpose, set `LITESTREAM_ALLOW_EMPTY=1`, deploy once, then remove it. The cutover does not need it: the database copied from Mongo is placed on the volume before the first start.
+- The volume is empty and the replica path is empty: the container refuses to start, because this almost always means `LITESTREAM_BUCKET` or `LITESTREAM_PATH` is wrong. To start a new, empty database on purpose, set `LITESTREAM_ALLOW_EMPTY=1`, deploy once, then remove it.
 - R2 is unreachable or the keys are wrong: the container fails to start instead of starting empty.
 
 ## One writer per replica path

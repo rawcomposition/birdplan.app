@@ -14,27 +14,26 @@ All commands run from the repo root (npm workspaces). Node >= 22.
 npm run dev              # run frontend (Vite :5280) + Rust API (:5100) concurrently
 npm run dev:frontend     # Vite dev server on :5280
 npm run dev:api          # Rust API on :5100
-npm run dev:backend      # old Hono server with tsx watch on :5100
 npm run lint             # ESLint (frontend only)
-npm run typecheck        # builds backend + frontend, typechecks shared
-npm run build            # production build of frontend + backend
+npm run typecheck        # typechecks frontend + shared
+npm run build            # production build of the frontend
 ```
 
-There is no test suite. `typecheck` is the primary correctness gate — run it after changes that span workspaces, since `@birdplan/shared` types flow into both frontend and backend.
+The TypeScript side has no test suite; `typecheck` is its primary correctness gate. The Rust API has its own checks (`cargo test`, `cargo clippy`; see `api/CLAUDE.md`).
 
 ## Architecture
 
-Monorepo with three npm workspaces:
+Monorepo with two npm workspaces (`frontend/`, `shared/`) and the Rust API in `api/`:
 
-- **`shared/`** — `@birdplan/shared`: shared TypeScript types only. Imported by both frontend and backend via the `@birdplan/shared` alias, which resolves differently on each side until the Rust API (`api/`) replaces `backend/`: the frontend gets `frontend.ts` (types generated from the Rust API into `generated/` by `npm run generate-types`, plus `handwritten.ts`), the backend gets `index.ts` (`types.ts` plus `handwritten.ts`). See "TypeScript types" in `api/CLAUDE.md`. Changing a type here can affect both sides — re-run `typecheck`. Removing, renaming, or narrowing a field can also break saved Mongo data and the frontend's offline cache; bump `QUERY_CACHE_BUSTER` (`frontend/main.tsx`) when cached data would no longer fit.
-- **`backend/`** — Hono API server (ESM, `type: module`). Connects to MongoDB via Mongoose. Auth is via self-issued opaque session tokens (OTP / magic-link login); images are stored in Cloudflare R2 (S3-compatible, `lib/storage.ts`).
+- **`shared/`** — `@birdplan/shared`: shared TypeScript types only. `index.ts` re-exports `generated/` (types generated from the Rust API by `npm run generate-types`) and `handwritten.ts` (types with no Rust counterpart). See "TypeScript types" in `api/CLAUDE.md`. Removing, renaming, or narrowing a field can break the frontend's offline cache; bump `QUERY_CACHE_BUSTER` (`frontend/main.tsx`) when cached data would no longer fit.
+- **`api/`** — Rust API (axum + sqlx + SQLite) in one binary, `birdplan-api`. Auth is via self-issued opaque session tokens (OTP / magic-link login); images are stored in Cloudflare R2 (S3-compatible, `src/storage.rs`).
 - **`frontend/`** — Vite SPA with **React Router 7** (`createBrowserRouter`; no `src/` dir). React 19, Tailwind 4, React Query, Zustand, Mapbox.
 
-Conventions for each side live in `frontend/CLAUDE.md` and `backend/CLAUDE.md`. Read the relevant one before planning or writing code there.
+Conventions for each side live in `frontend/CLAUDE.md` and `api/CLAUDE.md`. Read the relevant one before planning or writing code there.
 
 ### Life lists
 
-Never use `Profile.lifelist` directly to decide what's been seen on a trip. Each participant uses either their world list or a custom per-trip list, minus their `Profile.exceptions`. On group trips a species counts as seen only if every participant has seen it (`groupLifelist`); `unionLifelist` is what anyone has seen. The backend resolves this in `backend/lib/participants.ts`; the frontend reads it through `hooks/useTripLifelist.ts`.
+Never use `Profile.lifelist` directly to decide what's been seen on a trip. Each participant uses either their world list or a custom per-trip list, minus their `Profile.exceptions`. On group trips a species counts as seen only if every participant has seen it (`groupLifelist`); `unionLifelist` is what anyone has seen. The API resolves this in `api/src/participants.rs`; the frontend reads it through `hooks/useTripLifelist.ts`.
 
 ### Custom area
 
@@ -53,4 +52,4 @@ BirdPlan calls it through `OPENBIRDING_API_URL` (`VITE_OPENBIRDING_API_URL` on t
 
 ## Deployment
 
-Frontend on Vercel (region `pdx1`), backend on Dokploy, MongoDB Atlas. Backend builds to `dist/` and runs with `node`; frontend is a Vite static build to `dist/` (`frontend/vercel.json` sets `framework: vite` with an SPA rewrite to `index.html`). Env vars are read from `.env` files in `backend/` and `frontend/` (frontend vars exposed to the client are prefixed `VITE_`, e.g. `VITE_API_URL`).
+Frontend on Vercel (region `pdx1`): a Vite static build to `dist/` (`frontend/vercel.json` sets `framework: vite` with an SPA rewrite to `index.html`). The API runs on Dokploy as a Docker Compose app (`api/docker-compose.yml`), with the SQLite database on a volume and Litestream replicating it to a private R2 bucket; see `api/DEPLOY.md`. Env vars are read from `.env` files in `api/` and `frontend/` (frontend vars exposed to the client are prefixed `VITE_`, e.g. `VITE_API_URL`).

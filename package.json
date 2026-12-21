@@ -4,26 +4,21 @@
   "private": true,
   "workspaces": [
     "frontend",
-    "backend",
     "shared"
   ],
   "scripts": {
-    "build": "npm run build --workspace=frontend && npm run build --workspace=backend",
+    "build": "npm run build --workspace=frontend",
     "build:frontend": "npm run build --workspace=frontend",
-    "build:backend": "npm run build --workspace=backend",
-    "start:backend": "npm run start --workspace=backend",
     "start:frontend": "npm run preview --workspace=frontend",
     "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:api\"",
     "dev:frontend": "npm run dev --workspace=frontend",
     "dev:api": "cd api && PATH=\"$(dirname $(rustup which cargo)):$PATH\" cargo run",
-    "dev:backend": "npm run dev --workspace=backend",
     "get-avicommons": "npm run get-avicommons --workspace=frontend",
     "get-feature-photo": "npm run get-feature-photo --workspace=frontend --",
     "tz-sync-regions": "npm run tz-sync-regions --workspace=frontend",
-    "copy-to-sqlite": "npm run copy-to-sqlite --workspace=backend --",
     "db:pull": "sh api/scripts/db-pull.sh",
     "lint": "npm run lint --workspace=frontend",
-    "typecheck": "npm run build --workspace=backend && npm run typecheck --workspace=frontend && npm run typecheck --workspace=shared",
+    "typecheck": "npm run typecheck --workspace=frontend && npm run typecheck --workspace=shared",
     "generate-markers": "npm run generate-markers --workspace=frontend",
     "generate-types": "PATH=\"$(dirname $(rustup which cargo)):$PATH\" sh api/scripts/generate-types.sh",
     "format": "prettier --write ."

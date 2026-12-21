@@ -9,8 +9,8 @@ Try it out at [https://BirdPlan.app](https://BirdPlan.app) or see [what's new](h
 ## Tech Stack
 
 - [React](https://react.dev/) + [Vite](https://vitejs.dev/) + [React Router](https://reactrouter.com/) (frontend)
-- [Hono](https://hono.dev/) (backend)
-- [MongoDB](https://www.mongodb.com/)
+- [Rust](https://www.rust-lang.org/) + [axum](https://github.com/tokio-rs/axum) (API)
+- [SQLite](https://www.sqlite.org/) + [Litestream](https://litestream.io/)
 - [Tailwind](https://tailwindcss.com/)
 - [Cloudflare R2](https://developers.cloudflare.com/r2/) (image storage)
 - [Typescript](https://www.typescriptlang.org/)
