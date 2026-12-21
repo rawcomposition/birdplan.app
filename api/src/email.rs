@@ -160,7 +160,7 @@ pub async fn send_invite_email(
 }
 
 pub async fn send_otp_email(state: &AppState, email: &str, code: &str) -> AppResult<()> {
-    let subject = format!("{code} is your BirdPlan.app sign-in code");
+    let subject = format!("Your BirdPlan.app verification code: {code}");
     let html = format!(
         "Hello,<br /><br />Your BirdPlan.app sign-in code is:<br /><br /><div style=\"font-size:28px;font-weight:bold;letter-spacing:4px;\">{code}</div><br />This code expires in {OTP_EXPIRATION_MINUTES} minutes. If you didn't request it, you can safely ignore this email."
     );
