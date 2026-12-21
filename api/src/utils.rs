@@ -17,6 +17,7 @@ use crate::state::AppState;
 use crate::time;
 
 const MAX_CUSTOM_AREA_POINTS: usize = 200;
+const MAX_REGIONS: usize = 100;
 
 const URI_COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
@@ -71,8 +72,24 @@ struct RegionInfo {
     bounds: Bounds,
 }
 
+fn is_region_code(region: &str) -> bool {
+    !region.is_empty()
+        && region
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
 pub async fn get_bounds(state: &AppState, region_string: &str) -> AppResult<Bounds> {
-    let requests = region_string.split(',').map(|region| {
+    let regions: Vec<&str> = region_string.split(',').collect();
+    if regions.len() > MAX_REGIONS {
+        return Err(AppError::bad_request(format!(
+            "A trip can have at most {MAX_REGIONS} regions"
+        )));
+    }
+    if !regions.iter().copied().all(is_region_code) {
+        return Err(AppError::bad_request("Invalid region"));
+    }
+    let requests = regions.into_iter().map(|region| {
         let url = format!(
             "https://api.ebird.org/v2/ref/region/info/{region}?key={}",
             state.config.ebird_api_key

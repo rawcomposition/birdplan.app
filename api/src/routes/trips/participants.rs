@@ -8,6 +8,7 @@ use sqlx::types::Json as SqlJson;
 use ts_rs::TS;
 
 use crate::auth::Auth;
+use crate::config::rate_limits;
 use crate::email::send_invite_email;
 use crate::error::{AppError, AppResult};
 use crate::http::{JsonBody, empty, parse_json};
@@ -17,6 +18,7 @@ use crate::models::participant::{Participant, ParticipantListMode, ParticipantSt
 use crate::models::trip::TripRow;
 use crate::models::user::User;
 use crate::participants::{is_editor_in_roster, is_trip_editor, participant_effective_list};
+use crate::rate_limit::enforce_rate_limit;
 use crate::routes::profile::{AddToLifelistInput, LifelistImportInput};
 use crate::state::{AppState, SharedState};
 use crate::taxonomy::sci_names_to_codes;
@@ -113,6 +115,22 @@ async fn inviter_name(state: &AppState, user_id: &str) -> AppResult<String> {
         .await?
         .flatten();
     Ok(name.unwrap_or_default())
+}
+
+async fn ensure_invite_allowed(state: &AppState, user_id: &str) -> AppResult<()> {
+    let allowed = enforce_rate_limit(
+        &state.db,
+        "invite",
+        "user",
+        user_id,
+        rate_limits::INVITE_USER,
+    )
+    .await?;
+    if allowed {
+        Ok(())
+    } else {
+        Err(AppError::too_many_requests())
+    }
 }
 
 async fn send_invite(
@@ -269,6 +287,7 @@ async fn add(
     if duplicate.is_some() {
         return Err(AppError::bad_request(ALREADY_ADDED_MESSAGE));
     }
+    ensure_invite_allowed(&state, &session.user_id).await?;
 
     let invite = new_invite_token();
 
@@ -287,7 +306,7 @@ async fn add(
             "UPDATE participants
             SET email = ?, status = 'pending', list_mode = ?, invite_token = ?,
                 invite_expires_at = ?, updated_at = ?
-            WHERE id = ?",
+            WHERE id = ? AND user_id IS NULL",
             email,
             list_mode,
             invite.invite_token,
@@ -301,7 +320,11 @@ async fn add(
             Err(err) if crate::db::is_unique_violation(&err) => {
                 return Err(AppError::bad_request(ALREADY_ADDED_MESSAGE));
             }
-            result => result?,
+            result => {
+                if result?.rows_affected() == 0 {
+                    return Err(AppError::bad_request("Cannot upgrade this participant"));
+                }
+            }
         };
         send_invite(&state, &trip.name, &inviter_name, &email, &invite).await?;
         return Ok(Json(AddParticipantResponse { id: upgrade_id }));
@@ -398,6 +421,7 @@ async fn resend(
         _ => return Err(AppError::bad_request("No pending invite to resend")),
     };
 
+    ensure_invite_allowed(&state, &session.user_id).await?;
     let inviter_name = inviter_name(&state, &session.user_id).await?;
 
     let invite = new_invite_token();

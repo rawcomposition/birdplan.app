@@ -17,13 +17,14 @@ pub fn generate_code() -> String {
 
 pub async fn issue_otp(state: &AppState, email: &str, ip: Option<&str>) -> AppResult<()> {
     let now = time::now();
+    let mut tx = crate::db::immediate(&state.db).await?;
     sqlx::query!(
         "UPDATE otp_codes SET consumed_at = ?, updated_at = ? WHERE email = ? AND consumed_at IS NULL",
         now,
         now,
         email
     )
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
 
     let code = generate_code();
@@ -41,8 +42,9 @@ pub async fn issue_otp(state: &AppState, email: &str, ip: Option<&str>) -> AppRe
         now,
         now
     )
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
 
     send_otp_email(state, email, &code).await
 }

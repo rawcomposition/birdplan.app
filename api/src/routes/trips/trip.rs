@@ -310,7 +310,8 @@ fn as_iso_date(value: Option<&Value>) -> Option<&str> {
         && bytes.iter().enumerate().all(|(i, b)| match i {
             4 | 7 => *b == b'-',
             _ => b.is_ascii_digit(),
-        });
+        })
+        && chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok();
     valid.then_some(value)
 }
 
@@ -424,18 +425,22 @@ async fn fetch_location_targets(state: &AppState, base: &str, hotspot_id: &str) 
 
 async fn export_trip(
     State(state): State<SharedState>,
+    session: MaybeAuth,
     Path(trip_id): Path<String>,
     RawQuery(query): RawQuery,
 ) -> AppResult<Response> {
-    let user_id = query_param(query.as_deref(), "userId").filter(|id| !id.is_empty());
+    let user_id = session.user_id();
     let targets = query_param(query.as_deref(), "targets");
 
     let trip = load_trip(&state.db, &state.storage, &trip_id).await?;
     let roster = load_active_roster(&state.db, &trip_id).await?;
     let trip = trip.ok_or_else(|| AppError::not_found("Trip not found"))?;
+    if !trip.is_public && !is_editor_in_roster(&roster, user_id) {
+        return Err(AppError::forbidden());
+    }
 
     let users_by_id = load_users_by_id(&state.db, &roster).await?;
-    let resolved = resolve_trip_lifelist(&roster, &users_by_id, user_id.as_deref());
+    let resolved = resolve_trip_lifelist(&roster, &users_by_id, user_id);
     let personal = resolved
         .viewer_lifelist
         .clone()
@@ -445,7 +450,7 @@ async fn export_trip(
         .or(resolved.trip_lifelist)
         .or(resolved.viewer_lifelist);
     if lifelist.is_none()
-        && let Some(user_id) = &user_id
+        && let Some(user_id) = user_id
     {
         lifelist = sqlx::query_scalar!(
             r#"SELECT lifelist AS "lifelist: SqlJson<Vec<String>>" FROM users WHERE id = ?"#,
@@ -603,6 +608,26 @@ async fn assign_share_code(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn iso_dates_must_be_real_dates() {
+        use serde_json::json;
+
+        use super::as_iso_date;
+
+        assert_eq!(as_iso_date(Some(&json!("2026-02-28"))), Some("2026-02-28"));
+        for invalid in [
+            "2026-13-01",
+            "2026-00-10",
+            "2026-02-30",
+            "2026-2-3",
+            "20260203",
+        ] {
+            assert_eq!(as_iso_date(Some(&json!(invalid))), None, "{invalid}");
+        }
+        assert_eq!(as_iso_date(Some(&json!(20260203))), None);
+        assert_eq!(as_iso_date(None), None);
+    }
+
     use super::*;
 
     async fn insert_trip(db: &SqlitePool, id: &str, share_code: Option<&str>) {

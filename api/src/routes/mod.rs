@@ -18,7 +18,7 @@ use axum::routing::get;
 use axum::{Router, middleware};
 use tower_http::trace::TraceLayer;
 
-use crate::http::{cors, method_not_allowed_as_not_found, not_found};
+use crate::http::{cors, method_not_allowed_as_not_found, not_found, run_to_completion};
 use crate::state::SharedState;
 
 const BODY_LIMIT_BYTES: usize = 20 * 1024 * 1024;
@@ -43,6 +43,7 @@ pub fn router(state: SharedState) -> Router {
         .fallback(not_found)
         .layer(middleware::from_fn(method_not_allowed_as_not_found))
         .layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))
+        .layer(middleware::from_fn(run_to_completion))
         .layer(middleware::from_fn_with_state(state.clone(), cors))
         .layer(TraceLayer::new_for_http())
         .with_state(state)

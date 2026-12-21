@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use crate::email::{Email, send_email};
+use crate::email::{Email, escape_html, send_email};
 use crate::error::{AppError, AppResult};
 use crate::http::{ClientIp, JsonBody};
 use crate::js;
@@ -48,15 +48,6 @@ fn as_str<'a>(value: Option<&'a Value>, field: &str) -> AppResult<&'a str> {
     value
         .and_then(Value::as_str)
         .ok_or_else(|| AppError::internal(format!("Contact field {field} is not a string")))
-}
-
-fn escape_html(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
 }
 
 fn is_spam(email: &str, message: &str, user_agent: &str) -> bool {

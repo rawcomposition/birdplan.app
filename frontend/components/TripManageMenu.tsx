@@ -1,6 +1,6 @@
 import { useTrip } from "hooks/useTrip";
-import { useUser } from "hooks/useUser";
 import useTargetView from "hooks/useTargetView";
+import useExportKml from "hooks/useExportKml";
 import { useModal } from "stores/modals";
 import OptionsMenu from "components/OptionsMenu";
 import { DropdownMenuTrigger } from "components/ui/dropdown-menu";
@@ -14,8 +14,8 @@ type Props = {
 
 export default function TripManageMenu({ className }: Props) {
   const { trip, canEdit, participants } = useTrip();
-  const { user } = useUser();
   const { view } = useTargetView(trip);
+  const exportKml = useExportKml(trip, view);
   const { open } = useModal();
 
   if (!canEdit) return null;
@@ -42,7 +42,7 @@ export default function TripManageMenu({ className }: Props) {
     },
     {
       name: "Export KML",
-      href: `${import.meta.env.VITE_API_URL}/trips/${trip?._id}/export?userId=${user?._id}&targets=${view}`,
+      onClick: exportKml,
       icon: <Download />,
     },
     {

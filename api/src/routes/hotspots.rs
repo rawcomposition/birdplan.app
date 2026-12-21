@@ -24,7 +24,7 @@ const MAX_REDIRECTS: usize = 6;
 const ONE_HOUR: u32 = 60 * 60;
 
 static NO_REDIRECT_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-    reqwest::Client::builder()
+    crate::http::outbound_client()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .expect("failed to build HTTP client")

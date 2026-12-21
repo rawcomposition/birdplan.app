@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { TripDetail } from "@birdplan/shared";
 import useTripLifelist from "hooks/useTripLifelist";
 import { lifelistToCsv } from "lib/lifelistCsv";
+import { downloadBlob } from "lib/download";
 
 export default function useDownloadGroupLifelist(trip?: TripDetail | null) {
   const { isGroup, lifelist } = useTripLifelist(trip);
@@ -26,12 +27,7 @@ export default function useDownloadGroupLifelist(trip?: TripDetail | null) {
       .map((it) => ({ comName: it.name, sciName: it.sciName }));
     const csv = lifelistToCsv(species);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${trip?.name ? `${trip.name}-` : ""}group-life-list.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${trip?.name ? `${trip.name}-` : ""}group-life-list.csv`);
   };
 
   return { isGroup, download };

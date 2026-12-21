@@ -120,7 +120,10 @@ pub struct SavedHotspotListsInput {
 }
 
 fn trimmed(value: Option<&Value>) -> &str {
-    value.and_then(Value::as_str).map(str::trim).unwrap_or("")
+    value
+        .and_then(Value::as_str)
+        .map(crate::js::trim)
+        .unwrap_or("")
 }
 
 fn finite(value: Option<&Value>) -> Option<f64> {

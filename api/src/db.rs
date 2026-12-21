@@ -39,18 +39,31 @@ pub async fn migrate(path: &Path) -> AppResult<()> {
 }
 
 pub async fn run_migrations(conn: &mut SqliteConnection) -> AppResult<()> {
+    let applied_before = applied_migrations(conn).await;
     MIGRATOR.run(&mut *conn).await?;
+    let migrated = applied_migrations(conn).await != applied_before;
     let violations: Vec<(String, Option<i64>, String, i64)> =
         sqlx::query_as("PRAGMA foreign_key_check")
             .fetch_all(&mut *conn)
             .await?;
     if let Some((table, rowid, parent, _)) = violations.first() {
-        return Err(crate::error::AppError::internal(format!(
-            "Foreign key check failed after migrations: {} violation(s), first in {table} rowid {rowid:?} referencing {parent}",
+        let message = format!(
+            "Foreign key check failed: {} violation(s), first in {table} rowid {rowid:?} referencing {parent}",
             violations.len()
-        )));
+        );
+        if migrated {
+            return Err(crate::error::AppError::internal(message));
+        }
+        tracing::error!("{message}");
     }
     Ok(())
+}
+
+async fn applied_migrations(conn: &mut SqliteConnection) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
+        .fetch_one(conn)
+        .await
+        .unwrap_or(0)
 }
 
 pub async fn open_pool(path: &Path) -> AppResult<SqlitePool> {

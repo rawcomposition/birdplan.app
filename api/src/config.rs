@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 pub const SHARE_CODE_TTL_MINUTES: i64 = 10;
 pub const OTP_EXPIRATION_MINUTES: i64 = 10;
@@ -6,6 +7,9 @@ pub const OTP_MAX_ATTEMPTS: i64 = 5;
 pub const INVITE_EXPIRATION_DAYS: i64 = 7;
 pub const MAGIC_LINK_EXPIRATION_DAYS: i64 = 7;
 pub const SESSION_INACTIVITY_DAYS: i64 = 365;
+pub const OUTBOUND_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+pub const OUTBOUND_TIMEOUT: Duration = Duration::from_secs(20);
+pub const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(25);
 
 const DEFAULT_PORT: u16 = 5100;
 const DEFAULT_DATABASE_PATH: &str = "data/birdplan.db";
@@ -34,6 +38,7 @@ pub mod rate_limits {
     pub const OTP_NOT_RECEIVED_EMAIL: &[RateRule] = &[rule(1, 10 * MINUTE)];
     pub const OTP_NOT_RECEIVED_IP: &[RateRule] = &[rule(10, HOUR)];
     pub const REDEEM_MAGIC_LINK_IP: &[RateRule] = &[rule(20, 10 * MINUTE)];
+    pub const INVITE_USER: &[RateRule] = &[rule(30, HOUR), rule(60, 24 * HOUR)];
 }
 
 #[derive(Clone)]

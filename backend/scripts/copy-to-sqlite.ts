@@ -195,6 +195,19 @@ const DAY_FIELDS = ["id", "notes", "locations"];
 const LOCATION_FIELDS = ["id", "type", "locationId", "travel"];
 const TRAVEL_FIELDS = ["time", "distance", "method", "locationId", "isDeleted"];
 
+type JsonShape = Record<string, "string" | "string?" | "number?" | "boolean?">;
+
+const DAY_SHAPE: JsonShape = { id: "string", notes: "string?" };
+const LOCATION_SHAPE: JsonShape = { id: "string", type: "string", locationId: "string" };
+const TRAVEL_SHAPE: JsonShape = {
+  time: "number?",
+  distance: "number?",
+  method: "string?",
+  locationId: "string?",
+  isDeleted: "boolean?",
+};
+const FAV_SHAPE: JsonShape = { name: "string?", code: "string?", range: "string?", percent: "number?" };
+
 const now = new Date().toISOString();
 
 const report = {
@@ -206,6 +219,7 @@ const report = {
   coercedDates: new Map<string, number>(),
   nonStringIds: new Map<string, string[]>(),
   defaults: new Map<string, number>(),
+  missingAsFalse: new Map<string, number>(),
   emptyAsNull: new Map<string, number>(),
   normalized: new Map<string, string[]>(),
   timestampFallbacks: new Map<string, number>(),
@@ -247,9 +261,11 @@ const isObjectId = (value: unknown): value is { toHexString(): string; getTimest
   typeof value === "object" && value !== null && (value as { _bsontype?: string })._bsontype === "ObjectId";
 
 const describe = (value: unknown) => {
+  if (value === null) return "null";
   if (Array.isArray(value)) return "an array";
   if (value instanceof Date) return "a date";
   if (isObjectId(value)) return "an ObjectId";
+  if (isObject(value)) return "an object";
   return `a ${typeof value}`;
 };
 
@@ -359,10 +375,10 @@ class Reader {
     return fallback;
   }
 
-  boolean(field: string, fallback: boolean) {
+  boolean(field: string, fallback: boolean, filled = report.defaults) {
     const value = this.doc[field];
     if (value === undefined || value === null) {
-      bump(report.defaults, this.key(field));
+      bump(filled, this.key(field));
       return fallback ? 1 : 0;
     }
     if (typeof value !== "boolean") this.invalid(field, `is ${describe(value)}, expected a boolean`);
@@ -448,11 +464,40 @@ const docId = (table: string, doc: Doc) => {
   return id;
 };
 
-const pick = (value: unknown, fields: string[], scope: string): Doc => {
-  if (!isObject(value)) throw new InvalidValue(`${scope} has an entry that is ${describe(value)}`);
+const pick = (r: Reader, path: string, value: unknown, fields: string[], scope: string): Doc => {
+  if (!isObject(value)) r.invalid(path, `is ${describe(value)}, expected an object`);
   noteUnknownFields(scope, value, fields);
   return Object.fromEntries(fields.filter((it) => value[it] !== undefined).map((it) => [it, value[it]]));
 };
+
+const checkShape = (r: Reader, path: string, value: unknown, shape: JsonShape) => {
+  if (!isObject(value)) return r.invalid(path, `is ${describe(value)}, expected an object`);
+  for (const [field, rule] of Object.entries(shape)) {
+    const type = rule.replace("?", "");
+    const fieldValue = value[field];
+    if (fieldValue === undefined || fieldValue === null) {
+      if (rule.endsWith("?")) continue;
+      r.invalid(`${path}.${field}`, `is ${fieldValue === null ? "null" : "missing"}, expected a ${type}`);
+    }
+    if (typeof fieldValue !== type) r.invalid(`${path}.${field}`, `is ${describe(fieldValue)}, expected a ${type}`);
+  }
+  return value;
+};
+
+const checkList = (r: Reader, path: string, value: unknown, check: (item: unknown, path: string) => void) => {
+  if (!Array.isArray(value)) r.invalid(path, `is ${describe(value)}, expected an array`);
+  value.forEach((item, index) => check(item, `${path}[${index}]`));
+};
+
+const checkItinerary = (r: Reader, days: unknown) =>
+  checkList(r, "itinerary", days, (day, dayPath) => {
+    const { locations } = checkShape(r, dayPath, day, DAY_SHAPE);
+    if (locations === undefined) return;
+    checkList(r, `${dayPath}.locations`, locations, (location, locationPath) => {
+      const { travel } = checkShape(r, locationPath, location, LOCATION_SHAPE);
+      if (travel !== undefined && travel !== null) checkShape(r, `${locationPath}.travel`, travel, TRAVEL_SHAPE);
+    });
+  });
 
 const mapItinerary = (r: Reader) => {
   const value = r.doc.itinerary;
@@ -461,23 +506,33 @@ const mapItinerary = (r: Reader) => {
     return "[]";
   }
   if (!Array.isArray(value)) r.invalid("itinerary", `is ${describe(value)}, expected an array`);
-  const days = value.map((day) => {
-    const picked = pick(day, DAY_FIELDS, "trips.itinerary[]");
+  const days = value.map((day, dayIndex) => {
+    const dayPath = `itinerary[${dayIndex}]`;
+    const picked = pick(r, dayPath, day, DAY_FIELDS, "trips.itinerary[]");
     const locations = picked.locations ?? [];
-    if (!Array.isArray(locations)) r.invalid("itinerary[].locations", `is ${describe(locations)}`);
+    if (!Array.isArray(locations)) r.invalid(`${dayPath}.locations`, `is ${describe(locations)}, expected an array`);
     return {
       ...picked,
-      locations: locations.map((location) => {
-        const pickedLocation = pick(location, LOCATION_FIELDS, "trips.itinerary[].locations[]");
+      locations: locations.map((location, locationIndex) => {
+        const locationPath = `${dayPath}.locations[${locationIndex}]`;
+        const pickedLocation = pick(r, locationPath, location, LOCATION_FIELDS, "trips.itinerary[].locations[]");
         if (pickedLocation.travel === undefined || pickedLocation.travel === null) return pickedLocation;
         return {
           ...pickedLocation,
-          travel: pick(pickedLocation.travel, TRAVEL_FIELDS, "trips.itinerary[].locations[].travel"),
+          travel: pick(
+            r,
+            `${locationPath}.travel`,
+            pickedLocation.travel,
+            TRAVEL_FIELDS,
+            "trips.itinerary[].locations[].travel"
+          ),
         };
       }),
     };
   });
-  return JSON.stringify(days);
+  const json = JSON.stringify(days);
+  checkItinerary(r, JSON.parse(json));
+  return json;
 };
 
 const mapCustomArea = (r: Reader) => {
@@ -513,7 +568,11 @@ const mapFavs = (r: Reader) => {
     return "[]";
   }
   if (!Array.isArray(value)) r.invalid("favs", `is ${describe(value)}, expected an array`);
-  return JSON.stringify(value.map((fav) => pick(fav, FAV_FIELDS, "trip_hotspots.favs[]")));
+  const json = JSON.stringify(
+    value.map((fav, index) => pick(r, `favs[${index}]`, fav, FAV_FIELDS, "trip_hotspots.favs[]"))
+  );
+  checkList(r, "favs", JSON.parse(json), (fav, favPath) => checkShape(r, favPath, fav, FAV_SHAPE));
+  return json;
 };
 
 const userRelated = ["lastActiveAt", "lastAuthenticatedAt", "lifelistUpdatedAt"];
@@ -599,7 +658,7 @@ const mapTrip = (r: Reader): RowOf<"trips"> => {
     id: r.id,
     owner_id: r.requiredText("ownerId"),
     owner_name: r.text("ownerName"),
-    is_public: r.boolean("isPublic", true),
+    is_public: r.boolean("isPublic", false, report.missingAsFalse),
     name: r.requiredText("name"),
     region: r.requiredText("region"),
     custom_area: mapCustomArea(r),
@@ -1074,6 +1133,10 @@ const printReport = () => {
   printSection(
     "Missing fields filled with the Mongoose default:",
     [...report.defaults].map(([key, count]) => `${key}: ${count}`)
+  );
+  printSection(
+    "Missing fields stored as false, as Node read them (lean reads skip the Mongoose default):",
+    [...report.missingAsFalse].map(([key, count]) => `${key}: ${count}`)
   );
   printSection(
     "Empty strings stored as NULL:",

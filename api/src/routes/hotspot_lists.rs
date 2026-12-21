@@ -42,7 +42,10 @@ pub struct HotspotListCreateInput {
 }
 
 fn parse_name(name: Option<&Value>) -> AppResult<String> {
-    let name = name.and_then(Value::as_str).map(str::trim).unwrap_or("");
+    let name = name
+        .and_then(Value::as_str)
+        .map(crate::js::trim)
+        .unwrap_or("");
     if name.is_empty() {
         return Err(AppError::bad_request("Name is required"));
     }

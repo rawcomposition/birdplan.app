@@ -248,8 +248,9 @@ async fn import_hotspots(
     }
 
     let mut tx = crate::db::immediate(&state.db).await?;
+    let mut added = 0;
     for hotspot in &to_add {
-        NewHotspot {
+        let inserted = NewHotspot {
             id: hotspot.id.clone(),
             name: hotspot.name.clone(),
             original_name: hotspot.original_name.clone(),
@@ -263,13 +264,12 @@ async fn import_hotspots(
         }
         .insert(&mut tx, &trip.id)
         .await?;
+        added += usize::from(inserted);
     }
     touch_trip(&mut *tx, &trip.id).await?;
     tx.commit().await?;
 
-    Ok(Json(TripImportResponse {
-        added: to_add.len(),
-    }))
+    Ok(Json(TripImportResponse { added }))
 }
 
 async fn remove_hotspot(
@@ -609,14 +609,14 @@ async fn reset_name(
     Path((trip_id, hotspot_id)): Path<(String, String)>,
 ) -> AppResult<Json<Value>> {
     ensure_trip_editor(&state.db, &trip_id, &session.user_id).await?;
-    let hotspot = find_hotspot(&state.db, &trip_id, &hotspot_id)
+    find_hotspot(&state.db, &trip_id, &hotspot_id)
         .await?
         .ok_or_else(|| AppError::not_found("Hotspot not found"))?;
 
     let mut tx = crate::db::immediate(&state.db).await?;
     let result = sqlx::query!(
-        "UPDATE trip_hotspots SET name = COALESCE(?, name), original_name = '' WHERE trip_id = ? AND id = ?",
-        hotspot.original_name,
+        "UPDATE trip_hotspots SET name = COALESCE(NULLIF(original_name, ''), name), original_name = ''
+        WHERE trip_id = ? AND id = ?",
         trip_id,
         hotspot_id
     )

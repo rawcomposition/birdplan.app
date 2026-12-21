@@ -12,6 +12,7 @@ use regex::Regex;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
+use crate::config::{OUTBOUND_CONNECT_TIMEOUT, OUTBOUND_TIMEOUT};
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
 
@@ -32,7 +33,7 @@ where
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
         let bytes = Bytes::from_request(req, state)
             .await
-            .map_err(|err| AppError::internal(format!("Failed to read request body: {err}")))?;
+            .map_err(|err| AppError::new(err.status(), err.body_text()))?;
         parse_json(&bytes).map(JsonBody)
     }
 }
@@ -111,6 +112,21 @@ pub async fn not_found() -> Response {
     not_found_response()
 }
 
+// axum drops a handler when its client disconnects; Node ran every handler to the end, and
+// the multi-statement writes ported from it rely on that.
+pub async fn run_to_completion(request: Request, next: Next) -> Response {
+    match tokio::spawn(next.run(request)).await {
+        Ok(response) => response,
+        Err(err) => AppError::internal(format!("Request handler failed: {err}")).into_response(),
+    }
+}
+
+pub fn outbound_client() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .connect_timeout(OUTBOUND_CONNECT_TIMEOUT)
+        .timeout(OUTBOUND_TIMEOUT)
+}
+
 pub async fn method_not_allowed_as_not_found(request: Request, next: Next) -> Response {
     let response = next.run(request).await;
     if response.status() == StatusCode::METHOD_NOT_ALLOWED {
@@ -131,11 +147,6 @@ pub async fn cors(State(state): State<SharedState>, request: Request, next: Next
         .unwrap_or("")
         .to_string();
     let allowed_origin = origins.contains(&origin).then_some(origin);
-    let vary = request
-        .headers()
-        .get(header::VARY)
-        .cloned()
-        .unwrap_or(HeaderValue::from_static("Origin"));
     let is_preflight = request.method() == Method::OPTIONS;
     let requested_headers = request
         .headers()
@@ -161,7 +172,7 @@ pub async fn cors(State(state): State<SharedState>, request: Request, next: Next
     if let Some(origin) = allowed_origin.and_then(|o| HeaderValue::from_str(&o).ok()) {
         headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
     }
-    headers.insert(header::VARY, vary);
+    headers.append(header::VARY, HeaderValue::from_static("Origin"));
     if is_preflight {
         headers.insert(
             header::ACCESS_CONTROL_ALLOW_METHODS,

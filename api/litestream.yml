@@ -2,6 +2,10 @@ snapshot:
   interval: 24h
   retention: 336h
 
+shutdown-timeout: 50s
+
+heartbeat-url: ${LITESTREAM_HEARTBEAT_URL:-}
+
 dbs:
   - path: /data/birdplan.db
     replica:

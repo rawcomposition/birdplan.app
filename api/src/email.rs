@@ -125,6 +125,15 @@ pub async fn send_email(state: &AppState, email: Email<'_>) -> AppResult<()> {
     Ok(())
 }
 
+pub fn escape_html(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
 pub async fn send_invite_email(
     state: &AppState,
     trip_name: &str,
@@ -134,7 +143,9 @@ pub async fn send_invite_email(
 ) -> AppResult<()> {
     let subject = format!("{from_name} has invited you to join {trip_name}");
     let html = format!(
-        "Hello,<br /><br />{from_name} invited you to join their trip called '{trip_name}'.<br /><br /><a href=\"{url}\">Accept Invite</a><br /><br />This invite expires in {INVITE_EXPIRATION_DAYS} days."
+        "Hello,<br /><br />{} invited you to join their trip called '{}'.<br /><br /><a href=\"{url}\">Accept Invite</a><br /><br />This invite expires in {INVITE_EXPIRATION_DAYS} days.",
+        escape_html(from_name),
+        escape_html(trip_name)
     );
     send_email(
         state,

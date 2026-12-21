@@ -183,9 +183,12 @@ async fn accept_invite(
 
     if let Some(existing_id) = existing {
         if existing_id != pending.id {
-            sqlx::query!("DELETE FROM participants WHERE id = ?", pending.id)
-                .execute(&state.db)
-                .await?;
+            sqlx::query!(
+                "DELETE FROM participants WHERE id = ? AND status = 'pending'",
+                pending.id
+            )
+            .execute(&state.db)
+            .await?;
         }
     } else {
         let now = time::now();

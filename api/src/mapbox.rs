@@ -29,6 +29,12 @@ pub async fn get_travel_time(
     lat2: f64,
     lng2: f64,
 ) -> Option<TravelTime> {
+    if !method
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        return None;
+    }
     let url = format!(
         "https://api.mapbox.com/directions-matrix/v1/mapbox/{method}/{},{};{},{}",
         js_number_string(lng1),

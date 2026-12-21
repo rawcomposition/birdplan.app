@@ -20,6 +20,9 @@ use crate::models::trip::{CustomMarker, Hotspot, load_hotspots, load_markers, sa
 use crate::participants::load_editable_trip;
 use crate::state::SharedState;
 
+const MAX_EDIT_ATTEMPTS: usize = 3;
+const TRAVEL_METHODS: [&str; 3] = ["walking", "driving", "cycling"];
+
 pub fn router() -> Router<SharedState> {
     Router::new()
         .route("/reorder-days", patch(reorder_days))
@@ -176,7 +179,8 @@ fn distinct_count(values: &[Value]) -> usize {
 
 fn reorder_days_by_ids(days: &[Day], ids: Option<&Value>) -> Option<Vec<Day>> {
     let ids = ids?.as_array()?;
-    let is_same_set = distinct_count(ids) == days.len()
+    let is_same_set = ids.len() == days.len()
+        && distinct_count(ids) == days.len()
         && days
             .iter()
             .all(|day| ids.iter().any(|id| str_eq(Some(id), &day.id)));
@@ -324,13 +328,29 @@ fn move_location_between_days(
     Ok(days)
 }
 
-fn apply_travel_updates(days: &mut [Day], updates: &[(String, String, Option<TravelData>)]) {
-    for (day_id, location_id, travel) in updates {
-        for day in days.iter_mut().filter(|day| &day.id == day_id) {
-            for location in day.locations.iter_mut().filter(|it| &it.id == location_id) {
-                location.travel = travel.clone();
+fn apply_travel_updates(days: &mut [Day], updated_days: &[Day]) {
+    for updated in updated_days {
+        for day in days.iter_mut().filter(|day| day.id == updated.id) {
+            let same_stops = day
+                .locations
+                .iter()
+                .map(|it| &it.id)
+                .eq(updated.locations.iter().map(|it| &it.id));
+            if same_stops {
+                for (location, updated) in day.locations.iter_mut().zip(&updated.locations) {
+                    location.travel = updated.travel.clone();
+                }
             }
         }
+    }
+}
+
+fn ensure_travel_method(method: Option<&str>) -> AppResult<()> {
+    match method {
+        Some(method) if !method.is_empty() && !TRAVEL_METHODS.contains(&method) => Err(
+            AppError::bad_request("method must be walking, driving or cycling"),
+        ),
+        _ => Ok(()),
     }
 }
 
@@ -384,23 +404,40 @@ async fn trip_places(
     Ok((hotspots, markers))
 }
 
-async fn set_day_locations(
+async fn edit_day_locations(
     state: &SharedState,
     trip_id: &str,
     day_id: &str,
-    locations: Vec<ItineraryLocation>,
-) -> AppResult<()> {
-    let mut tx = crate::db::immediate(&state.db).await?;
-    let Some(mut itinerary) = find_itinerary(&mut *tx, trip_id).await? else {
-        return Ok(());
-    };
-    let Some(day) = itinerary.iter_mut().find(|day| day.id == day_id) else {
-        return Ok(());
-    };
-    day.locations = locations;
-    save_itinerary(&mut *tx, trip_id, &itinerary).await?;
-    tx.commit().await?;
-    Ok(())
+    day_ids: Option<&[String]>,
+    mut existing: Vec<Day>,
+    edit: impl Fn(&Day) -> AppResult<Vec<ItineraryLocation>>,
+) -> AppResult<Vec<Day>> {
+    for _ in 0..MAX_EDIT_ATTEMPTS {
+        let itinerary = densify_itinerary(&existing, day_ids);
+        let day = find_day(&itinerary, day_id)?.clone();
+        let locations = edit(&day)?;
+        let (hotspots, markers) = trip_places(state, trip_id).await?;
+        let edited = Day {
+            locations,
+            ..day.clone()
+        };
+        let updated = update_day_travel_times(state, &itinerary, &hotspots, &markers, edited).await;
+
+        let mut tx = crate::db::immediate(&state.db).await?;
+        let current = current_itinerary(&mut *tx, trip_id).await?;
+        let mut itinerary = densify_itinerary(&current, day_ids);
+        let unchanged_day = itinerary
+            .iter_mut()
+            .find(|it| it.id == day_id && it.locations == day.locations);
+        if let Some(unchanged_day) = unchanged_day {
+            unchanged_day.locations = updated.locations;
+            save_itinerary(&mut *tx, trip_id, &itinerary).await?;
+            tx.commit().await?;
+            return Ok(itinerary);
+        }
+        existing = current;
+    }
+    Err(MoveError::Conflict.into())
 }
 
 async fn reorder_days(
@@ -460,18 +497,8 @@ async fn move_location(
         .filter(|day| day.id == day_id || Some(day.id.as_str()) == to_day_id)
         .cloned()
         .map(|day| update_day_travel_times(&state, &itinerary, &hotspots, &markers, day));
-    let travel_updates: Vec<(String, String, Option<TravelData>)> =
-        futures::future::join_all(moved_days)
-            .await
-            .into_iter()
-            .flat_map(|day| {
-                let day_id = day.id;
-                day.locations
-                    .into_iter()
-                    .map(move |it| (day_id.clone(), it.id, it.travel))
-            })
-            .collect();
-    if travel_updates.is_empty() {
+    let updated_days = futures::future::join_all(moved_days).await;
+    if updated_days.iter().all(|day| day.locations.is_empty()) {
         return Ok(Json(ItineraryResponse { itinerary }));
     }
 
@@ -479,7 +506,7 @@ async fn move_location(
     let Some(mut itinerary) = find_itinerary(&mut *tx, &trip_id).await? else {
         return Ok(Json(ItineraryResponse { itinerary: vec![] }));
     };
-    apply_travel_updates(&mut itinerary, &travel_updates);
+    apply_travel_updates(&mut itinerary, &updated_days);
     save_itinerary(&mut *tx, &trip_id, &itinerary).await?;
     tx.commit().await?;
 
@@ -494,20 +521,11 @@ async fn reorder_locations(
 ) -> AppResult<Json<Value>> {
     let data: Option<ReorderLocationsInput> = parse_object(body)?;
     let trip = load_editable_trip(&state.db, &trip_id, &session.user_id).await?;
-    let day = find_day(&trip.itinerary.0, &day_id)?.clone();
-    let data = required(data)?;
-    let locations = reorder_locations_by_ids(&day.locations, data.ids.as_ref())?;
-
-    let (hotspots, markers) = trip_places(&state, &trip_id).await?;
-    let updated = update_day_travel_times(
-        &state,
-        &trip.itinerary.0,
-        &hotspots,
-        &markers,
-        Day { locations, ..day },
-    )
-    .await;
-    set_day_locations(&state, &trip_id, &day_id, updated.locations).await?;
+    let edit = |day: &Day| {
+        let data = required(data.as_ref())?;
+        reorder_locations_by_ids(&day.locations, data.ids.as_ref())
+    };
+    edit_day_locations(&state, &trip_id, &day_id, None, trip.itinerary.0, edit).await?;
     Ok(empty())
 }
 
@@ -548,28 +566,19 @@ async fn remove_location(
 ) -> AppResult<Json<Value>> {
     let data: Option<RemoveLocationInput> = parse_object(body)?;
     let trip = load_editable_trip(&state.db, &trip_id, &session.user_id).await?;
-    let day = find_day(&trip.itinerary.0, &day_id)?.clone();
-    let locations = if day.locations.is_empty() {
-        Vec::new()
-    } else {
-        let data = required(data)?;
-        day.locations
+    let edit = |day: &Day| {
+        if day.locations.is_empty() {
+            return Ok(Vec::new());
+        }
+        let data = required(data.as_ref())?;
+        Ok(day
+            .locations
             .iter()
             .filter(|it| !str_eq(data.id.as_ref(), &it.id))
             .cloned()
-            .collect()
+            .collect())
     };
-
-    let (hotspots, markers) = trip_places(&state, &trip_id).await?;
-    let updated = update_day_travel_times(
-        &state,
-        &trip.itinerary.0,
-        &hotspots,
-        &markers,
-        Day { locations, ..day },
-    )
-    .await;
-    set_day_locations(&state, &trip_id, &day_id, updated.locations).await?;
+    edit_day_locations(&state, &trip_id, &day_id, None, trip.itinerary.0, edit).await?;
     Ok(empty())
 }
 
@@ -631,37 +640,30 @@ async fn add_location(
     let data: AddLocationInput = parse_body(body)?;
     let trip = load_editable_trip(&state.db, &trip_id, &session.user_id).await?;
     let day_ids = day_ids(data.day_ids.as_ref());
-    let itinerary = densify_itinerary(&trip.itinerary.0, day_ids.as_deref());
-    let mut day = find_day(&itinerary, &day_id)?.clone();
-
-    let travel = match data.travel {
-        Some(Value::Null) | None => None,
-        Some(travel) => Some(serde_json::from_value::<TravelData>(travel)?),
+    let edit = |day: &Day| {
+        let travel = match data.travel.clone() {
+            Some(Value::Null) | None => None,
+            Some(travel) => Some(serde_json::from_value::<TravelData>(travel)?),
+        };
+        ensure_travel_method(travel.as_ref().and_then(|t| t.method.as_deref()))?;
+        let mut locations = day.locations.clone();
+        locations.push(ItineraryLocation {
+            id: cast_string(data.id.as_ref())?.unwrap_or_default(),
+            kind: cast_string(data.kind.as_ref())?.unwrap_or_default(),
+            location_id: cast_string(data.location_id.as_ref())?.unwrap_or_default(),
+            travel,
+        });
+        Ok(locations)
     };
-    day.locations.push(ItineraryLocation {
-        id: cast_string(data.id.as_ref())?.unwrap_or_default(),
-        kind: cast_string(data.kind.as_ref())?.unwrap_or_default(),
-        location_id: cast_string(data.location_id.as_ref())?.unwrap_or_default(),
-        travel,
-    });
-
-    let (hotspots, markers) = trip_places(&state, &trip_id).await?;
-    let updated_day = update_day_travel_times(&state, &itinerary, &hotspots, &markers, day).await;
-
-    let mut tx = crate::db::immediate(&state.db).await?;
-    let current = current_itinerary(&mut *tx, &trip_id).await?;
-    let itinerary: Vec<Day> = densify_itinerary(&current, day_ids.as_deref())
-        .into_iter()
-        .map(|day| {
-            if day.id == day_id {
-                updated_day.clone()
-            } else {
-                day
-            }
-        })
-        .collect();
-    save_itinerary(&mut *tx, &trip_id, &itinerary).await?;
-    tx.commit().await?;
+    let itinerary = edit_day_locations(
+        &state,
+        &trip_id,
+        &day_id,
+        day_ids.as_deref(),
+        trip.itinerary.0,
+        edit,
+    )
+    .await?;
 
     Ok(Json(ItineraryResponse { itinerary }))
 }
@@ -674,12 +676,15 @@ async fn calc_travel_time(
 ) -> AppResult<Json<Value>> {
     let data: Option<CalcTravelTimeInput> = parse_object(body)?;
     let trip = load_editable_trip(&state.db, &trip_id, &session.user_id).await?;
-    let day = find_day(&trip.itinerary.0, &day_id)?.clone();
-    let locations = if day.locations.is_empty() {
-        Vec::new()
-    } else {
-        let data = required(data)?;
-        day.locations
+    let edit = |day: &Day| {
+        if day.locations.is_empty() {
+            return Ok(Vec::new());
+        }
+        let data = required(data.as_ref())?;
+        let method = primitive_to_string(data.method.as_ref());
+        ensure_travel_method(method.as_deref())?;
+        Ok(day
+            .locations
             .iter()
             .map(|location| {
                 if !str_eq(data.id.as_ref(), &location.id) {
@@ -687,7 +692,7 @@ async fn calc_travel_time(
                 }
                 ItineraryLocation {
                     travel: Some(TravelData {
-                        method: primitive_to_string(data.method.as_ref()),
+                        method: method.clone(),
                         time: Some(0.0),
                         distance: Some(0.0),
                         location_id: Some(String::new()),
@@ -696,19 +701,9 @@ async fn calc_travel_time(
                     ..location.clone()
                 }
             })
-            .collect()
+            .collect())
     };
-
-    let (hotspots, markers) = trip_places(&state, &trip_id).await?;
-    let updated = update_day_travel_times(
-        &state,
-        &trip.itinerary.0,
-        &hotspots,
-        &markers,
-        Day { locations, ..day },
-    )
-    .await;
-    set_day_locations(&state, &trip_id, &day_id, updated.locations).await?;
+    edit_day_locations(&state, &trip_id, &day_id, None, trip.itinerary.0, edit).await?;
     Ok(empty())
 }
 
@@ -894,8 +889,7 @@ mod tests {
         let reordered = reorder_days_by_ids(&days, Some(&json!(["d2", "d1"]))).unwrap();
         assert_eq!(reordered[0].id, "d2");
         assert!(reorder_days_by_ids(&days, Some(&json!(["d2", "d3"]))).is_none());
-        let duplicated = reorder_days_by_ids(&days, Some(&json!(["d2", "d1", "d1"]))).unwrap();
-        assert_eq!(duplicated.len(), 3);
+        assert!(reorder_days_by_ids(&days, Some(&json!(["d2", "d1", "d1"]))).is_none());
         assert!(reorder_days_by_ids(&days, Some(&json!(["d2", "d1", 1]))).is_none());
         assert!(reorder_days_by_ids(&days, None).is_none());
     }
@@ -928,22 +922,40 @@ mod tests {
     }
 
     #[test]
-    fn applies_travel_updates_to_matching_locations() {
+    fn applies_travel_updates_to_days_with_the_same_stops() {
         let mut days = itinerary();
-        apply_travel_updates(
-            &mut days,
-            &[
-                ("d1".into(), "b".into(), None),
-                ("d1".into(), "c".into(), travel("LB", "walking", 1.0, 2.0)),
-                ("gone".into(), "a".into(), travel("LB", "walking", 1.0, 2.0)),
-            ],
-        );
+        let mut updated = days[0].clone();
+        updated.locations[1].travel = None;
+        updated.locations[2].travel = travel("LB", "walking", 1.0, 2.0);
+        let mut gone = updated.clone();
+        gone.id = "gone".into();
+        apply_travel_updates(&mut days, &[updated.clone(), gone]);
+        assert_eq!(days[0].locations[0].travel, None);
         assert_eq!(days[0].locations[1].travel, None);
         assert_eq!(
             days[0].locations[2].travel,
             travel("LB", "walking", 1.0, 2.0)
         );
-        assert_eq!(days[0].locations[0].travel, None);
+
+        let mut reordered = itinerary();
+        reordered[0].locations.swap(1, 2);
+        let before = reordered.clone();
+        apply_travel_updates(&mut reordered, &[updated]);
+        assert_eq!(reordered, before);
+    }
+
+    #[test]
+    fn travel_method_must_be_a_mapbox_profile() {
+        for method in [
+            None,
+            Some(""),
+            Some("walking"),
+            Some("driving"),
+            Some("cycling"),
+        ] {
+            assert!(ensure_travel_method(method).is_ok(), "{method:?}");
+        }
+        assert!(ensure_travel_method(Some("../../x?")).is_err());
     }
 
     #[tokio::test]

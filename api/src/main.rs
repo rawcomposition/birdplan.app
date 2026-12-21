@@ -1,4 +1,5 @@
 mod auth;
+mod check;
 mod config;
 mod db;
 mod email;
@@ -29,6 +30,7 @@ mod turnstile;
 mod users;
 mod utils;
 
+use std::future::IntoFuture;
 use std::io::IsTerminal;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -36,7 +38,7 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use tracing_subscriber::EnvFilter;
 
-use crate::config::Config;
+use crate::config::{Config, SHUTDOWN_DRAIN_TIMEOUT};
 use crate::state::AppState;
 use crate::storage::Storage;
 
@@ -51,6 +53,7 @@ struct Cli {
 enum Command {
     Serve,
     Migrate,
+    Check,
 }
 
 async fn serve(config: Config) -> Result<(), String> {
@@ -68,7 +71,9 @@ async fn serve(config: Config) -> Result<(), String> {
 
     let state = Arc::new(AppState {
         storage: Storage::from_config(&config),
-        http: reqwest::Client::new(),
+        http: http::outbound_client()
+            .build()
+            .map_err(|err| format!("Failed to build HTTP client: {err}"))?,
         db,
         config,
     });
@@ -81,24 +86,45 @@ async fn serve(config: Config) -> Result<(), String> {
         "Server is running on http://localhost:{}",
         state.config.port
     );
-    axum::serve(listener, routes::router(state.clone()))
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .map_err(|err| err.to_string())?;
+    let (drain_started, draining) = tokio::sync::oneshot::channel::<()>();
+    let server = axum::serve(listener, routes::router(state.clone()))
+        .with_graceful_shutdown(async move {
+            shutdown_signal().await;
+            let _ = drain_started.send(());
+        })
+        .into_future();
+    let drain_deadline = async {
+        let _ = draining.await;
+        tokio::time::sleep(SHUTDOWN_DRAIN_TIMEOUT).await;
+    };
+    tokio::select! {
+        result = server => result.map_err(|err| err.to_string())?,
+        () = drain_deadline => tracing::warn!(
+            "Requests still running {}s after the shutdown signal; closing anyway",
+            SHUTDOWN_DRAIN_TIMEOUT.as_secs()
+        ),
+    }
     state.db.close().await;
     Ok(())
 }
 
 async fn shutdown_signal() {
     let ctrl_c = async {
-        let _ = tokio::signal::ctrl_c().await;
+        if let Err(err) = tokio::signal::ctrl_c().await {
+            tracing::error!("Failed to listen for Ctrl-C: {err}");
+            std::future::pending::<()>().await;
+        }
     };
     #[cfg(unix)]
     let terminate = async {
-        if let Ok(mut signal) =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-        {
-            signal.recv().await;
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(err) => {
+                tracing::error!("Failed to listen for SIGTERM: {err}");
+                std::future::pending::<()>().await;
+            }
         }
     };
     #[cfg(not(unix))]
@@ -131,6 +157,7 @@ async fn main() -> ExitCode {
         Command::Migrate => db::migrate(&config.database_path)
             .await
             .map_err(|err| format!("Failed to migrate database: {err}")),
+        Command::Check => check::run(&config.database_path, &Storage::from_config(&config)).await,
     };
 
     match result {

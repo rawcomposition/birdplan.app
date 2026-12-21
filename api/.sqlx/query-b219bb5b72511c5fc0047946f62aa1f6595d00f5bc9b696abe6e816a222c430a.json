@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE trip_hotspots SET name = COALESCE(NULLIF(original_name, ''), name), original_name = ''\n        WHERE trip_id = ? AND id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "b219bb5b72511c5fc0047946f62aa1f6595d00f5bc9b696abe6e816a222c430a"
+}

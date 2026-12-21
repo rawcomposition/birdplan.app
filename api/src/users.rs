@@ -11,10 +11,12 @@ use crate::time;
 pub const DEFAULT_LIST_NAME: &str = "Favorites";
 
 static EMAIL_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^[^\s@]+@[^\s@]+\.[^\s@]+$").unwrap());
+    LazyLock::new(|| Regex::new(r"^[^\s\x{feff}@]+@[^\s\x{feff}@]+\.[^\s\x{feff}@]+$").unwrap());
 
 pub fn normalize_email(email: Option<&str>) -> String {
-    email.map(|e| e.trim().to_lowercase()).unwrap_or_default()
+    email
+        .map(|e| crate::js::trim(e).to_lowercase())
+        .unwrap_or_default()
 }
 
 pub fn is_valid_email(email: &str) -> bool {

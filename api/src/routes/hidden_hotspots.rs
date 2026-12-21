@@ -17,7 +17,7 @@ pub fn router() -> Router<SharedState> {
 }
 
 fn hotspot_id(raw: &str) -> AppResult<&str> {
-    let hotspot_id = raw.trim();
+    let hotspot_id = crate::js::trim(raw);
     if hotspot_id.is_empty() {
         return Err(AppError::bad_request("Hotspot ID is required"));
     }

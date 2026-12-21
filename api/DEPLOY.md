@@ -17,18 +17,20 @@ Enter these in the app's **Environment** tab. Dokploy writes them to `.env` next
 | `LITESTREAM_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
 | `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on the private bucket only, restricted to the server's IP address |
 | `LITESTREAM_PATH` | Optional, defaults to `db`. Folder inside the bucket |
+| `LITESTREAM_HEARTBEAT_URL` | Optional. A dead-man's-switch URL (for example a healthchecks.io check with a 15 minute grace period). Litestream requests it every 5 minutes, but only while replication is succeeding, so the check alerts when backups stop. Unset means no monitoring |
+| `LITESTREAM_ALLOW_EMPTY` | Leave unset. Set to `1` for a single deploy only to start a new, empty database on purpose (see below) |
 
-Leave `PORT` unset (the container listens on 5100) and do not set `DATABASE_PATH`; `start.sh` pins it to `/data/birdplan.db`, the path Litestream replicates. If `LITESTREAM_BUCKET` is empty the API runs without backups and logs a warning at startup. If it is set but the endpoint or keys are missing, the container refuses to start.
+Leave `PORT` unset (the container listens on 5100) and do not set `DATABASE_PATH`; `start.sh` pins it to `/data/birdplan.db`, the path Litestream replicates. With `NODE_ENV=production`, the container refuses to start when `LITESTREAM_BUCKET` is empty; without it (local use) the API runs without backups and logs a warning. If the bucket is set but the endpoint or keys are missing, the container refuses to start.
 
 ## First deploy
 
 1. In Dokploy, create a **Compose** app (type Docker Compose) from this repo and branch, with Compose Path `./api/docker-compose.yml`.
-2. Paste the environment variables.
+2. Paste the environment variables. With an empty volume and an empty bucket the container refuses to start, so either place the database on the volume first (the cutover) or set `LITESTREAM_ALLOW_EMPTY=1` for this one deploy (a trial run with no data).
 3. **Domains** tab: add the API domain for service `api`, container port `5100`, HTTPS on. Dokploy adds the Traefik labels and network itself.
 4. Deploy. The logs should show `Litestream: replicating /data/birdplan.db to bucket ...`, then `Server is running`.
 5. After the first write, check that objects appear under `<bucket>/db/` in R2.
 
-Redeploys are safe: Compose stops the old container (up to 60 seconds, so Litestream can upload its last changes) before starting the new one on the same volume.
+Redeploys are safe: Compose stops the old container (up to 60 seconds, so Litestream can upload its last changes) before starting the new one on the same volume. The budget inside those 60 seconds: the API gives in-flight requests 25 seconds (`SHUTDOWN_DRAIN_TIMEOUT`; outbound calls time out after 20), and Litestream allows 50 seconds in total for the API to exit and its final sync (`shutdown-timeout` in `litestream.yml`, 30 seconds by default).
 
 ## Restore on an empty volume
 
@@ -36,7 +38,7 @@ On every start, `start.sh` runs `litestream restore -if-db-not-exists -if-replic
 
 - The database file exists: nothing is restored.
 - The volume is empty and a replica exists: the latest copy is downloaded before the API opens it. This is how a new server, or a deleted volume, gets its data back.
-- The volume is empty and the replica path is empty: the API creates a new database. This should only happen on the very first deploy. Seeing `no matching backups found` on any later deploy means `LITESTREAM_BUCKET` or `LITESTREAM_PATH` is wrong: stop the app before anyone writes to the empty database.
+- The volume is empty and the replica path is empty: the container refuses to start, because this almost always means `LITESTREAM_BUCKET` or `LITESTREAM_PATH` is wrong. To start a new, empty database on purpose, set `LITESTREAM_ALLOW_EMPTY=1`, deploy once, then remove it. The cutover does not need it: the database copied from Mongo is placed on the volume before the first start.
 - R2 is unreachable or the keys are wrong: the container fails to start instead of starting empty.
 
 ## One writer per replica path
@@ -52,7 +54,7 @@ Two Litestream processes must never replicate to the same bucket and path at onc
 Litestream keeps 14 days of history (`snapshot.retention` in `litestream.yml`). A restore to time `T` returns the database as it was at a point at or slightly before `T`, to about the nearest minute. It never includes changes made after `T`.
 
 1. Pick a UTC time just before the mistake and pull that version to the laptop: `npm run db:pull -- --force --timestamp 2026-12-20T14:05:00Z`. Check it in a SQLite browser.
-2. If only a few rows need to come back, copy them over with SQL against the live database: `docker exec -it <container> sqlite3 /data/birdplan.db`.
+2. If only a few rows need to come back, copy them over with SQL against the live database: `docker exec -it <container> sqlite3 -cmd "PRAGMA foreign_keys=ON" -cmd ".timeout 5000" /data/birdplan.db`. The `sqlite3` CLI leaves foreign keys off by default; an orphaned row is logged as `Foreign key check failed` at the next start.
 3. To roll the whole database back, which loses everything written since `T`, run this on the server:
 
    ```sh
