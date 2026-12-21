@@ -274,7 +274,10 @@ export default function Mapbox({
           }
           mapboxAccessToken={import.meta.env.VITE_MAPBOX_KEY}
           interactiveLayerIds={clickableLayerIds}
+          dragRotate={false}
+          touchPitch={false}
           onLoad={(e) => {
+            e.target.touchZoomRotate.disableRotation();
             e.target.on("mousemove", (ev) => {
               const map = ev.target;
               if (map.isMoving()) return;
