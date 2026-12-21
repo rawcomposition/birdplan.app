@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT action, scope_type, scope_value, window_ms AS \"window_ms!\", count, expires_at\n        FROM rate_limits WHERE expires_at > ? ORDER BY count DESC LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "name": "action",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "name": "scope_type",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "scope_type"
+          }
+        }
+      },
+      {
+        "name": "scope_value",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "scope_value"
+          }
+        }
+      },
+      {
+        "name": "window_ms!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "window_ms"
+          }
+        }
+      },
+      {
+        "name": "count",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "count"
+          }
+        }
+      },
+      {
+        "name": "expires_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rate_limits",
+            "name": "expires_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "8cb3709603a401b22b09a73216d42efda9ecd39bab5e7d5184c0ba34d388a7e3"
+}

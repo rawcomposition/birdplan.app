@@ -53,6 +53,9 @@
 
   --color-star: var(--star);
 
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
 
@@ -109,6 +112,8 @@
     --warning: hsl(38 92% 50%);
     --warning-foreground: hsl(0 0% 100%);
     --star: hsl(48 96% 53%);
+    --chart-1: #257de0;
+    --chart-2: #f47230;
     --link: hsl(221 83% 53%);
     --border: hsl(220 13% 91%);
     --input: hsl(216 12% 84%);

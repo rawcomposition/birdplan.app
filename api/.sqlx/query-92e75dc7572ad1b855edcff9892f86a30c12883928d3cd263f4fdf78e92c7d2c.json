@@ -1,0 +1,105 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n            strftime('%Y-%m-%dT%H:%M:%fZ', (unixepoch(sampled_at) / ?1) * ?1, 'unixepoch') AS \"at!: String\",\n            AVG(cpu_percent) AS \"cpu_percent!: f64\",\n            MAX(cpu_percent) AS \"cpu_peak_percent!: f64\",\n            AVG(process_cpu_percent) AS \"process_cpu_percent!: f64\",\n            AVG(load_1m) AS \"load_average: f64\",\n            CAST(AVG(memory_used_bytes) AS INTEGER) AS \"memory_used_bytes!: i64\",\n            MAX(memory_total_bytes) AS \"memory_total_bytes!: i64\",\n            CAST(AVG(process_memory_bytes) AS INTEGER) AS \"process_memory_bytes!: i64\",\n            CAST(AVG(disk_used_bytes) AS INTEGER) AS \"disk_used_bytes: i64\",\n            MAX(disk_total_bytes) AS \"disk_total_bytes: i64\",\n            CAST(AVG(database_bytes) AS INTEGER) AS \"database_bytes!: i64\",\n            AVG(network_rx_bytes_per_sec) AS \"network_rx_bytes_per_sec!: f64\",\n            AVG(network_tx_bytes_per_sec) AS \"network_tx_bytes_per_sec!: f64\"\n        FROM system_samples\n        WHERE sampled_at >= ?2\n        GROUP BY unixepoch(sampled_at) / ?1\n        ORDER BY unixepoch(sampled_at) / ?1",
+  "describe": {
+    "columns": [
+      {
+        "name": "at!: String",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "cpu_percent!: f64",
+        "ordinal": 1,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "cpu_peak_percent!: f64",
+        "ordinal": 2,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "process_cpu_percent!: f64",
+        "ordinal": 3,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "load_average: f64",
+        "ordinal": 4,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "memory_used_bytes!: i64",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "memory_total_bytes!: i64",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "process_memory_bytes!: i64",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "disk_used_bytes: i64",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "disk_total_bytes: i64",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "database_bytes!: i64",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "network_rx_bytes_per_sec!: f64",
+        "ordinal": 11,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "network_tx_bytes_per_sec!: f64",
+        "ordinal": 12,
+        "type_info": "Float",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "92e75dc7572ad1b855edcff9892f86a30c12883928d3cd263f4fdf78e92c7d2c"
+}

@@ -1,11 +1,12 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import clsx from "clsx";
 import { AdminDashboard, AdminDashboardUser, AdminDashboardLog, GenerateMagicLinkResponse } from "@birdplan/shared";
+import AdminServer from "components/AdminServer";
 import DashboardPage from "components/DashboardPage";
 import Icon from "components/Icon";
 import { Spinner } from "components/ui/spinner";
@@ -22,6 +23,8 @@ import { useUser } from "hooks/useUser";
 import { useModal } from "stores/modals";
 
 dayjs.extend(relativeTime);
+
+const tabs = ["users", "logs", "server"] as const;
 
 type SortKey = "lastActiveAt" | "lastAuthenticatedAt" | "createdAt";
 
@@ -136,6 +139,8 @@ export default function Admin() {
   const { user, loading } = useUser();
   const [sortKey, setSortKey] = React.useState<SortKey>("lastActiveAt");
   const [sortDir, setSortDir] = React.useState<"asc" | "desc">("desc");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = tabs.find((value) => value === searchParams.get("tab")) ?? "users";
 
   const { data, isLoading, error, refetch } = useQuery<AdminDashboard>({
     queryKey: ["/admin"],
@@ -197,14 +202,16 @@ export default function Admin() {
                 </Card>
               </div>
 
-              <Tabs defaultValue="users">
+              <Tabs
+                value={tab}
+                onValueChange={(value) => setSearchParams(value === "users" ? {} : { tab: value }, { replace: true })}
+              >
                 <TabsList className="mb-4 border-b border-border">
-                  <TabsTrigger value="users" className="px-4 capitalize">
-                    users
-                  </TabsTrigger>
-                  <TabsTrigger value="logs" className="px-4 capitalize">
-                    logs
-                  </TabsTrigger>
+                  {tabs.map((value) => (
+                    <TabsTrigger key={value} value={value} className="px-4 capitalize">
+                      {value}
+                    </TabsTrigger>
+                  ))}
                 </TabsList>
 
                 <TabsContent value="users">
@@ -272,31 +279,35 @@ export default function Admin() {
                 </TabsContent>
 
                 <TabsContent value="logs">
-                <Card className="overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="border-b border-border bg-muted text-muted-foreground">
-                        <tr>
-                          <th className="px-4 py-3 text-left font-medium">Type</th>
-                          <th className="px-4 py-3 text-left font-medium">Details</th>
-                          <th className="px-4 py-3 text-left font-medium">When</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {(data.logs || []).map((log) => (
-                          <LogRow key={log._id} log={log} />
-                        ))}
-                        {(data.logs || []).length === 0 && (
+                  <Card className="overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead className="border-b border-border bg-muted text-muted-foreground">
                           <tr>
-                            <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">
-                              No logs yet
-                            </td>
+                            <th className="px-4 py-3 text-left font-medium">Type</th>
+                            <th className="px-4 py-3 text-left font-medium">Details</th>
+                            <th className="px-4 py-3 text-left font-medium">When</th>
                           </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {(data.logs || []).map((log) => (
+                            <LogRow key={log._id} log={log} />
+                          ))}
+                          {(data.logs || []).length === 0 && (
+                            <tr>
+                              <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">
+                                No logs yet
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="server">
+                  <AdminServer />
                 </TabsContent>
               </Tabs>
             </>

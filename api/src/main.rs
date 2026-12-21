@@ -14,6 +14,7 @@ mod kml;
 mod log;
 mod magic_link;
 mod mapbox;
+mod metrics;
 mod models;
 mod notify;
 mod openbirding;
@@ -64,6 +65,7 @@ async fn serve(config: Config) -> Result<(), String> {
         .await
         .map_err(|err| format!("Failed to open database: {err}"))?;
     db::spawn_cleanup(db.clone());
+    metrics::spawn_sampler(db.clone(), &config.database_path);
 
     if config.cors_origins.is_none() {
         tracing::error!("CORS_ORIGINS is not set");

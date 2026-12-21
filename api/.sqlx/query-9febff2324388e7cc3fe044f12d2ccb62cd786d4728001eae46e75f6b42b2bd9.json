@@ -1,0 +1,170 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n            sampled_at AS at,\n            cpu_percent,\n            cpu_percent AS cpu_peak_percent,\n            process_cpu_percent,\n            load_1m AS load_average,\n            memory_used_bytes,\n            memory_total_bytes,\n            process_memory_bytes,\n            disk_used_bytes,\n            disk_total_bytes,\n            database_bytes,\n            network_rx_bytes_per_sec,\n            network_tx_bytes_per_sec\n        FROM system_samples ORDER BY sampled_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "at",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "sampled_at"
+          }
+        }
+      },
+      {
+        "name": "cpu_percent",
+        "ordinal": 1,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "cpu_percent"
+          }
+        }
+      },
+      {
+        "name": "cpu_peak_percent",
+        "ordinal": 2,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "cpu_percent"
+          }
+        }
+      },
+      {
+        "name": "process_cpu_percent",
+        "ordinal": 3,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "process_cpu_percent"
+          }
+        }
+      },
+      {
+        "name": "load_average",
+        "ordinal": 4,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "load_1m"
+          }
+        }
+      },
+      {
+        "name": "memory_used_bytes",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "memory_used_bytes"
+          }
+        }
+      },
+      {
+        "name": "memory_total_bytes",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "memory_total_bytes"
+          }
+        }
+      },
+      {
+        "name": "process_memory_bytes",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "process_memory_bytes"
+          }
+        }
+      },
+      {
+        "name": "disk_used_bytes",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "disk_used_bytes"
+          }
+        }
+      },
+      {
+        "name": "disk_total_bytes",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "disk_total_bytes"
+          }
+        }
+      },
+      {
+        "name": "database_bytes",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "database_bytes"
+          }
+        }
+      },
+      {
+        "name": "network_rx_bytes_per_sec",
+        "ordinal": 11,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "network_rx_bytes_per_sec"
+          }
+        }
+      },
+      {
+        "name": "network_tx_bytes_per_sec",
+        "ordinal": 12,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "system_samples",
+            "name": "network_tx_bytes_per_sec"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9febff2324388e7cc3fe044f12d2ccb62cd786d4728001eae46e75f6b42b2bd9"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR REPLACE INTO system_samples (\n            sampled_at, cpu_percent, process_cpu_percent, load_1m, memory_used_bytes,\n            memory_total_bytes, process_memory_bytes, disk_used_bytes, disk_total_bytes,\n            database_bytes, network_rx_bytes_per_sec, network_tx_bytes_per_sec\n        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 12
+    },
+    "nullable": []
+  },
+  "hash": "e4bad68f9f6d3c035579debe7b9c7934986d24043ebce29ff1813ee21fb94ef2"
+}

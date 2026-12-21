@@ -41,6 +41,7 @@
     "react-router-dom": "^7.18.0",
     "react-select": "^5.7.0",
     "react-textarea-autosize": "^8.4.1",
+    "recharts": "^3.8.0",
     "shadcn": "^4.11.0",
     "tailwind-merge": "^3.6.0",
     "terra-draw": "^1.40.0",

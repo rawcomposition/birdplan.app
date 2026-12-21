@@ -305,6 +305,19 @@ export const formatDistance = (meters: number, metric: boolean = !usesMiles()) =
   return `${rounded} ${units}`;
 };
 
+const byteUnits = ["B", "KB", "MB", "GB", "TB"];
+
+export const byteScale = (bytes: number) => {
+  const index = Math.min(byteUnits.length - 1, Math.max(0, Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024))));
+  return { unit: byteUnits[index], divisor: 1024 ** index };
+};
+
+export const formatBytes = (bytes: number) => {
+  const { unit, divisor } = byteScale(bytes);
+  const value = bytes / divisor;
+  return `${value >= 100 || unit === "B" ? Math.round(value) : value.toFixed(1)} ${unit}`;
+};
+
 export function getRandomItemsFromArray(arr: any[], count: number): any[] {
   const result: string[] = [];
 

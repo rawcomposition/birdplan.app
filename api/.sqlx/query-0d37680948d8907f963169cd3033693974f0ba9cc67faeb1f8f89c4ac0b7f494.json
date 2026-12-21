@@ -1,0 +1,28 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT 'users' AS \"name!: String\", COUNT(*) AS \"rows!: i64\" FROM users\n        UNION ALL SELECT 'sessions', COUNT(*) FROM sessions\n        UNION ALL SELECT 'trips', COUNT(*) FROM trips\n        UNION ALL SELECT 'trip_hotspots', COUNT(*) FROM trip_hotspots\n        UNION ALL SELECT 'trip_markers', COUNT(*) FROM trip_markers\n        UNION ALL SELECT 'participants', COUNT(*) FROM participants\n        UNION ALL SELECT 'saved_hotspots', COUNT(*) FROM saved_hotspots\n        UNION ALL SELECT 'hotspot_lists', COUNT(*) FROM hotspot_lists\n        UNION ALL SELECT 'hidden_hotspots', COUNT(*) FROM hidden_hotspots\n        UNION ALL SELECT 'integration_tokens', COUNT(*) FROM integration_tokens\n        UNION ALL SELECT 'magic_links', COUNT(*) FROM magic_links\n        UNION ALL SELECT 'otp_codes', COUNT(*) FROM otp_codes\n        UNION ALL SELECT 'rate_limits', COUNT(*) FROM rate_limits\n        UNION ALL SELECT 'logs', COUNT(*) FROM logs\n        UNION ALL SELECT 'system_samples', COUNT(*) FROM system_samples",
+  "describe": {
+    "columns": [
+      {
+        "name": "name!: String",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "rows!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "0d37680948d8907f963169cd3033693974f0ba9cc67faeb1f8f89c4ac0b7f494"
+}

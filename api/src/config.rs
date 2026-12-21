@@ -39,6 +39,24 @@ pub mod rate_limits {
     pub const OTP_NOT_RECEIVED_IP: &[RateRule] = &[rule(10, HOUR)];
     pub const REDEEM_MAGIC_LINK_IP: &[RateRule] = &[rule(20, 10 * MINUTE)];
     pub const INVITE_USER: &[RateRule] = &[rule(30, HOUR), rule(60, 24 * HOUR)];
+
+    pub fn limit_for(action: &str, scope_type: &str, window_ms: i64) -> Option<i64> {
+        let rules = match (action, scope_type) {
+            ("request_code", "email") => REQUEST_CODE_EMAIL,
+            ("request_code", "ip" | "userId") => REQUEST_CODE_IP,
+            ("verify_code", "email") => VERIFY_CODE_EMAIL,
+            ("verify_code", "ip") => VERIFY_CODE_IP,
+            ("otp_not_received", "email") => OTP_NOT_RECEIVED_EMAIL,
+            ("otp_not_received", "ip") => OTP_NOT_RECEIVED_IP,
+            ("redeem_magic_link", "ip") => REDEEM_MAGIC_LINK_IP,
+            ("invite", "user") => INVITE_USER,
+            _ => return None,
+        };
+        rules
+            .iter()
+            .find(|rule| rule.window_ms == window_ms)
+            .map(|rule| rule.limit)
+    }
 }
 
 #[derive(Clone)]
@@ -114,5 +132,24 @@ impl Config {
             s3_public_url: non_empty_env("S3_PUBLIC_URL")
                 .map(|url| url.trim_end_matches('/').to_string()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rate_limits;
+
+    #[test]
+    fn finds_the_limit_for_a_window() {
+        assert_eq!(
+            rate_limits::limit_for("request_code", "email", 30_000),
+            Some(2)
+        );
+        assert_eq!(
+            rate_limits::limit_for("request_code", "userId", 3_600_000),
+            Some(10)
+        );
+        assert_eq!(rate_limits::limit_for("request_code", "email", 1), None);
+        assert_eq!(rate_limits::limit_for("unknown", "ip", 3_600_000), None);
     }
 }
