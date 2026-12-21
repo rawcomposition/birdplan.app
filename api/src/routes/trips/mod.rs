@@ -716,7 +716,7 @@ async fn create_trip(
             bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y, itinerary,
             start_date, end_date, start_month, end_month, img_url, target_stars, target_notes,
             share_code, share_code_created_at, created_at, updated_at)
-        VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, '[]', '{}', NULL, NULL, ?, ?)",
+        VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, '[]', '{}', NULL, NULL, ?, ?)",
         id,
         session.user_id,
         owner_name,
