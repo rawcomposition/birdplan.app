@@ -10,7 +10,7 @@ import RecentSpeciesList from "components/RecentSpeciesList";
 import HotspotStats from "components/HotspotStats";
 import RecentChecklistList from "components/RecentChecklistList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "components/ui/tabs";
-import InputNotes from "components/InputNotes";
+import InlineNotes from "components/InlineNotes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
 import HotspotTargets from "components/HotspotTargets";
@@ -201,7 +201,14 @@ export default function Hotspot({ hotspot, species }: Props) {
         <HotspotFavs hotspotId={id} />
 
         {isSaved && (
-          <InputNotes key={id} value={notes} onBlur={(value) => saveNotesMutation.mutate({ notes: value })} />
+          <InlineNotes
+            key={id}
+            value={notes}
+            onSave={(value) => saveNotesMutation.mutate({ notes: value })}
+            canEdit={canEdit}
+            variant="boxed"
+            className="mt-4"
+          />
         )}
         <Tabs value={tab} onValueChange={(value) => setTab(value as string)}>
           <div className="-mx-4 sm:-mx-6 mb-3">

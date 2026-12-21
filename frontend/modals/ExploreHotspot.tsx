@@ -8,7 +8,7 @@ import RecentSpeciesList from "components/RecentSpeciesList";
 import HotspotStats from "components/HotspotStats";
 import RecentChecklistList from "components/RecentChecklistList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "components/ui/tabs";
-import InputNotes from "components/InputNotes";
+import InlineNotes from "components/InlineNotes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
 import HotspotTargets from "components/HotspotTargets";
@@ -244,7 +244,14 @@ export default function ExploreHotspot({ hotspotId, lat, lng, species }: Props) 
           checklistsTotal={checklistsTotal ?? undefined}
         />
 
-        <InputNotes key={hotspotId} value={saved?.notes} canEdit onBlur={handleNotes} />
+        <InlineNotes
+          key={hotspotId}
+          value={saved?.notes}
+          onSave={handleNotes}
+          canEdit
+          variant="boxed"
+          className="mt-4"
+        />
         <Tabs value={tab} onValueChange={(value) => setTab(value as string)}>
           <div className="-mx-4 sm:-mx-6 mb-3">
             <TabsList className="mt-6 bg-gray-100 px-6">

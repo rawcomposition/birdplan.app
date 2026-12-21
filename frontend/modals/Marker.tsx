@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import useTripMutation from "hooks/useTripMutation";
 import { CustomMarker, MarkerUpdateInput } from "@birdplan/shared";
 import DirectionsButton from "components/DirectionsButton";
-import InputNotes from "components/InputNotes";
+import InlineNotes from "components/InlineNotes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
 import KebabMenuTrigger from "components/KebabMenuTrigger";
 import { getGooglePlaceUrl, getPlaceImage } from "lib/helpers";
@@ -172,10 +172,13 @@ export default function Marker({
               </DropdownMenu>
             </div>
             <ItineraryDays locationId={marker.id} type="marker" className="mt-4 mb-4" />
-            <InputNotes
-              value={marker.notes}
-              onBlur={(value) => saveNotesMutation.mutate({ notes: value })}
+            <InlineNotes
               key={marker.id}
+              value={marker.notes}
+              onSave={(value) => saveNotesMutation.mutate({ notes: value })}
+              canEdit={canEdit}
+              variant="boxed"
+              className="mt-4"
             />
           </div>
         </Body>
