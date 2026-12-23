@@ -243,7 +243,6 @@ fn reorder_locations_by_ids(
 enum MoveError {
     DayNotFound,
     LocationNotFound,
-    AlreadyOnDay,
     Conflict,
 }
 
@@ -252,7 +251,6 @@ impl From<MoveError> for AppError {
         match err {
             MoveError::DayNotFound => AppError::not_found("Day not found"),
             MoveError::LocationNotFound => AppError::not_found("Location not found"),
-            MoveError::AlreadyOnDay => AppError::bad_request("This place is already on that day"),
             MoveError::Conflict => AppError::new(
                 StatusCode::CONFLICT,
                 "The itinerary changed. Please try again.",
@@ -272,7 +270,7 @@ fn move_location_between_days(
     let itinerary = densify_itinerary(existing, day_ids);
     let from_day = itinerary.iter().find(|day| day.id == day_id);
     let to_day = to_day_id.and_then(|to| itinerary.iter().find(|day| day.id == to));
-    let (Some(from_day), Some(to_day), Some(to_day_id)) = (from_day, to_day, to_day_id) else {
+    let (Some(from_day), Some(_), Some(to_day_id)) = (from_day, to_day, to_day_id) else {
         return Err(MoveError::DayNotFound);
     };
 
@@ -281,13 +279,6 @@ fn move_location_between_days(
         .iter()
         .find(|location| str_eq(id, &location.id))
         .ok_or(MoveError::LocationNotFound)?;
-    if to_day
-        .locations
-        .iter()
-        .any(|it| it.location_id == location.location_id)
-    {
-        return Err(MoveError::AlreadyOnDay);
-    }
 
     let mut days = existing.to_vec();
     let missing_days = &itinerary[existing.len()..];
@@ -302,13 +293,7 @@ fn move_location_between_days(
     let can_move = days
         .iter()
         .any(|day| day.id == day_id && day.locations.iter().any(|it| it.id == location.id))
-        && days.iter().any(|day| {
-            day.id == to_day_id
-                && !day
-                    .locations
-                    .iter()
-                    .any(|it| it.location_id == location.location_id)
-        });
+        && days.iter().any(|day| day.id == to_day_id);
     if !can_move {
         return Err(MoveError::Conflict);
     }
@@ -792,6 +777,15 @@ mod tests {
     }
 
     #[test]
+    fn moves_to_a_day_that_already_has_the_place() {
+        let mut days = itinerary();
+        days[1].locations.push(location("z", "LA"));
+        let moved = mv(&days, "a", "d2", json!(0)).unwrap();
+        assert_eq!(ids(&moved[0]), vec!["b", "c"]);
+        assert_eq!(ids(&moved[1]), vec!["a", "x", "y", "z"]);
+    }
+
+    #[test]
     fn move_creates_missing_target_day() {
         let day_ids: Vec<String> = ["d1", "d2", "d3"].map(String::from).to_vec();
         let days = move_location_between_days(
@@ -833,9 +827,6 @@ mod tests {
             mv(&itinerary(), "zzz", "d2", json!(0)),
             Err(MoveError::LocationNotFound)
         );
-        let mut days = itinerary();
-        days[1].locations.push(location("z", "LA"));
-        assert_eq!(mv(&days, "a", "d2", json!(0)), Err(MoveError::AlreadyOnDay));
         assert_eq!(
             move_location_between_days(&itinerary(), None, "d1", Some(&json!(1)), Some("d2"), 0),
             Err(MoveError::LocationNotFound)

@@ -135,9 +135,6 @@ export default function useItineraryDnd(tripDays: Day[]) {
     const toDayId = isOverDay ? String(over.id) : findDayId(String(over.id));
     if (!fromDayId || !toDayId || fromDayId === toDayId) return;
 
-    const locationId = stops.get(id)?.locationId;
-    if (layout[toDayId].some((it) => stops.get(it)?.locationId === locationId)) return;
-
     const target = layout[toDayId];
     let index = dayPosition(toDayId) > dayPosition(fromDayId) ? 0 : target.length;
     if (!isOverDay) {

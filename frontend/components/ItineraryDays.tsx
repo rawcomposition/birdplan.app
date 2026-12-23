@@ -3,8 +3,8 @@ import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "components/ui/dropdown-menu";
 import Icon from "components/Icon";
@@ -27,10 +27,9 @@ export default function ItineraryDays({ locationId, type, className }: Props) {
   const { trip, canEdit } = useTrip();
   const days = getTripDays(trip);
   const dayIds = days.map((it) => it.id);
-  const scheduledDays = days.flatMap((day, index) => {
-    const entry = day.locations?.find((loc) => loc.locationId === locationId);
-    return entry ? [{ day, dayIndex: index, entry }] : [];
-  });
+  const visits = days.flatMap((day, dayIndex) =>
+    (day.locations || []).filter((loc) => loc.locationId === locationId).map((entry) => ({ day, dayIndex, entry }))
+  );
 
   if (!canEdit || !days.length) return null;
 
@@ -41,16 +40,16 @@ export default function ItineraryDays({ locationId, type, className }: Props) {
         className
       )}
     >
-      {scheduledDays.map(({ day, dayIndex, entry }) => (
-        <ScheduledDayChip key={day.id} day={day} dayIndex={dayIndex} entry={entry} />
+      {visits.map(({ day, dayIndex, entry }) => (
+        <VisitChip key={entry.id} day={day} dayIndex={dayIndex} entry={entry} />
       ))}
-      {!scheduledDays.length && <span className="text-[13px] font-medium text-muted-foreground">No scheduled visits</span>}
+      {!visits.length && <span className="text-[13px] font-medium text-muted-foreground">No scheduled visits</span>}
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <Button
               size="icon"
-              aria-label={scheduledDays.length ? "Schedule another day" : "Schedule a visit"}
+              aria-label={visits.length ? "Schedule another visit" : "Schedule a visit"}
               className="ml-auto size-7 bg-green-700 shadow-xs hover:bg-green-800"
             >
               <Icon name="plus" />
@@ -59,7 +58,7 @@ export default function ItineraryDays({ locationId, type, className }: Props) {
         />
         <DropdownMenuContent align="start" className="min-w-[200px]">
           {days.map((day, index) => (
-            <ItineraryDayToggle key={day.id} day={day} dayIndex={index} dayIds={dayIds} locationId={locationId} type={type} />
+            <AddVisitItem key={day.id} day={day} dayIndex={index} dayIds={dayIds} locationId={locationId} type={type} />
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -70,13 +69,13 @@ export default function ItineraryDays({ locationId, type, className }: Props) {
 const formatDayLabel = (startDate: string | null | undefined, dayIndex: number) =>
   startDate ? dayjs(startDate).add(dayIndex, "day").format("ddd, MMM D") : `Day ${dayIndex + 1}`;
 
-type ScheduledDayChipProps = {
+type VisitChipProps = {
   day: Day;
   dayIndex: number;
   entry: NonNullable<Day["locations"]>[number];
 };
 
-function ScheduledDayChip({ day, dayIndex, entry }: ScheduledDayChipProps) {
+function VisitChip({ day, dayIndex, entry }: VisitChipProps) {
   const { trip } = useTrip();
   const label = formatDayLabel(trip?.startDate, dayIndex);
 
@@ -107,7 +106,7 @@ function ScheduledDayChip({ day, dayIndex, entry }: ScheduledDayChipProps) {
   );
 }
 
-type ItineraryDayToggleProps = {
+type AddVisitItemProps = {
   day: Day;
   dayIndex: number;
   dayIds: string[];
@@ -115,9 +114,8 @@ type ItineraryDayToggleProps = {
   type: LocationType;
 };
 
-function ItineraryDayToggle({ day, dayIndex, dayIds, locationId, type }: ItineraryDayToggleProps) {
+function AddVisitItem({ day, dayIndex, dayIds, locationId, type }: AddVisitItemProps) {
   const { trip } = useTrip();
-  const entry = day.locations?.find((loc) => loc.locationId === locationId);
   const date = trip?.startDate ? dayjs(trip.startDate).add(dayIndex, "day").format("ddd, MMM D") : "";
 
   const addMutation = useTripMutation<
@@ -140,36 +138,15 @@ function ItineraryDayToggle({ day, dayIndex, dayIds, locationId, type }: Itinera
     reconcile: (old, response) => ({ ...old, itinerary: response.itinerary }),
   });
 
-  const removeMutation = useTripMutation<{ id: string }>({
-    url: `/trips/${trip?._id}/itinerary/${day.id}/remove-location`,
-    method: "PATCH",
-    updateCache: (old, input) => ({
-      ...old,
-      itinerary: getTripDays(old).map((it) =>
-        it.id === day.id ? { ...it, locations: it.locations?.filter((loc) => loc.id !== input.id) || [] } : it
-      ),
-    }),
-  });
-
-  const onCheckedChange = (checked: boolean) => {
-    if (checked) {
-      addMutation.mutate({ type, locationId, id: nanoId(6), dayIds });
-    } else if (entry) {
-      removeMutation.mutate({ id: entry.id });
-    }
-  };
-
   return (
-    <DropdownMenuCheckboxItem
-      checked={!!entry}
-      onCheckedChange={onCheckedChange}
-      closeOnClick
-      disabled={addMutation.isPending || removeMutation.isPending}
+    <DropdownMenuItem
+      onClick={() => addMutation.mutate({ type, locationId, id: nanoId(6), dayIds })}
+      disabled={addMutation.isPending}
     >
       <span className="truncate">
         Day {dayIndex + 1}
         {date && <span className="text-muted-foreground"> · {date}</span>}
       </span>
-    </DropdownMenuCheckboxItem>
+    </DropdownMenuItem>
   );
 }

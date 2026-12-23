@@ -120,20 +120,19 @@ export default function ItineraryDay({ day, dayIndex, dayIds, dragHandle, dragDi
   const [addQuery, setAddQuery] = React.useState("");
   const matchesLocation = useLocationFilter();
 
-  const addedIds = new Set((locations || []).map((it) => it.locationId));
   const addOptions: AddOption[] = [
     ...(trip?.markers
-      .filter((it) => !addedIds.has(it.id))
+      .slice()
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((m) => ({ id: m.id, name: m.name, type: "marker" as const, image: getLocationImage(m) })) ?? []),
     ...(trip?.hotspots
-      .filter((it) => !addedIds.has(it.id))
+      .slice()
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((h) => ({ id: h.id, name: h.name, type: "hotspot" as const, image: getLocationImage(h) })) ?? []),
   ];
 
   const addOptionsEmpty =
-    trip?.hotspots.length || trip?.markers.length ? "No more places to add" : "Save places from the Places tab first";
+    trip?.hotspots.length || trip?.markers.length ? "No matching places" : "Save places from the Places tab first";
 
   return (
     <section className="print:break-inside-avoid">
