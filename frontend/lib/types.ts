@@ -6,6 +6,7 @@ export type Marker = {
   lng: number;
   id: string;
   shade?: number;
+  species?: number;
   lastSeenAge?: LastSeenAge;
   deleted?: boolean;
 };

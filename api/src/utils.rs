@@ -72,7 +72,7 @@ struct RegionInfo {
     bounds: Bounds,
 }
 
-fn is_region_code(region: &str) -> bool {
+pub fn is_region_code(region: &str) -> bool {
     !region.is_empty()
         && region
             .bytes()

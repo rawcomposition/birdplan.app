@@ -53,7 +53,7 @@ Two Litestream processes must never replicate to the same bucket and path at onc
 
 Litestream keeps 14 days of history (`snapshot.retention` in `litestream.yml`). A restore to time `T` returns the database as it was at a point at or slightly before `T`, to about the nearest minute. It never includes changes made after `T`.
 
-1. Pick a UTC time just before the mistake and pull that version to the laptop: `npm run db:pull -- --timestamp 2026-12-20T14:05:00Z`. Check it in a SQLite browser.
+1. Pick a UTC time just before the mistake and pull that version to the laptop: `npm run db:pull -- --timestamp 2026-12-20T14:05:00Z`. This replaces the local dev database (see below). Check it in a SQLite browser.
 2. If only a few rows need to come back, copy them over with SQL against the live database: `docker exec -it <container> sqlite3 -cmd "PRAGMA foreign_keys=ON" -cmd ".timeout 5000" /data/birdplan.db`. The `sqlite3` CLI leaves foreign keys off by default; an orphaned row is logged as `Foreign key check failed` at the next start.
 3. To roll the whole database back, which loses everything written since `T`, run this on the server:
 
@@ -76,11 +76,15 @@ Litestream keeps 14 days of history (`snapshot.retention` in `litestream.yml`). 
 Add the `LITESTREAM_*` variables to `api/.env` (with the read-only token), or export them, then from the repo root:
 
 ```sh
-npm run db:pull                                         # latest copy to api/data/prod.db, replacing the previous pull
+npm run db:pull                                         # latest copy to api/data/birdplan.db, the local dev database
 npm run db:pull -- --timestamp 2026-12-20T14:05:00Z
 ```
 
-It runs `litestream restore` with `api/litestream.yml`, through the `litestream/litestream` Docker image of the version pinned in `Dockerfile` (or a `litestream` 0.5.x binary on `PATH` when Docker is not installed), and checks the copy's integrity. `api/data/` is git-ignored. Open the file in TablePlus, Beekeeper Studio or DB Browser for SQLite; it is a copy, so nothing done to it reaches production. Each pull also proves that restores work.
+It runs `litestream restore` with `api/litestream.yml`, through the `litestream/litestream` Docker image of the version pinned in `Dockerfile` (or a `litestream` 0.5.x binary on `PATH` when Docker is not installed), and checks the copy's integrity. `api/data/` is git-ignored.
+
+The pull replaces the database `npm run dev` uses, so it refuses to run while the local API or a SQLite browser has the file open. Anything that exists only in the local database is lost. Any newer local migrations are applied the next time the API starts.
+
+Open the file in TablePlus, Beekeeper Studio or DB Browser for SQLite; it is a copy, so nothing done to it reaches production. Each pull also proves that restores work.
 
 ## Upgrading Litestream
 

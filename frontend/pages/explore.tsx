@@ -97,6 +97,7 @@ export default function Explore() {
     lat: it.lat,
     lng: it.lng,
     shade: getMarkerColorIndex(it.species || 0),
+    species: it.species,
     deleted: !!it.deletedAt,
   }));
 

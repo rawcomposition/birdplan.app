@@ -109,6 +109,7 @@ export default function TripMap() {
       lat: it.lat,
       lng: it.lng,
       shade: getMarkerColorIndex(it.species || 0),
+      species: it.species,
       lastSeenAge: species && getLastSeenAge(lastSeenByLocId[it.id], regionCode),
       id: it.id,
       deleted: !!it.deletedAt,

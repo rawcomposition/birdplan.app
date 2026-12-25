@@ -145,6 +145,8 @@ export const getPlaceImage = (icon: string) => `place-${icon in markerIcons ? ic
 export const getLocationImage = (location: Hotspot | CustomMarker) =>
   "icon" in location ? getPlaceImage(location.icon) : getSavedHotspotImage(location);
 
+export const BOTTOM_SORT_KEY = -1;
+
 export const buildHotspotsLayer = (
   hotspots: eBirdHotspot[],
   savedHotspots: Hotspot[],
@@ -152,7 +154,9 @@ export const buildHotspotsLayer = (
 ): GeoJSON.FeatureCollection | null => {
   if (hotspots.length === 0) return null;
   const savedIds = savedHotspots.map((it) => it.id);
-  const visible = hotspots.filter((it) => !savedIds.includes(it.id));
+  const visible = hotspots
+    .filter((it) => !savedIds.includes(it.id))
+    .sort((a, b) => (a.species || 0) - (b.species || 0));
   const toFeature = (hotspot: eBirdHotspot): GeoJSON.Feature => ({
     type: "Feature",
     geometry: {
@@ -161,6 +165,7 @@ export const buildHotspotsLayer = (
     },
     properties: {
       shade: getMarkerColorIndex(hotspot.species || 0),
+      sortKey: hiddenIds.has(hotspot.id) ? BOTTOM_SORT_KEY : getMarkerColorIndex(hotspot.species || 0),
       species: hotspot.species || 0,
       checklists: hotspot.checklists || 0,
       id: hotspot.id,

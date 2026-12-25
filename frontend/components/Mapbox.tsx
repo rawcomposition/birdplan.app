@@ -1,10 +1,11 @@
 import React from "react";
 import Map, { Source, Layer, GeolocateControl, type MapRef } from "react-map-gl/mapbox";
-import type { Map as MapboxMap } from "mapbox-gl";
+import type { Map as MapboxMap, Point } from "mapbox-gl";
 import { Marker as MarkerT } from "lib/types";
 import { Trip, CustomMarker } from "@birdplan/shared";
 import { markerIcons } from "lib/icons";
 import {
+  BOTTOM_SORT_KEY,
   lastSeenColors,
   markerColors,
   markerColorExpression,
@@ -69,6 +70,7 @@ const EMPTY_LAYER: GeoJSON.FeatureCollection = { type: "FeatureCollection", feat
 const HIDDEN_HOTSPOT_COLOR = "#4b5563";
 const HIDDEN_HOTSPOT_STROKE = "#1f2937";
 const HIDDEN_HOTSPOT_SCALE = 0.8;
+const TOP_SORT_KEY = Number.MAX_SAFE_INTEGER;
 const lastSeenColorExpression = [
   "match",
   ["get", "age"],
@@ -76,6 +78,20 @@ const lastSeenColorExpression = [
   lastSeenColors.older,
 ];
 const isHiddenHotspot = ["boolean", ["get", "hidden"], false];
+
+// queryRenderedFeatures ignores symbol-sort-key and, across tiles, circle-sort-key
+const getTopFeature = (map: MapboxMap, point: Point) => {
+  const layers = clickableLayerIds.filter((id) => map.getLayer(id));
+  if (layers.length === 0) return undefined;
+  const features = map.queryRenderedFeatures(point, { layers });
+  const sortKey = (feature: (typeof features)[number]) => feature.properties?.sortKey ?? 0;
+  return features
+    .filter((it) => it.layer?.id === features[0].layer?.id)
+    .reduce<(typeof features)[number] | undefined>(
+      (top, it) => (!top || sortKey(it) > sortKey(top) ? it : top),
+      undefined
+    );
+};
 
 const markerImage = (marker: MarkerT) =>
   marker.deleted ? "deleted-hotspot" : `saved-hotspot-${marker.lastSeenAge ?? marker.shade ?? 0}`;
@@ -167,6 +183,9 @@ export default function Mapbox({
     id: "hotspots",
     type: "circle",
     filter: hsFilter,
+    layout: {
+      "circle-sort-key": ["get", "sortKey"],
+    },
     paint: {
       "circle-radius": hsRadius(),
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 6, 0.3, 12, 0.75],
@@ -197,12 +216,22 @@ export default function Mapbox({
   const markerLayer: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
     features: [
-      ...(markers || []).map((it) => ({ ...it, type: "hotspot", image: markerImage(it) })),
-      ...(customMarkers || []).map((it) => ({ ...it, type: "place", image: getPlaceImage(it.icon) })),
-    ].map(({ lat, lng, id, type, image }) => ({
+      ...(markers || []).map((it) => ({
+        ...it,
+        type: "hotspot",
+        image: markerImage(it),
+        sortKey: it.deleted ? BOTTOM_SORT_KEY : it.species || 0,
+      })),
+      ...(customMarkers || []).map((it) => ({
+        ...it,
+        type: "place",
+        image: getPlaceImage(it.icon),
+        sortKey: TOP_SORT_KEY,
+      })),
+    ].map(({ lat, lng, id, type, image, sortKey }) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [lng, lat] },
-      properties: { id, type, image },
+      properties: { id, type, image, sortKey },
     })),
   };
   const markerLayerStyle = {
@@ -213,6 +242,7 @@ export default function Mapbox({
       "icon-size": ["interpolate", ["linear"], ["zoom"], 7, 0.7, 12, 0.9],
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
+      "symbol-sort-key": ["get", "sortKey"],
     },
   };
   const markerHaloLayerStyle = {
@@ -281,8 +311,7 @@ export default function Mapbox({
             e.target.on("mousemove", (ev) => {
               const map = ev.target;
               if (map.isMoving()) return;
-              const layers = clickableLayerIds.filter((id) => map.getLayer(id));
-              const feature = layers.length > 0 ? map.queryRenderedFeatures(ev.point, { layers })[0] : undefined;
+              const feature = getTopFeature(map, ev.point);
               map.getCanvas().style.cursor = feature ? "pointer" : "";
               setHoveredId(feature?.properties?.id);
             });
@@ -305,7 +334,7 @@ export default function Mapbox({
               onDisableAddingMarker?.();
               return;
             }
-            const feature = e.target.queryRenderedFeatures(e.point, { layers: clickableLayerIds })[0];
+            const feature = getTopFeature(e.target, e.point);
             if (feature?.properties?.type === "place") {
               handleMarkerClick(feature.properties.id);
             } else if (feature) {

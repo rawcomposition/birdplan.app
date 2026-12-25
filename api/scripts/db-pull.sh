@@ -3,13 +3,25 @@ set -eu
 
 API_DIR=$(cd "$(dirname "$0")/.." && pwd)
 OUT_DIR="$API_DIR/data"
-OUT="$OUT_DIR/prod.db"
-TMP_NAME=.prod.db.pull.$$
+OUT="$OUT_DIR/birdplan.db"
+TMP_NAME=.birdplan.db.pull.$$
 TIMESTAMP=""
 
 usage() {
   echo "Usage: npm run db:pull -- [--timestamp 2026-12-20T14:05:00Z]" >&2
   exit 2
+}
+
+ensure_not_in_use() {
+  if ! command -v lsof >/dev/null 2>&1; then
+    echo "Needs lsof to check that the local API is stopped." >&2
+    exit 1
+  fi
+  # Docker Desktop's VM keeps the file from the previous pull open, so its processes are ignored.
+  if [ -n "$(lsof -t -a -c ^com.apple.Virt -c ^com.docker -- "$OUT" 2>/dev/null || true)" ]; then
+    echo "$OUT is in use. Stop the local API (npm run dev) and close any SQLite browser, then try again." >&2
+    exit 1
+  fi
 }
 
 while [ $# -gt 0 ]; do
@@ -45,6 +57,8 @@ for var in LITESTREAM_BUCKET LITESTREAM_ENDPOINT LITESTREAM_ACCESS_KEY_ID LITEST
   fi
 done
 
+ensure_not_in_use
+
 mkdir -p "$OUT_DIR"
 trap 'rm -f "$OUT_DIR/$TMP_NAME"' EXIT
 
@@ -67,6 +81,8 @@ else
   echo "Needs Docker or litestream on PATH." >&2
   exit 1
 fi
+
+ensure_not_in_use
 
 rm -f "$OUT-wal" "$OUT-shm"
 mv "$OUT_DIR/$TMP_NAME" "$OUT"
