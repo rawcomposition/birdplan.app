@@ -56,7 +56,7 @@ export default function Trips() {
   ];
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-full flex-col">
       <title>My Trips | BirdPlan.app</title>
 
       <Header />

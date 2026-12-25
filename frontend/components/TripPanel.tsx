@@ -69,8 +69,8 @@ function MobilePanel({ children }: { children: React.ReactNode }) {
           onSnapPointChange={(value) => value !== null && setSnapPoint(value as PanelSnapPoint)}
           onOpenChange={(_, details) => details.cancel()}
         >
-          <Drawer.Portal container={container}>
-            <Drawer.Viewport className="absolute inset-0 overflow-hidden">
+          <Drawer.Portal container={container} className="pointer-events-auto">
+            <Drawer.Viewport className="pointer-events-none absolute inset-0 overflow-hidden">
               <Drawer.Popup
                 initialFocus={false}
                 className="pointer-events-auto absolute inset-x-0 bottom-0 flex h-[calc(100%-0.5rem)] touch-none flex-col overflow-hidden rounded-t-2xl bg-card pb-[max(0px,calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))] shadow-left outline-none transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] [transform:translateY(calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))] data-swiping:duration-0 data-swiping:select-none data-starting-style:[transform:translateY(100%)]"

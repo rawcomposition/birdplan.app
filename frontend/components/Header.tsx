@@ -27,14 +27,14 @@ export default function Header() {
   ];
 
   return (
-    <>
+    <div className="sticky top-0 z-30 shrink-0 bg-gray-700 print:hidden">
       {!isOnline && (
-        <div className="bg-gray-800 text-gray-100 text-xs py-1 flex items-center justify-center gap-1.5 shrink-0 print:hidden">
+        <div className="bg-gray-800 text-gray-100 text-xs py-1 flex items-center justify-center gap-1.5">
           <span className="size-1.5 rounded-full bg-warning" />
           You're offline
         </div>
       )}
-      <header className="bg-gray-700 h-[60px] shrink-0 flex items-center print:hidden" onClick={closeAll}>
+      <header className="h-[60px] flex items-center" onClick={closeAll}>
         <Link
           to={user?._id ? "/trips" : "/"}
           className={clsx("sm:w-60 flex items-center shrink-0", isSubPage && "hidden md:flex")}
@@ -94,6 +94,6 @@ export default function Header() {
         )}
         <AccountDropdown className="ml-auto md:ml-0 sm:mr-8 mr-6 flex items-center" />
       </header>
-    </>
+    </div>
   );
 }
