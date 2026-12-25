@@ -1,10 +1,11 @@
 import React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import SearchInput from "components/SearchInput";
+import { ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxList } from "components/ui/combobox";
 import { Spinner } from "components/ui/spinner";
 import { PlaceSearchResult } from "lib/types";
 import useDebouncedValue from "hooks/useDebouncedValue";
-import { cn } from "lib/utils";
 
 const PHOTON_TAGS = ["aeroway", "tourism", "leisure", "natural", "amenity", "railway", "highway:bus_stop"];
 const PHOTON_API_URL = `https://photon.komoot.io/api/?${PHOTON_TAGS.map((tag) => `osm_tag=${tag}`).join("&")}`;
@@ -44,16 +45,17 @@ const boundsToParams = ({ minX, minY, maxX, maxY }: Bounds, restrictToBounds: bo
 
 export default function PlaceSearch({ className, bounds, restrictToBounds = true, onChange, focus }: Props) {
   const [search, setSearch] = React.useState("");
-  const [activeIndex, setActiveIndex] = React.useState(0);
+  const [open, setOpen] = React.useState(false);
   const query = useDebouncedValue(search.trim());
 
-  const { data, isFetching } = useQuery<{ features: PhotonFeature[] }>({
+  const { data, isFetching, isPlaceholderData } = useQuery<{ features: PhotonFeature[] }>({
     queryKey: [
       PHOTON_API_URL,
       { q: query, limit: 10, lang: "en", ...(bounds ? boundsToParams(bounds, restrictToBounds) : {}) },
     ],
     enabled: query.length >= 2,
     staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
   });
 
   const seen = new Set<string>();
@@ -77,57 +79,53 @@ export default function PlaceSearch({ className, bounds, restrictToBounds = true
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      if (results[activeIndex]) selectPlace(results[activeIndex]);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIndex((prev) => Math.min(prev + 1, results.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIndex((prev) => Math.max(prev - 1, 0));
-    }
-  };
+  const isOutdated = isPlaceholderData || search.trim() !== query;
 
   return (
-    <div className="relative">
-      <SearchInput
-        autoFocus={focus}
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setActiveIndex(0);
-        }}
-        onKeyDown={handleKeyDown}
-        placeholder="Search for a place..."
-        className={className}
-      />
-      {isFetching && <Spinner className="absolute right-3 top-2.5" />}
-      {query.length >= 2 && !!results.length && (
-        <ul className="absolute top-full z-50 mt-1 w-full overflow-hidden rounded-md border bg-card shadow-md">
-          {results.map((feature, index) => (
-            <li key={`${feature.properties.osm_type}${feature.properties.osm_id}`}>
-              <button
-                type="button"
-                onClick={() => selectPlace(feature)}
-                onMouseEnter={() => setActiveIndex(index)}
-                className={cn("w-full px-3 py-2 text-left", index === activeIndex && "bg-muted")}
-              >
-                <span className="block text-sm font-medium">{feature.properties.name}</span>
+    <Autocomplete.Root
+      items={results}
+      filter={null}
+      itemToStringValue={(feature) => feature.properties.name || ""}
+      value={search}
+      onValueChange={setSearch}
+      open={open && search.trim().length >= 2 && !!data}
+      onOpenChange={setOpen}
+      openOnInputClick
+      autoHighlight="always"
+    >
+      <div className="relative">
+        <Autocomplete.Input
+          autoFocus={focus}
+          placeholder="Search for a place..."
+          className={className}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            if (isOutdated) e.preventBaseUIHandler();
+          }}
+          render={<SearchInput />}
+        />
+        {isFetching && <Spinner className="absolute right-3 top-2.5" />}
+      </div>
+      <ComboboxContent className="w-(--anchor-width)">
+        {!isOutdated && <ComboboxEmpty>No places found</ComboboxEmpty>}
+        <ComboboxList className="max-h-none min-h-0">
+          {(feature: PhotonFeature) => (
+            <ComboboxItem
+              key={`${feature.properties.osm_type}${feature.properties.osm_id}`}
+              value={feature}
+              onClick={() => selectPlace(feature)}
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{feature.properties.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {formatContext(feature.properties)}
                 </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {query.length >= 2 && !isFetching && !!data && !results.length && (
-        <p className="absolute top-full z-50 mt-1 w-full rounded-md border bg-card px-3 py-2 text-sm text-muted-foreground shadow-md">
-          No places found
-        </p>
-      )}
-    </div>
+              </span>
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Autocomplete.Root>
   );
 }
