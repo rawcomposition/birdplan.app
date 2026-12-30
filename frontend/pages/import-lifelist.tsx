@@ -11,7 +11,8 @@ import LifelistUpload from "components/LifelistUpload";
 import Icon from "components/Icon";
 import { EBIRD_WORLD_LIFELIST_URL } from "components/EbirdDownloadLink";
 import useMutation from "hooks/useMutation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import useTaxonomy from "hooks/useTaxonomy";
+import { useQueryClient } from "@tanstack/react-query";
 import AsyncSelect from "components/ReactSelectAsyncStyled";
 import { Option } from "lib/types";
 import { getReturnLabel } from "lib/helpers";
@@ -58,9 +59,7 @@ export default function ImportLifelist() {
     isLoading,
     isError,
     refetch,
-  } = useQuery<{ name: string; code: string }[]>({
-    queryKey: ["/taxonomy"],
-  });
+  } = useTaxonomy();
 
   const seedKey = `${exceptionsString || ""}|${taxonomy ? "1" : "0"}`;
   if (exceptionsString && seedKey !== seededKey) {

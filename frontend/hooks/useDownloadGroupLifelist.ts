@@ -1,19 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { TripDetail } from "@birdplan/shared";
 import useTripLifelist from "hooks/useTripLifelist";
+import useTaxonomy from "hooks/useTaxonomy";
 import { lifelistToCsv } from "lib/lifelistCsv";
 import { downloadBlob } from "lib/download";
 
 export default function useDownloadGroupLifelist(trip?: TripDetail | null) {
   const { isGroup, lifelist } = useTripLifelist(trip);
 
-  const { data: taxonomy } = useQuery<
-    { name: string; sciName: string; code: string }[]
-  >({
-    queryKey: ["/taxonomy?sciName=1"],
-    enabled: isGroup,
-  });
+  const { data: taxonomy } = useTaxonomy({ enabled: isGroup });
 
   const download = () => {
     if (!taxonomy) {
