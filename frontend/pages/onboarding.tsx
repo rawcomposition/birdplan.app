@@ -8,6 +8,7 @@ import LoadingState from "components/LoadingState";
 import { useUser } from "hooks/useUser";
 import useMutation from "hooks/useMutation";
 import { withReturnTo } from "lib/helpers";
+import { MAX_USER_NAME_LENGTH } from "lib/config";
 
 export default function Onboarding() {
   const navigate = useNavigate();
@@ -61,6 +62,7 @@ export default function Onboarding() {
             placeholder="Name"
             required
             autoFocus
+            maxLength={MAX_USER_NAME_LENGTH}
             value={name}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
           />

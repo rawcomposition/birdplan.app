@@ -6,6 +6,7 @@ use sqlx::SqlitePool;
 use crate::error::AppResult;
 use crate::ids::nano_id;
 use crate::models::user::User;
+use crate::session::sha256;
 use crate::time;
 
 pub const DEFAULT_LIST_NAME: &str = "Favorites";
@@ -17,6 +18,12 @@ pub fn normalize_email(email: Option<&str>) -> String {
     email
         .map(|e| crate::js::trim(e).to_lowercase())
         .unwrap_or_default()
+}
+
+pub fn gravatar_hash(email: &str) -> Option<String> {
+    Some(normalize_email(Some(email)))
+        .filter(|email| !email.is_empty())
+        .map(|email| sha256(&email))
 }
 
 pub fn is_valid_email(email: &str) -> bool {
@@ -94,6 +101,15 @@ mod tests {
         assert!(is_valid_email("a@b.co"));
         assert!(!is_valid_email("a@b"));
         assert!(!is_valid_email("a b@c.de"));
+    }
+
+    #[test]
+    fn gravatar_hash_matches_frontend_normalization() {
+        assert_eq!(
+            gravatar_hash("  Jane.Doe@Example.COM ").as_deref(),
+            Some("86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d")
+        );
+        assert_eq!(gravatar_hash("  "), None);
     }
 
     #[tokio::test]

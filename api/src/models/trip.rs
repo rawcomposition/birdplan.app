@@ -14,7 +14,6 @@ pub type LngLat = [f64; 2];
 pub struct TripRow {
     pub id: String,
     pub owner_id: String,
-    pub owner_name: Option<String>,
     pub is_public: bool,
     pub name: String,
     pub region: String,
@@ -50,7 +49,7 @@ impl TripRow {
     pub async fn find(db: impl SqliteExecutor<'_>, id: &str) -> AppResult<Option<Self>> {
         let row = sqlx::query_as!(
             TripRow,
-            r#"SELECT id, owner_id, owner_name, is_public, name, region,
+            r#"SELECT id, owner_id, is_public, name, region,
                 custom_area AS "custom_area: Json<Vec<LngLat>>",
                 bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y,
                 itinerary AS "itinerary: Json<Vec<Day>>",
@@ -177,9 +176,6 @@ pub struct Trip {
     #[serde(rename = "_id")]
     pub id: String,
     pub owner_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub owner_name: Option<String>,
     pub is_public: bool,
     pub name: String,
     pub region: String,
@@ -216,7 +212,6 @@ impl Trip {
             img_url: storage.image_url(row.img_url.as_deref()),
             id: row.id,
             owner_id: row.owner_id,
-            owner_name: row.owner_name,
             is_public: row.is_public,
             name: row.name,
             region: row.region,

@@ -78,7 +78,7 @@ export default function EmailChangeForm({ currentEmail }: Props) {
               required
             />
           </Field>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-secondary-foreground">
             We&apos;ll send a 6-digit code to your new email to confirm the change.
           </p>
           <Button

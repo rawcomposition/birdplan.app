@@ -4,4 +4,4 @@ import type { CustomMarker } from "./CustomMarker";
 import type { Day } from "./Day";
 import type { Hotspot } from "./Hotspot";
 
-export type Trip = { _id: string, ownerId: string, ownerName?: string, isPublic: boolean, name: string, region: string, customArea?: Array<[number, number]>, bounds: Bounds, itinerary: Array<Day>, hotspots: Array<Hotspot>, markers: Array<CustomMarker>, startDate: string | null, endDate: string | null, startMonth: number, endMonth: number, imgUrl: string | null, targetStars: Array<string>, targetNotes: { [key in string]: string }, createdAt: string, updatedAt: string, };
+export type Trip = { _id: string, ownerId: string, isPublic: boolean, name: string, region: string, customArea?: Array<[number, number]>, bounds: Bounds, itinerary: Array<Day>, hotspots: Array<Hotspot>, markers: Array<CustomMarker>, startDate: string | null, endDate: string | null, startMonth: number, endMonth: number, imgUrl: string | null, targetStars: Array<string>, targetNotes: { [key in string]: string }, createdAt: string, updatedAt: string, };

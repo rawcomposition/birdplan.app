@@ -55,7 +55,7 @@ pub struct InviteInfo {
     pub account_exists: bool,
 }
 
-async fn invite_info(
+pub(super) async fn invite_info(
     State(state): State<SharedState>,
     Path(token): Path<String>,
 ) -> AppResult<Json<InviteInfo>> {
@@ -67,7 +67,9 @@ async fn invite_info(
     }
 
     let trip = sqlx::query!(
-        "SELECT name, owner_name FROM trips WHERE id = ?",
+        "SELECT trips.name, users.name AS inviter_name
+        FROM trips LEFT JOIN users ON users.id = trips.owner_id
+        WHERE trips.id = ?",
         invite.trip_id
     )
     .fetch_optional(&state.db)
@@ -84,7 +86,7 @@ async fn invite_info(
     Ok(Json(InviteInfo {
         trip_id: invite.trip_id,
         trip_name: trip.name,
-        inviter_name: trip.owner_name,
+        inviter_name: trip.inviter_name,
         email: invite.email,
         status: invite.status,
         account_exists,

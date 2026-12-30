@@ -61,8 +61,7 @@ export default function TripCard({ trip }: Props) {
               {shownAvatars.map((p) => (
                 <Avatar
                   key={p._id}
-                  user={{ seed: p.userId || p._id, name: p.name, photoUrl: p.photoUrl }}
-                  gravatar={false}
+                  user={{ seed: p.userId || p._id, name: p.name, photoUrl: p.photoUrl, gravatarHash: p.gravatarHash }}
                   size={28}
                   className="ring-2 ring-white"
                 />
