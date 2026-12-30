@@ -5,6 +5,7 @@ import Field from "components/Field";
 import { Input } from "components/ui/input";
 import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
+import { useTripMapStore } from "stores/tripMap";
 import { nanoId } from "lib/helpers";
 import { MarkerIconT, markerIcons } from "lib/icons";
 import PlaceIcon from "components/PlaceIcon";
@@ -29,6 +30,14 @@ type Props = {
   preserveSelection?: boolean;
 };
 
+const MAX_LAT = 90;
+const MAX_LNG = 180;
+
+const parseCoordinate = (value: string, max: number) => {
+  const number = Number(value);
+  return value.trim() && Math.abs(number) <= max ? number : undefined;
+};
+
 export default function Marker({
   markerId,
   lat: defaultLat,
@@ -37,16 +46,17 @@ export default function Marker({
   icon: defaultIcon,
   preserveSelection,
 }: Props) {
-  const { close } = useModal();
+  const { close, closeAll } = useModal();
   const { trip, canEdit, setSelectedMarkerId, refetch } = useTrip();
+  const startMovingMarker = useTripMapStore((s) => s.startMovingMarker);
 
   const marker = markerId ? trip?.markers?.find((m) => m.id === markerId) : undefined;
   const isEditing = !!marker;
   const [isEditMode, setIsEditMode] = React.useState(!isEditing);
   const [icon, setIcon] = React.useState<MarkerIconT | undefined>((marker?.icon as MarkerIconT) || defaultIcon);
   const [name, setName] = React.useState(marker?.name || defaultName || "");
-  const [lat, setLat] = React.useState<number>(marker?.lat || defaultLat || 0);
-  const [lng, setLng] = React.useState<number>(marker?.lng || defaultLng || 0);
+  const [lat, setLat] = React.useState(String(marker?.lat ?? defaultLat ?? ""));
+  const [lng, setLng] = React.useState(String(marker?.lng ?? defaultLng ?? ""));
 
   const addMarkerMutation = useTripMutation<CustomMarker>({
     url: `/trips/${trip?._id}/markers`,
@@ -86,14 +96,29 @@ export default function Marker({
     }),
   });
 
+  const handleCoordinatesPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const [pastedLat, pastedLng, ...rest] = e.clipboardData.getData("text").split(",");
+    if (pastedLng === undefined || rest.length > 0) return;
+    if (parseCoordinate(pastedLat, MAX_LAT) === undefined || parseCoordinate(pastedLng, MAX_LNG) === undefined) return;
+    e.preventDefault();
+    setLat(pastedLat.trim());
+    setLng(pastedLng.trim());
+  };
+
   const handleSave = () => {
+    if (!lat.trim()) return toast.error("Please enter a latitude");
+    if (!lng.trim()) return toast.error("Please enter a longitude");
+    const parsedLat = parseCoordinate(lat, MAX_LAT);
+    const parsedLng = parseCoordinate(lng, MAX_LNG);
+    if (parsedLat === undefined) return toast.error("Latitude must be a number between -90 and 90");
+    if (parsedLng === undefined) return toast.error("Longitude must be a number between -180 and 180");
     if (!icon) return toast.error("Please choose an icon");
 
     if (isEditing) {
-      updateMarkerMutation.mutate({ name, lat, lng, icon });
+      updateMarkerMutation.mutate({ name, lat: parsedLat, lng: parsedLng, icon });
       setIsEditMode(false);
     } else {
-      addMarkerMutation.mutate({ lat, lng, name, icon, id: nanoId(6) });
+      addMarkerMutation.mutate({ lat: parsedLat, lng: parsedLng, name, icon, id: nanoId(6) });
       close();
     }
   };
@@ -102,12 +127,18 @@ export default function Marker({
     if (isEditing && marker) {
       setIcon(marker.icon as MarkerIconT);
       setName(marker.name);
-      setLat(marker.lat);
-      setLng(marker.lng);
+      setLat(String(marker.lat));
+      setLng(String(marker.lng));
       setIsEditMode(false);
     } else {
       close();
     }
+  };
+
+  const handleMoveMarker = () => {
+    if (!marker) return;
+    closeAll();
+    startMovingMarker(marker.id);
   };
 
   const handleRemoveMarker = () => {
@@ -154,22 +185,18 @@ export default function Marker({
           <div className="px-4 sm:px-6 pt-4 pb-4">
             <div className="flex gap-2 mb-2">
               <DirectionsButton lat={marker.lat} lng={marker.lng} markerId={marker.id} googleUrl={googleUrl} />
-              <DropdownMenu>
-                <KebabMenuTrigger />
-                <DropdownMenuContent align="start" className="w-[180px]">
-                  <DropdownMenuItem render={<a href={googleUrl} target="_blank" rel="noreferrer" />}>
-                    View on Google Maps
-                  </DropdownMenuItem>
-                  {canEdit && (
-                    <>
-                      <DropdownMenuItem onClick={() => setIsEditMode(true)}>Edit Marker</DropdownMenuItem>
-                      <DropdownMenuItem variant="destructive" onClick={handleRemoveMarker}>
-                        Remove from trip
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {canEdit && (
+                <DropdownMenu>
+                  <KebabMenuTrigger />
+                  <DropdownMenuContent align="start" className="w-[180px]">
+                    <DropdownMenuItem onClick={() => setIsEditMode(true)}>Edit Marker</DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleMoveMarker}>Move Marker</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onClick={handleRemoveMarker}>
+                      Remove from trip
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
             <ItineraryDays locationId={marker.id} type="marker" className="mt-4 mb-4" />
             <InlineNotes
@@ -205,27 +232,20 @@ export default function Marker({
             <div className="flex gap-2">
               <Field label="Latitude">
                 <Input size="sm"
-                  type="string"
+                  type="text"
                   name="lat"
-                  value={lat || ""}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    const value = e.target.value;
-                    if (value.includes(",")) {
-                      const [lat, lng] = value.split(",");
-                      setLat(Number(lat));
-                      setLng(Number(lng));
-                    } else {
-                      setLat(Number(e.target.value));
-                    }
-                  }}
+                  value={lat}
+                  onPaste={handleCoordinatesPaste}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLat(e.target.value)}
                 />
               </Field>
               <Field label="Longitude">
                 <Input size="sm"
-                  type="string"
+                  type="text"
                   name="lng"
-                  value={lng || ""}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLng(Number(e.target.value))}
+                  value={lng}
+                  onPaste={handleCoordinatesPaste}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLng(e.target.value)}
                 />
               </Field>
             </div>

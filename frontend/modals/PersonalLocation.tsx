@@ -3,8 +3,6 @@ import { Header, Body } from "components/Modal";
 import { Hotspot as HotspotT } from "@birdplan/shared";
 import ObsList from "components/ObsList";
 import DirectionsButton from "components/DirectionsButton";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "components/ui/dropdown-menu";
-import KebabMenuTrigger from "components/KebabMenuTrigger";
 import { useTrip } from "hooks/useTrip";
 import { useModal } from "stores/modals";
 import { Button } from "components/ui/button";
@@ -61,22 +59,6 @@ export default function PersonalLocation({ hotspot, speciesCode }: Props) {
             </Button>
           )}
           <DirectionsButton lat={lat} lng={lng} />
-          <DropdownMenu>
-            <KebabMenuTrigger />
-            <DropdownMenuContent align="end" className="w-[170px]">
-              <DropdownMenuItem
-                render={
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  />
-                }
-              >
-                View on Google Maps
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
         {savedMarker && <ItineraryDays locationId={savedMarker.id} type="marker" className="mt-4 mb-4" />}
         {speciesCode && <ObsList hotspotId={id} speciesCode={speciesCode} />}

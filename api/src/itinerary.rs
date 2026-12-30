@@ -131,6 +131,112 @@ fn travel(distance: f64, time: f64, method: &str, location_id: &str) -> TravelDa
     }
 }
 
+fn most_used_method(locations: &[ItineraryLocation]) -> Option<String> {
+    let methods: Vec<Option<String>> = locations
+        .iter()
+        .map(|it| it.travel.as_ref().and_then(|t| t.method.clone()))
+        .collect();
+    most_frequent_value(&methods)
+}
+
+fn travel_method(existing: Option<&TravelData>, default_method: Option<&str>) -> String {
+    existing
+        .and_then(|t| t.method.as_deref())
+        .filter(|m| !m.is_empty())
+        .or(default_method)
+        .unwrap_or(DEFAULT_METHOD)
+        .to_string()
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Leg {
+    pub from_id: String,
+    pub to_id: String,
+    pub method: String,
+}
+
+impl Leg {
+    fn pending_travel(&self) -> TravelData {
+        travel(0.0, 0.0, &self.method, &self.from_id)
+    }
+}
+
+pub fn reset_marker_travel(itinerary: &mut [Day], marker_id: &str) -> Vec<Leg> {
+    let mut legs = Vec::new();
+    for day in itinerary {
+        let default_method = most_used_method(&day.locations);
+        let mut previous_id = String::new();
+        for location in &mut day.locations {
+            let leg = Leg {
+                from_id: std::mem::replace(&mut previous_id, location.location_id.clone()),
+                to_id: location.location_id.clone(),
+                method: travel_method(location.travel.as_ref(), default_method.as_deref()),
+            };
+            let travel_from_id = location
+                .travel
+                .as_ref()
+                .and_then(|t| t.location_id.as_deref());
+            if leg.from_id != marker_id
+                && leg.to_id != marker_id
+                && travel_from_id != Some(marker_id)
+            {
+                continue;
+            }
+            if let Some(travel) = &mut location.travel
+                && travel.is_deleted == Some(true)
+            {
+                travel.time = None;
+                travel.distance = None;
+                continue;
+            }
+            if leg.from_id.is_empty() || leg.to_id.is_empty() {
+                location.travel = None;
+                continue;
+            }
+            location.travel = Some(leg.pending_travel());
+            if leg.from_id != leg.to_id && !legs.contains(&leg) {
+                legs.push(leg);
+            }
+        }
+    }
+    legs
+}
+
+pub fn apply_leg_travel(itinerary: &mut [Day], leg: &Leg, travel: Option<&TravelData>) {
+    let pending = Some(leg.pending_travel());
+    for location in itinerary.iter_mut().flat_map(|day| &mut day.locations) {
+        if location.location_id == leg.to_id && location.travel == pending {
+            location.travel = travel.cloned();
+        }
+    }
+}
+
+pub async fn fetch_leg_travel(
+    state: &AppState,
+    hotspots: &[Hotspot],
+    markers: &[CustomMarker],
+    leg: &Leg,
+) -> Option<TravelData> {
+    let (from_name, lat1, lng1) = find_point(&leg.from_id, hotspots, markers)?;
+    let (to_name, lat2, lng2) = find_point(&leg.to_id, hotspots, markers)?;
+    let label = |name: String| {
+        if name.is_empty() {
+            "marker".to_string()
+        } else {
+            name
+        }
+    };
+    tracing::info!(
+        "Calculating travel time from {} to {}",
+        label(from_name),
+        label(to_name)
+    );
+    get_travel_time(state, &leg.method, lat1, lng1, lat2, lng2)
+        .await
+        .filter(|data| data.distance != 0.0 && data.time != 0.0)
+        .map(|data| travel(data.distance, data.time, &leg.method, &leg.from_id))
+}
+
 pub async fn update_day_travel_times(
     state: &AppState,
     itinerary: &[Day],
@@ -138,17 +244,7 @@ pub async fn update_day_travel_times(
     markers: &[CustomMarker],
     day: Day,
 ) -> Day {
-    let existing_methods: Vec<Option<String>> = day
-        .locations
-        .iter()
-        .map(|it| {
-            it.travel
-                .as_ref()
-                .and_then(|t| t.method.clone())
-                .filter(|m| !m.is_empty())
-        })
-        .collect();
-    let default_method = most_frequent_value(&existing_methods);
+    let default_method = most_used_method(&day.locations);
     let other_travel_data = all_travel_data(itinerary, &day);
 
     let updates = day.locations.iter().enumerate().map(|(index, location)| {
@@ -166,12 +262,7 @@ pub async fn update_day_travel_times(
             let existing = location.travel.as_ref();
             let from_id = from_location.location_id.as_str();
             let to_id = location.location_id.as_str();
-            let method = existing
-                .and_then(|t| t.method.as_deref())
-                .filter(|m| !m.is_empty())
-                .or(default_method)
-                .unwrap_or(DEFAULT_METHOD)
-                .to_string();
+            let method = travel_method(existing, default_method);
             if from_id.is_empty() || to_id.is_empty() {
                 return it;
             }
@@ -197,31 +288,12 @@ pub async fn update_day_travel_times(
                 return it;
             }
 
-            let (Some((from_name, lat1, lng1)), Some((to_name, lat2, lng2))) = (
-                find_point(from_id, hotspots, markers),
-                find_point(to_id, hotspots, markers),
-            ) else {
-                return it;
+            let leg = Leg {
+                from_id: from_id.to_string(),
+                to_id: to_id.to_string(),
+                method,
             };
-
-            let label = |name: String| {
-                if name.is_empty() {
-                    "marker".to_string()
-                } else {
-                    name
-                }
-            };
-            tracing::info!(
-                "Calculating travel time from {} to {}",
-                label(from_name),
-                label(to_name)
-            );
-            if let Some(data) = get_travel_time(state, &method, lat1, lng1, lat2, lng2).await
-                && data.distance != 0.0
-                && data.time != 0.0
-            {
-                it.travel = Some(travel(data.distance, data.time, &method, from_id));
-            }
+            it.travel = fetch_leg_travel(state, hotspots, markers, &leg).await;
             it
         }
     });
@@ -290,5 +362,161 @@ mod tests {
         assert_eq!(refs.len(), 1);
         assert_eq!(refs[0].from_id, "A");
         assert_eq!(refs[0].to_id, "B");
+    }
+
+    fn stops(id: &str, stops: &[(&str, Option<TravelData>)]) -> Day {
+        Day {
+            locations: stops
+                .iter()
+                .enumerate()
+                .map(|(index, (location_id, travel))| ItineraryLocation {
+                    id: format!("{id}-{index}"),
+                    kind: "marker".into(),
+                    location_id: location_id.to_string(),
+                    travel: travel.clone(),
+                })
+                .collect(),
+            ..day(id)
+        }
+    }
+
+    fn leg(from_id: &str, to_id: &str, method: &str) -> Leg {
+        Leg {
+            from_id: from_id.into(),
+            to_id: to_id.into(),
+            method: method.into(),
+        }
+    }
+
+    fn deleted(travel: TravelData) -> TravelData {
+        TravelData {
+            is_deleted: Some(true),
+            ..travel
+        }
+    }
+
+    #[test]
+    fn marker_reset_covers_its_legs_on_every_day() {
+        let untouched = travel(3.0, 3.0, "driving", "B");
+        let mut days = vec![
+            stops(
+                "d1",
+                &[
+                    ("A", None),
+                    ("M", Some(travel(1.0, 1.0, "walking", "A"))),
+                    ("B", Some(travel(2.0, 2.0, "cycling", "M"))),
+                    ("C", Some(untouched.clone())),
+                ],
+            ),
+            stops(
+                "d2",
+                &[("A", None), ("M", Some(travel(1.0, 1.0, "walking", "A")))],
+            ),
+            stops(
+                "d3",
+                &[("A", None), ("M", Some(travel(9.0, 9.0, "driving", "A")))],
+            ),
+        ];
+
+        let legs = reset_marker_travel(&mut days, "M");
+
+        assert_eq!(
+            legs,
+            vec![
+                leg("A", "M", "walking"),
+                leg("M", "B", "cycling"),
+                leg("A", "M", "driving"),
+            ]
+        );
+        assert_eq!(days[0].locations[3].travel, Some(untouched));
+        let reusable = all_travel_data(&days, &days[0]);
+        assert_eq!(reusable.len(), 1);
+        assert_eq!(reusable[0].to_id, "C");
+
+        let moved = travel(5.0, 6.0, "walking", "A");
+        apply_leg_travel(&mut days, &legs[0], Some(&moved));
+        apply_leg_travel(&mut days, &legs[1], None);
+        assert_eq!(days[0].locations[1].travel, Some(moved.clone()));
+        assert_eq!(days[0].locations[2].travel, None);
+        assert_eq!(days[1].locations[1].travel, Some(moved));
+        assert_eq!(
+            days[2].locations[1].travel,
+            Some(travel(0.0, 0.0, "driving", "A"))
+        );
+    }
+
+    #[test]
+    fn marker_reset_keeps_deleted_legs_deleted() {
+        let mut days = vec![stops(
+            "d1",
+            &[
+                ("A", None),
+                ("M", Some(deleted(travel(1.0, 1.0, "walking", "A")))),
+                ("B", Some(deleted(TravelData::default()))),
+            ],
+        )];
+
+        assert!(reset_marker_travel(&mut days, "M").is_empty());
+
+        assert_eq!(
+            days[0].locations[1].travel,
+            Some(TravelData {
+                method: Some("walking".into()),
+                location_id: Some("A".into()),
+                ..deleted(TravelData::default())
+            })
+        );
+        assert_eq!(
+            days[0].locations[2].travel,
+            Some(deleted(TravelData::default()))
+        );
+    }
+
+    #[test]
+    fn marker_reset_retries_legs_without_travel() {
+        let mut days = vec![stops(
+            "d1",
+            &[
+                ("A", None),
+                ("B", Some(travel(1.0, 1.0, "cycling", "A"))),
+                ("M", None),
+                ("M", Some(travel(0.0, 0.0, "cycling", "M"))),
+            ],
+        )];
+
+        assert_eq!(
+            reset_marker_travel(&mut days, "M"),
+            vec![leg("B", "M", "cycling")]
+        );
+        assert_eq!(
+            days[0].locations[3].travel,
+            Some(travel(0.0, 0.0, "cycling", "M"))
+        );
+    }
+
+    #[test]
+    fn marker_reset_ignores_other_places() {
+        let mut days = vec![stops(
+            "d1",
+            &[("A", None), ("B", Some(travel(1.0, 1.0, "walking", "A")))],
+        )];
+        let before = days.clone();
+        assert!(reset_marker_travel(&mut days, "M").is_empty());
+        assert_eq!(days, before);
+    }
+
+    #[test]
+    fn leg_travel_does_not_replace_concurrent_edits() {
+        let edited = travel(4.0, 4.0, "walking", "A");
+        let removed = deleted(travel(0.0, 0.0, "walking", "A"));
+        let mut days = vec![
+            stops("d1", &[("A", None), ("M", Some(edited))]),
+            stops("d2", &[("A", None), ("M", Some(removed))]),
+            stops("d3", &[("A", None), ("M", None)]),
+        ];
+        let before = days.clone();
+        let late = travel(5.0, 6.0, "walking", "A");
+        apply_leg_travel(&mut days, &leg("A", "M", "walking"), Some(&late));
+        assert_eq!(days, before);
     }
 }

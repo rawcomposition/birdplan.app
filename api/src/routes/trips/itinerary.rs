@@ -4,14 +4,16 @@ use axum::routing::{patch, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::SqliteExecutor;
 use sqlx::types::Json as SqlJson;
+use sqlx::{Sqlite, SqliteExecutor, Transaction};
 use ts_rs::TS;
 
 use crate::auth::Auth;
 use crate::error::{AppError, AppResult};
 use crate::http::{JsonBody, empty};
-use crate::itinerary::{densify_itinerary, update_day_travel_times};
+use crate::itinerary::{
+    self, Leg, apply_leg_travel, densify_itinerary, fetch_leg_travel, update_day_travel_times,
+};
 use crate::js::{
     cast_string, null_property_error, parse_body, parse_object, primitive_to_string, to_number,
 };
@@ -387,6 +389,63 @@ async fn trip_places(
     let hotspots = load_hotspots(&state.db, trip_id).await?;
     let markers = load_markers(&state.db, trip_id).await?;
     Ok((hotspots, markers))
+}
+
+fn has_moved(id: &str, before: &[CustomMarker], after: &[CustomMarker]) -> bool {
+    before.iter().filter(|it| it.id == id).any(|old| {
+        after
+            .iter()
+            .any(|new| new.id == id && (new.lat, new.lng) != (old.lat, old.lng))
+    })
+}
+
+pub(super) async fn reset_marker_travel(
+    tx: &mut Transaction<'_, Sqlite>,
+    trip_id: &str,
+    marker_id: &str,
+) -> AppResult<Vec<Leg>> {
+    let current = current_itinerary(&mut **tx, trip_id).await?;
+    let mut itinerary = current.clone();
+    let legs = itinerary::reset_marker_travel(&mut itinerary, marker_id);
+    if itinerary != current {
+        save_itinerary(&mut **tx, trip_id, &itinerary).await?;
+    }
+    Ok(legs)
+}
+
+pub(super) async fn recalculate_legs(
+    state: &SharedState,
+    trip_id: &str,
+    legs: &[Leg],
+) -> AppResult<()> {
+    if legs.is_empty() {
+        return Ok(());
+    }
+    let (hotspots, markers) = trip_places(state, trip_id).await?;
+    let fetches = legs
+        .iter()
+        .map(|leg| fetch_leg_travel(state, &hotspots, &markers, leg));
+    let travel = futures::future::join_all(fetches).await;
+
+    let mut tx = crate::db::immediate(&state.db).await?;
+    let Some(current) = find_itinerary(&mut *tx, trip_id).await? else {
+        return Ok(());
+    };
+    let current_markers = load_markers(&mut *tx, trip_id).await?;
+    let mut itinerary = current.clone();
+    for (leg, travel) in legs.iter().zip(&travel) {
+        if ![&leg.from_id, &leg.to_id]
+            .iter()
+            .any(|id| has_moved(id, &markers, &current_markers))
+        {
+            apply_leg_travel(&mut itinerary, leg, travel.as_ref());
+        }
+    }
+    if itinerary != current {
+        save_itinerary(&mut *tx, trip_id, &itinerary).await?;
+        tx.commit().await?;
+    }
+    Ok(())
 }
 
 async fn edit_day_locations(
@@ -933,6 +992,21 @@ mod tests {
         let before = reordered.clone();
         apply_travel_updates(&mut reordered, &[updated]);
         assert_eq!(reordered, before);
+    }
+
+    #[test]
+    fn detects_markers_moved_by_another_request() {
+        let markers = |lat: f64| -> Vec<CustomMarker> {
+            serde_json::from_value(json!([
+                { "id": "M", "name": "", "lat": lat, "lng": 2 },
+                { "id": "N", "name": "", "lat": 1, "lng": 2 },
+            ]))
+            .unwrap()
+        };
+        assert!(has_moved("M", &markers(1.0), &markers(1.5)));
+        assert!(!has_moved("N", &markers(1.0), &markers(1.5)));
+        assert!(!has_moved("M", &markers(1.0), &markers(1.0)));
+        assert!(!has_moved("M", &markers(1.0), &[]));
     }
 
     #[test]

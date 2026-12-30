@@ -175,7 +175,7 @@
   }
 }
 
-.mapboxAddMarkerMode .mapboxgl-canvas-container {
+.mapboxPickMode .mapboxgl-canvas-container {
   @apply cursor-crosshair;
 }
 

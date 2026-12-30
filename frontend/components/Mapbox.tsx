@@ -15,7 +15,7 @@ import {
 import clsx from "clsx";
 import { useModal } from "stores/modals";
 import { useTrip } from "hooks/useTrip";
-import { useTripMapStore } from "stores/tripMap";
+import { LatLng, useTripMapStore } from "stores/tripMap";
 import { HotspotFilters, DEFAULT_HOTSPOT_FILTERS } from "stores/hotspotFilterPreferences";
 
 type Props = {
@@ -28,10 +28,9 @@ type Props = {
   hotspotLayer?: any;
   hotspotFilters?: HotspotFilters;
   speciesLayer?: GeoJSON.FeatureCollection;
-  addingMarker?: boolean;
   showSatellite?: boolean;
   onHotspotClick?: (id: string) => void;
-  onDisableAddingMarker?: () => void;
+  onPickLocation?: (location: LatLng) => void;
   onMoveEnd?: (bounds: Trip["bounds"], zoom: number) => void;
 };
 
@@ -107,9 +106,8 @@ export default function Mapbox({
   hotspotLayer,
   hotspotFilters = DEFAULT_HOTSPOT_FILTERS,
   speciesLayer,
-  addingMarker,
   showSatellite,
-  onDisableAddingMarker,
+  onPickLocation,
   onMoveEnd,
 }: Props) {
   const { open, closeAll } = useModal();
@@ -285,7 +283,7 @@ export default function Mapbox({
   if (lat == null || lng == null) return null;
 
   return (
-    <div ref={setContainer} className={clsx("relative w-full h-full", addingMarker && "mapboxAddMarkerMode")}>
+    <div ref={setContainer} className={clsx("relative w-full h-full", onPickLocation && "mapboxPickMode")}>
       {container && (
         <Map
           ref={syncMarkerImages}
@@ -311,7 +309,8 @@ export default function Mapbox({
             e.target.on("mousemove", (ev) => {
               const map = ev.target;
               if (map.isMoving()) return;
-              const feature = getTopFeature(map, ev.point);
+              const isPicking = !!useTripMapStore.getState().pickMode;
+              const feature = isPicking ? undefined : getTopFeature(map, ev.point);
               map.getCanvas().style.cursor = feature ? "pointer" : "";
               setHoveredId(feature?.properties?.id);
             });
@@ -327,11 +326,10 @@ export default function Mapbox({
             onMoveEnd?.({ minX: b.getWest(), minY: b.getSouth(), maxX: b.getEast(), maxY: b.getNorth() }, e.viewState.zoom);
           }}
           onClick={(e) => {
-            if (addingMarker) {
+            if (onPickLocation) {
               const lat = Math.round(e.lngLat.lat * 1000000) / 1000000;
               const lng = Math.round(e.lngLat.lng * 1000000) / 1000000;
-              open("addMarker", { lat, lng });
-              onDisableAddingMarker?.();
+              onPickLocation({ lat, lng });
               return;
             }
             const feature = getTopFeature(e.target, e.point);

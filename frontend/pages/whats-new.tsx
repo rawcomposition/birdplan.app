@@ -13,6 +13,10 @@ export default function WhatsNew() {
           <li>
             ✨ You can now change your name from your <Link to="/account">account page</Link>.
           </li>
+          <li>
+            ✨ <strong>Move a custom marker.</strong> Open a marker, choose <strong>Move Marker</strong> from its menu,
+            then click its new spot on the map.
+          </li>
         </ul>
         <h2>December 18, 2026</h2>
         <ul>

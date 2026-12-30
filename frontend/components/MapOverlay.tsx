@@ -17,7 +17,7 @@ export default function MapOverlay({ onClose, title, className, children }: Prop
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !modalId) onClose();
+      if (event.key === "Escape" && !event.defaultPrevented && !modalId) onClose();
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
@@ -32,7 +32,7 @@ export default function MapOverlay({ onClose, title, className, children }: Prop
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="truncate text-lg font-semibold">{title}</h2>
           <div className="text-xs text-muted-foreground mt-1.5">{children}</div>
         </div>
         <Button variant="ghost" size="icon-lg" className="-mr-1 -mt-1 shrink-0" onClick={onClose} aria-label="Close">
