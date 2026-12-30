@@ -5,14 +5,23 @@ export const PANEL_SNAP = { peek: "4.5rem", half: 0.55, full: 1 } as const;
 export type PanelSnapPoint = (typeof PANEL_SNAP)[keyof typeof PANEL_SNAP];
 export const DESKTOP_PANEL_QUERY = "(min-width: 768px), print";
 
+export type LatLng = { lat: number; lng: number };
+type PickMode = { type: "add" } | { type: "move"; markerId: string; position?: LatLng };
+
 type TripMapState = {
   hoveredId?: string;
   selectedId?: string;
+  pickMode?: PickMode;
   panelSnapPoint: PanelSnapPoint;
   setHoveredId: (id?: string) => void;
   setSelectedId: (id?: string) => void;
   setPanelSnapPoint: (snapPoint: PanelSnapPoint) => void;
+  setPickMode: (pickMode?: PickMode) => void;
+  startMovingMarker: (markerId: string) => void;
 };
+
+export const getSelectedId = ({ pickMode, selectedId }: TripMapState) =>
+  pickMode?.type === "move" ? pickMode.markerId : selectedId;
 
 const getScrollParent = (el: HTMLElement) => {
   let parent = el.parentElement;
@@ -45,11 +54,13 @@ export const useTripMapStore = create<TripMapState>((set, get) => ({
     set({ selectedId });
     if (selectedId) scrollToListItem(selectedId);
   },
+  setPickMode: (pickMode) => set({ pickMode }),
+  startMovingMarker: (markerId) => set({ pickMode: { type: "move", markerId }, panelSnapPoint: PANEL_SNAP.peek }),
 }));
 
 export const useMapListItem = (id: string) => {
   const isHovered = useTripMapStore((s) => s.hoveredId === id);
-  const isSelected = useTripMapStore((s) => s.selectedId === id);
+  const isSelected = useTripMapStore((s) => getSelectedId(s) === id);
   const setHoveredId = useTripMapStore((s) => s.setHoveredId);
   return {
     highlightClassName: cn(

@@ -8,6 +8,7 @@ type Options<TInput, TResponse> = {
   url: string | ((data: TInput) => string);
   method: "POST" | "PUT" | "DELETE" | "PATCH";
   updateCache: (old: TripDetail, data: TInput) => TripDetail;
+  onCacheUpdate?: (data: TInput) => void;
   mutationKey?: string[];
   reconcile?: (old: TripDetail, response: TResponse, data: TInput) => TripDetail;
 };
@@ -18,6 +19,7 @@ export default function useTripMutation<TInput, TResponse = unknown>({
   url,
   method,
   updateCache,
+  onCacheUpdate,
   mutationKey,
   reconcile,
 }: Options<TInput, TResponse>) {
@@ -39,6 +41,7 @@ export default function useTripMutation<TInput, TResponse = unknown>({
         if (!old) return old;
         return updateCache(old, input);
       });
+      onCacheUpdate?.(input);
 
       return { prevData };
     },

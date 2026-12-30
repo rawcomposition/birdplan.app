@@ -21,15 +21,17 @@ import useSyncHotspots from "hooks/useSyncHotspots";
 import useSpeciesHotspots from "hooks/useSpeciesHotspots";
 import useRecommendedHotspots from "hooks/useRecommendedHotspots";
 import useDownloadTargets from "hooks/useDownloadTargets";
-import { TRIP_MAP_ID } from "hooks/useTripMap";
+import useTripMutation from "hooks/useTripMutation";
+import useTripMap, { TRIP_MAP_ID } from "hooks/useTripMap";
 import useMediaQuery from "hooks/useMediaQuery";
-import { DESKTOP_PANEL_QUERY, PANEL_SNAP, useTripMapStore } from "stores/tripMap";
+import { DESKTOP_PANEL_QUERY, LatLng, PANEL_SNAP, useTripMapStore } from "stores/tripMap";
 import { DEFAULT_HOTSPOT_FILTERS, matchesHotspotFilters } from "stores/hotspotFilterPreferences";
 import { getLastSeenAge, getMarkerColorIndex, buildHotspotsLayer, buildSpeciesLayer } from "lib/helpers";
 import { Layers, MapPin, MapPinPlus, PanelLeftClose, PanelLeftOpen, Star, Utensils } from "lucide-react";
 
 export default function TripMap() {
-  const { open } = useModal();
+  const { open, modalId } = useModal();
+  const { reveal } = useTripMap();
   const {
     trip,
     canEdit,
@@ -41,7 +43,8 @@ export default function TripMap() {
     setShowSatellite,
     hotspotFilters,
   } = useTrip();
-  const [isAddingMarker, setIsAddingMarker] = React.useState(false);
+  const pickMode = useTripMapStore((s) => s.pickMode);
+  const setPickMode = useTripMapStore((s) => s.setPickMode);
   const isDesktop = useMediaQuery(DESKTOP_PANEL_QUERY);
   const panelSnapPoint = useTripMapStore((s) => s.panelSnapPoint);
   const drawerHeight = typeof panelSnapPoint === "number" ? `${panelSnapPoint * 100}%` : panelSnapPoint;
@@ -53,7 +56,14 @@ export default function TripMap() {
   const isShowingAll = placesView !== "saved" && !isItinerary && !isRecommended;
 
   const savedHotspots = trip?.hotspots || [];
-  const customMarkers = trip?.markers || [];
+  const isAddingMarker = pickMode?.type === "add";
+  const move = pickMode?.type === "move" ? pickMode : undefined;
+  const movingMarker = move && trip?.markers?.find((it) => it.id === move.markerId);
+  const movedPosition = move?.position;
+  const isMoveInterrupted = !!move && (!movingMarker || !!modalId);
+  const customMarkers = (trip?.markers || []).map((it) =>
+    it.id === movingMarker?.id ? { ...it, ...movedPosition } : it,
+  );
   const { data: regionHotspots } = useRegionHotspots(trip?.region, {
     area: trip?.customArea,
   });
@@ -115,6 +125,34 @@ export default function TripMap() {
       deleted: !!it.deletedAt,
     }));
 
+  React.useEffect(() => {
+    if (isMoveInterrupted) setPickMode(undefined);
+  }, [isMoveInterrupted, setPickMode]);
+
+  React.useEffect(() => () => setPickMode(undefined), [setPickMode]);
+
+  const finishMove = ({ id, lat, lng }: LatLng & { id: string }) => {
+    setPickMode(undefined);
+    open("viewMarker", { markerId: id });
+    reveal({ lat, lng });
+  };
+
+  const moveMarkerMutation = useTripMutation<LatLng & { id: string }>({
+    url: ({ id }) => `/trips/${trip?._id}/markers/${id}`,
+    method: "PATCH",
+    updateCache: (old, { id, lat, lng }) => ({
+      ...old,
+      markers: old.markers.map((it) => (it.id === id ? { ...it, lat, lng } : it)),
+    }),
+    onCacheUpdate: finishMove,
+  });
+
+  const handlePickLocation = (position: LatLng) => {
+    if (movingMarker) return setPickMode({ type: "move", markerId: movingMarker.id, position });
+    open("addMarker", position);
+    setPickMode(undefined);
+  };
+
   const handleHotspotClick = (id: string) => {
     const personalLocation = personalObs.find((it) => it.id === id);
     if (personalLocation) {
@@ -154,7 +192,7 @@ export default function TripMap() {
         </MapButton>
         {canEdit &&
           (isAddingMarker ? (
-            <MapButton onClick={() => setIsAddingMarker(false)} label="Cancel add marker" active>
+            <MapButton onClick={() => setPickMode(undefined)} label="Cancel add marker" active>
               <MapPinPlus />
             </MapButton>
           ) : (
@@ -171,7 +209,7 @@ export default function TripMap() {
                   <Utensils />
                   Place
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsAddingMarker(true)}>
+                <DropdownMenuItem onClick={() => setPickMode({ type: "add" })}>
                   <MapPin />
                   Custom
                 </DropdownMenuItem>
@@ -191,26 +229,42 @@ export default function TripMap() {
           hotspotFilters={mapFilters}
           bounds={trip.bounds}
           coveredBottom={!isDesktop && panelSnapPoint === PANEL_SNAP.half ? PANEL_SNAP.half : 0}
-          addingMarker={isAddingMarker}
-          onDisableAddingMarker={() => setIsAddingMarker(false)}
+          onPickLocation={isAddingMarker || movingMarker ? handlePickLocation : undefined}
           showSatellite={showSatellite}
         />
       )}
       {species ? <SpeciesMapLegend showPersonal={personalObs.length > 0} /> : <HotspotMapLegend />}
       {isAddingMarker && (
-        <MapOverlay onClose={() => setIsAddingMarker(false)} title="Click to add marker">
+        <MapOverlay onClose={() => setPickMode(undefined)} title="Click to add marker">
           or{" "}
           <Button
             className="underline"
             variant="link"
             size="sm"
             onClick={() => {
-              setIsAddingMarker(false);
+              setPickMode(undefined);
               open("addMarker");
             }}
           >
             enter coordinates
           </Button>
+        </MapOverlay>
+      )}
+      {movingMarker && (
+        <MapOverlay onClose={() => finishMove(movingMarker)} title={`Move "${movingMarker.name}"`}>
+          {movedPosition ? "Click the map again to adjust" : "Click the map at the new location"}
+          <div className="mt-3 flex gap-2">
+            <Button
+              size="sm"
+              disabled={!movedPosition}
+              onClick={() => movedPosition && moveMarkerMutation.mutate({ id: movingMarker.id, ...movedPosition })}
+            >
+              Save
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => finishMove(movingMarker)}>
+              Cancel
+            </Button>
+          </div>
         </MapOverlay>
       )}
     </div>

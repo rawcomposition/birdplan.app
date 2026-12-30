@@ -8,9 +8,11 @@ use crate::auth::{Auth, MaybeAuth};
 use crate::error::{AppError, AppResult};
 use crate::http::{JsonBody, empty};
 use crate::js::{as_object, cast_integer, cast_number, cast_string, field};
-use crate::models::trip::touch_trip;
+use crate::models::trip::{load_markers, touch_trip};
 use crate::participants::ensure_trip_editor;
 use crate::state::SharedState;
+
+use super::itinerary::{recalculate_legs, reset_marker_travel};
 
 pub fn router() -> Router<SharedState> {
     Router::new()
@@ -187,6 +189,10 @@ async fn update_marker(
     let icon = cast_string(icon)?;
 
     let mut tx = crate::db::immediate(&state.db).await?;
+    let previous = load_markers(&mut *tx, &trip_id)
+        .await?
+        .into_iter()
+        .find(|marker| marker.id == marker_id);
     let result = sqlx::query!(
         "UPDATE trip_markers SET
             name = COALESCE(?, name), lat = COALESCE(?, lat), lng = COALESCE(?, lng),
@@ -205,6 +211,153 @@ async fn update_marker(
     if result.rows_affected() > 0 {
         touch_trip(&mut *tx, &trip_id).await?;
     }
+    let moved = previous.is_some_and(|marker| {
+        lat.is_some_and(|lat| lat != marker.lat) || lng.is_some_and(|lng| lng != marker.lng)
+    });
+    let legs = if moved {
+        reset_marker_travel(&mut tx, &trip_id, &marker_id).await?
+    } else {
+        Vec::new()
+    };
     tx.commit().await?;
+
+    recalculate_legs(&state, &trip_id, &legs).await?;
     Ok(empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::config::Config;
+    use crate::models::itinerary::{Day, TravelData};
+    use crate::models::trip::{TripRow, save_itinerary};
+    use crate::session::Session;
+    use crate::state::AppState;
+    use crate::storage::Storage;
+    use crate::time;
+
+    async fn offline_state() -> SharedState {
+        let config = Config::from_env();
+        let unreachable = reqwest::Proxy::all("http://127.0.0.1:1").unwrap();
+        Arc::new(AppState {
+            storage: Storage::from_config(&config),
+            http: reqwest::Client::builder()
+                .proxy(unreachable)
+                .build()
+                .unwrap(),
+            db: crate::db::test_pool().await,
+            config,
+        })
+    }
+
+    async fn insert_trip(state: &SharedState) {
+        let (id, owner_id, now) = ("trip", "me", time::now());
+        sqlx::query!(
+            "INSERT INTO trips (id, owner_id, name, region, bounds_min_x, bounds_max_x,
+                bounds_min_y, bounds_max_y, start_month, end_month, created_at, updated_at)
+            VALUES (?1, ?2, 'Trip', 'US', 0, 0, 0, 0, 1, 1, ?3, ?3)",
+            id,
+            owner_id,
+            now
+        )
+        .execute(&state.db)
+        .await
+        .unwrap();
+        sqlx::query!(
+            "INSERT INTO participants (id, trip_id, user_id, name, created_at, updated_at)
+            VALUES (?1, ?2, ?3, 'Old', ?4, ?4)",
+            id,
+            id,
+            owner_id,
+            now
+        )
+        .execute(&state.db)
+        .await
+        .unwrap();
+    }
+
+    fn session() -> Session {
+        Session {
+            id: "session".into(),
+            secret_hash: String::new(),
+            user_id: "me".into(),
+            expires_at: String::new(),
+        }
+    }
+
+    async fn insert_marker(state: &SharedState, id: &str, lat: f64) {
+        let marker = json!({ "id": id, "name": id, "lat": lat, "lng": 10 });
+        let session = MaybeAuth(Some(session()));
+        let result = add_marker(
+            State(state.clone()),
+            session,
+            Path("trip".into()),
+            JsonBody(marker),
+        )
+        .await;
+        assert!(result.is_ok());
+    }
+
+    async fn update_a(state: &SharedState, data: Value) {
+        let path = Path(("trip".into(), "A".into()));
+        let result =
+            update_marker(State(state.clone()), Auth(session()), path, JsonBody(data)).await;
+        assert!(result.is_ok());
+    }
+
+    async fn itinerary(state: &SharedState) -> Vec<Day> {
+        let trip = TripRow::find(&state.db, "trip").await.unwrap().unwrap();
+        trip.itinerary.0
+    }
+
+    #[tokio::test]
+    async fn only_a_move_recalculates_travel() {
+        let state = offline_state().await;
+        insert_trip(&state).await;
+        for (id, lat) in [("A", 1.5), ("B", 2.5), ("C", 3.5)] {
+            insert_marker(&state, id, lat).await;
+        }
+        let days: Vec<Day> = serde_json::from_value(json!([
+            { "id": "d1", "locations": [
+                { "id": "1", "type": "marker", "locationId": "A" },
+                { "id": "2", "type": "marker", "locationId": "B", "travel":
+                    { "time": 5, "distance": 50, "method": "walking", "locationId": "A" } },
+                { "id": "3", "type": "marker", "locationId": "C", "travel":
+                    { "time": 6, "distance": 60, "method": "walking", "locationId": "B" } },
+            ] },
+            { "id": "d2", "locations": [
+                { "id": "4", "type": "marker", "locationId": "B" },
+                { "id": "5", "type": "marker", "locationId": "A", "travel":
+                    { "time": 7, "distance": 70, "method": "cycling", "locationId": "B",
+                        "isDeleted": true } },
+            ] },
+        ]))
+        .unwrap();
+        save_itinerary(&state.db, "trip", &days).await.unwrap();
+
+        let rename = json!({ "name": "New", "lat": 1.5, "lng": 10, "icon": "hike" });
+        update_a(&state, rename).await;
+        assert_eq!(itinerary(&state).await, days);
+
+        update_a(&state, json!({ "lat": 1.6 })).await;
+        let markers = load_markers(&state.db, "trip").await.unwrap();
+        assert_eq!((markers[0].lat, markers[0].lng), (1.6, 10.0));
+        let moved = itinerary(&state).await;
+        assert_eq!(moved[0].locations[1].travel, None);
+        assert_eq!(moved[0].locations[2], days[0].locations[2]);
+        assert_eq!(
+            moved[1].locations[1].travel,
+            Some(TravelData {
+                time: None,
+                distance: None,
+                method: Some("cycling".into()),
+                location_id: Some("B".into()),
+                is_deleted: Some(true),
+            })
+        );
+    }
 }
