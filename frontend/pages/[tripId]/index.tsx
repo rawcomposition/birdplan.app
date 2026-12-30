@@ -11,8 +11,9 @@ import FilterChip from "components/FilterChip";
 import FilterField from "components/FilterField";
 import HotspotFilterPopover from "components/HotspotFilterPopover";
 import Icon from "components/Icon";
-import SelectDropdown from "components/SelectDropdown";
 import SegmentedControl from "components/SegmentedControl";
+import SelectDropdown from "components/SelectDropdown";
+import TargetPeriodSelect from "components/TargetPeriodSelect";
 import TargetViewToggle from "components/TargetViewToggle";
 import EmptyState from "components/EmptyState";
 import LoadingState from "components/LoadingState";
@@ -20,8 +21,10 @@ import { Button } from "components/ui/button";
 import PlaceRow from "components/PlaceRow";
 import {
   DEFAULT_HOTSPOT_FILTERS,
+  DEFAULT_RECOMMENDED_FREQUENCY,
   HotspotFilters,
   RECOMMENDED_FREQUENCIES,
+  hasActiveHotspotFilters,
   matchesHotspotFilters,
   useHotspotFilterPreferencesStore,
 } from "stores/hotspotFilterPreferences";
@@ -46,7 +49,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "name", label: "Name" },
 ];
 
-const FREQUENCY_OPTIONS = RECOMMENDED_FREQUENCIES.map((it) => ({ value: String(it), label: `≥ ${it}%` }));
+const FREQUENCY_OPTIONS = RECOMMENDED_FREQUENCIES.map((it) => ({ value: it, label: `${it}%` }));
 
 const RECOMMENDED_FILTER_KEYS: (keyof HotspotFilters)[] = ["minChecklists"];
 
@@ -66,7 +69,7 @@ export default function TripHotspots() {
   const showAll = placesView === "all";
   const isRecommended = placesView === "recommended";
   const recommended = useRecommendedHotspots({ enabled: isRecommended });
-  const { period, setPeriod } = useTargetPreferencesStore();
+  const period = useTargetPreferencesStore((s) => s.period);
   const frequency = useHotspotFilterPreferencesStore((s) => s.recommendedFrequency);
   const setFrequency = useHotspotFilterPreferencesStore((s) => s.setRecommendedFrequency);
 
@@ -132,8 +135,12 @@ export default function TripHotspots() {
 
   const allPlaces = [...savedPlaces, ...unsavedPlaces];
   const places = isRecommended ? recommendedPlaces : showAll ? allPlaces : savedPlaces;
+  const hasActiveFilters = isRecommended
+    ? hotspotFilters.minChecklists !== DEFAULT_HOTSPOT_FILTERS.minChecklists ||
+      frequency !== DEFAULT_RECOMMENDED_FREQUENCY
+    : hasActiveHotspotFilters(hotspotFilters);
   const isFilteredOut = isRecommended
-    ? hotspotFilters.minChecklists > DEFAULT_HOTSPOT_FILTERS.minChecklists
+    ? hasActiveFilters
     : !places.length && (hotspots.length > 0 || (showAll && !!regionHotspots?.length));
 
   const matchesSearch = (it: Place) => matchesLocation(it, search);
@@ -148,19 +155,11 @@ export default function TripHotspots() {
   const isSearching = !!search.trim();
   const showEmptyState = !visible.length && !(isSearching && customPlaces.length);
 
-  const clearFilters = (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() =>
-        setHotspotFilters(
-          isRecommended ? { minChecklists: DEFAULT_HOTSPOT_FILTERS.minChecklists } : DEFAULT_HOTSPOT_FILTERS
-        )
-      }
-    >
-      Clear filters
-    </Button>
-  );
+  const clearFilters = () => {
+    if (!isRecommended) return setHotspotFilters(DEFAULT_HOTSPOT_FILTERS);
+    setHotspotFilters({ minChecklists: DEFAULT_HOTSPOT_FILTERS.minChecklists });
+    setFrequency(DEFAULT_RECOMMENDED_FREQUENCY);
+  };
 
   const renderRow = (it: Place) => (
     <PlaceRow
@@ -205,18 +204,12 @@ export default function TripHotspots() {
               filters={hotspotFilters}
               onChange={setHotspotFilters}
               keys={isRecommended ? RECOMMENDED_FILTER_KEYS : undefined}
+              isActive={hasActiveFilters}
+              onClear={clearFilters}
             >
               {isRecommended && (
-                <FilterField label="Target period">
-                  <SegmentedControl
-                    fullWidth
-                    value={period}
-                    onChange={setPeriod}
-                    options={[
-                      { value: "all", label: "All Year" },
-                      { value: "trip", label: dateRangeLabel },
-                    ]}
-                  />
+                <FilterField label="Minimum target frequency">
+                  <SegmentedControl value={frequency} onChange={setFrequency} options={FREQUENCY_OPTIONS} />
                 </FilterField>
               )}
             </HotspotFilterPopover>
@@ -244,14 +237,7 @@ export default function TripHotspots() {
           {isRecommended && (
             <div className="flex items-center gap-1.5">
               <TargetViewToggle trip={trip} compact align="left" />
-              <SelectDropdown
-                compact
-                align="left"
-                value={String(frequency)}
-                onChange={(value) => setFrequency(Number(value))}
-                options={FREQUENCY_OPTIONS}
-                label="Frequency"
-              />
+              <TargetPeriodSelect compact align="left" />
               <span className="ml-auto pr-1 text-xs text-muted-foreground">Targets</span>
             </div>
           )}
@@ -285,7 +271,14 @@ export default function TripHotspots() {
               onRetry={() => recommended.refetch()}
             />
           ) : isFilteredOut ? (
-            <EmptyState title="No hotspots match your filters" action={clearFilters} />
+            <EmptyState
+              title="No hotspots match your filters"
+              action={
+                <Button variant="outline" size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              }
+            />
           ) : isRecommended ? (
             <EmptyState
               inline

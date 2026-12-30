@@ -6,13 +6,12 @@ import FilterField from "components/FilterField";
 import FilterPopover from "components/FilterPopover";
 import MinStepper from "components/MinStepper";
 import PanelToolbar from "components/PanelToolbar";
-import { useTrip } from "hooks/useTrip";
+import TargetPeriodSelect from "components/TargetPeriodSelect";
 import {
   hasActiveSpeciesHotspotFilters,
   useSpeciesHotspotPreferences,
   type SpeciesHotspotSort,
 } from "stores/speciesHotspotPreferences";
-import { useTargetPreferencesStore } from "stores/targetPreferences";
 
 const SORT_OPTIONS: { value: SpeciesHotspotSort; label: string }[] = [
   { value: "best", label: "Best" },
@@ -26,8 +25,6 @@ type Props = {
 };
 
 export default function SpeciesHotspotToolbar({ className }: Props) {
-  const { dateRangeLabel } = useTrip();
-  const { period, setPeriod } = useTargetPreferencesStore();
   const preferences = useSpeciesHotspotPreferences();
   const { scope, setScope, sort, setSort, minObservations, setMinObservations, recentDays, setRecentDays } =
     preferences;
@@ -70,19 +67,7 @@ export default function SpeciesHotspotToolbar({ className }: Props) {
           <Icon name="star" className="text-star" />
           Saved
         </FilterChip>
-        {dateRangeLabel && (
-          <SelectDropdown
-            compact
-            variant="toolbar"
-            className="ml-auto"
-            value={period}
-            onChange={setPeriod}
-            options={[
-              { value: "all", label: "All year" },
-              { value: "trip", label: dateRangeLabel },
-            ]}
-          />
-        )}
+        <TargetPeriodSelect compact variant="toolbar" className="ml-auto" />
       </div>
     </PanelToolbar>
   );

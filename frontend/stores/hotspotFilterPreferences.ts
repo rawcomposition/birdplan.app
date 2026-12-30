@@ -13,6 +13,8 @@ export type PlacesView = "all" | "saved" | "recommended";
 
 export const RECOMMENDED_FREQUENCIES = [5, 10, 20, 30, 50];
 
+export const DEFAULT_RECOMMENDED_FREQUENCY = HOTSPOT_TARGET_CUTOFF;
+
 export const DEFAULT_HOTSPOT_FILTERS: HotspotFilters = {
   minChecklists: 0,
   minSpecies: 0,
@@ -48,7 +50,7 @@ export const useHotspotFilterPreferencesStore = create<HotspotFilterPreferencesS
       filters: { explore: DEFAULT_HOTSPOT_FILTERS, trip: DEFAULT_HOTSPOT_FILTERS },
       exploreShowAll: true,
       placesViewByTrip: {},
-      recommendedFrequency: HOTSPOT_TARGET_CUTOFF,
+      recommendedFrequency: DEFAULT_RECOMMENDED_FREQUENCY,
       setFilters: (scope, filters) =>
         set((state) => ({ filters: { ...state.filters, [scope]: { ...state.filters[scope], ...filters } } })),
       setExploreShowAll: (exploreShowAll) => set({ exploreShowAll }),

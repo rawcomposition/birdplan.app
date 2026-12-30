@@ -2,10 +2,10 @@ import { useTrip } from "hooks/useTrip";
 import LoadingState from "components/LoadingState";
 import EmptyState from "components/EmptyState";
 import HotspotTargetRow from "components/HotspotTargetRow";
-import SelectDropdown from "components/SelectDropdown";
 import useTargetView from "hooks/useTargetView";
 import useMutualTargets from "hooks/useMutualTargets";
 import { useTargetPreferencesStore } from "stores/targetPreferences";
+import TargetPeriodSelect from "components/TargetPeriodSelect";
 import TargetViewToggle from "components/TargetViewToggle";
 import { HOTSPOT_TARGET_CUTOFF } from "lib/config";
 import useLocationTargets from "hooks/useLocationTargets";
@@ -19,7 +19,7 @@ type Props = {
 
 export default function HotspotTargets({ hotspotId, onSpeciesClick }: Props) {
   const { trip, dateRangeLabel } = useTrip();
-  const { period, setPeriod } = useTargetPreferencesStore();
+  const period = useTargetPreferencesStore((s) => s.period);
   const { lifelist } = useTargetView(trip);
   const { isMutual } = useMutualTargets(trip);
   const { data, isLoading, isError, refetch } = useLocationTargets(hotspotId);
@@ -52,16 +52,7 @@ export default function HotspotTargets({ hotspotId, onSpeciesClick }: Props) {
     <>
       {!!data?.items?.length && trip && (
         <div className="my-4 flex items-center gap-2">
-          <SelectDropdown
-            compact
-            align="left"
-            value={period}
-            onChange={setPeriod}
-            options={[
-              { value: "all", label: "All Year" },
-              { value: "trip", label: dateRangeLabel },
-            ]}
-          />
+          <TargetPeriodSelect compact align="left" />
           <TargetViewToggle trip={trip} compact align="left" />
         </div>
       )}

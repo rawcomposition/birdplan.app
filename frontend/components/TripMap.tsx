@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import MapBox from "components/Mapbox";
 import MapButton from "components/MapButton";
 import MapControls from "components/MapControls";
+import MapNotice from "components/MapNotice";
 import MapOverlay from "components/MapOverlay";
 import HotspotMapLegend from "components/HotspotMapLegend";
 import SpeciesMapLegend from "components/SpeciesMapLegend";
@@ -39,6 +40,7 @@ export default function TripMap() {
     isPanelOpen,
     setPanelOpen,
     placesView,
+    setPlacesView,
     showSatellite,
     setShowSatellite,
     hotspotFilters,
@@ -234,6 +236,13 @@ export default function TripMap() {
         />
       )}
       {species ? <SpeciesMapLegend showPersonal={personalObs.length > 0} /> : <HotspotMapLegend />}
+      {trip && isRecommendedReady && !isAddingMarker && !movingMarker && (
+        <MapNotice onDismiss={() => setPlacesView("all")} dismissLabel="Show all hotspots">
+          <span className="hidden lg:inline">Showing </span>
+          <strong>{recommendedHotspots.length}</strong> recommended{" "}
+          {recommendedHotspots.length === 1 ? "hotspot" : "hotspots"}
+        </MapNotice>
+      )}
       {isAddingMarker && (
         <MapOverlay onClose={() => setPickMode(undefined)} title="Click to add marker">
           or{" "}
