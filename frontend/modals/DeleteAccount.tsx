@@ -6,6 +6,7 @@ import { useModal } from "stores/modals";
 import useMutation from "hooks/useMutation";
 import toast from "react-hot-toast";
 import { Button } from "components/ui/button";
+import { Input } from "components/ui/input";
 import { teardownSession } from "lib/logout";
 
 export default function DeleteAccount() {
@@ -30,13 +31,14 @@ export default function DeleteAccount() {
 
   const isDeleting = deleteAccountMutation.isPending;
 
-  const handleDeleteAccount = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     if (!isConfirmed) return;
     deleteAccountMutation.mutate(undefined);
   };
 
   return (
-    <>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
       <Header>Delete Account</Header>
       <Body className="min-h-0">
         <div className="py-2">
@@ -48,16 +50,18 @@ export default function DeleteAccount() {
           </ul>
 
           <div className="mb-4">
-            <p className="mb-2 font-semibold text-red-600">This action cannot be undone.</p>
+            <p className="mb-2 font-semibold text-destructive">This action cannot be undone.</p>
             <p className="mb-4">
               To confirm, please type <strong>{CONFIRM_TEXT}</strong> in the box below:
             </p>
 
-            <input
+            <Input
+              size="sm"
               type="text"
+              aria-label={`Type ${CONFIRM_TEXT} to confirm`}
+              autoComplete="off"
               value={confirmInput}
-              onChange={(e) => setConfirmInput(e.target.value)}
-              className="w-full px-3 py-2 border rounded-md focus:outline-hidden focus:ring-2 focus:ring-red-500"
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmInput(e.target.value)}
               placeholder={`Type ${CONFIRM_TEXT} to confirm`}
               disabled={isDeleting}
             />
@@ -65,18 +69,19 @@ export default function DeleteAccount() {
         </div>
       </Body>
       <Footer align="between">
-        <Button onClick={close} disabled={isDeleting} variant="outline">
+        <Button type="button" onClick={close} disabled={isDeleting} variant="outline">
           Cancel
         </Button>
         <Button
-          onClick={handleDeleteAccount}
+          type="submit"
           variant="danger"
-          className="disabled:bg-red-300 disabled:cursor-not-allowed"
-          disabled={!isConfirmed || isDeleting}
+          loading={isDeleting}
+          loadingText="Deleting..."
+          disabled={!isConfirmed}
         >
-          {isDeleting ? "Deleting..." : "Delete Account Permanently"}
+          Delete Account Permanently
         </Button>
       </Footer>
-    </>
+    </form>
   );
 }

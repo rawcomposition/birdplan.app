@@ -1,38 +1,38 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT name, owner_name FROM trips WHERE id = ?",
+  "query": "SELECT user_id, name FROM participants WHERE user_id IS NOT NULL",
   "describe": {
     "columns": [
       {
-        "name": "name",
+        "name": "user_id",
         "ordinal": 0,
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "trips",
-            "name": "name"
+            "table": "participants",
+            "name": "user_id"
           }
         }
       },
       {
-        "name": "owner_name",
+        "name": "name",
         "ordinal": 1,
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "trips",
-            "name": "owner_name"
+            "table": "participants",
+            "name": "name"
           }
         }
       }
     ],
     "parameters": {
-      "Right": 1
+      "Right": 0
     },
     "nullable": [
-      false,
+      true,
       true
     ]
   },
-  "hash": "d48bf4e643ef9f85a584b1acbca42bc04e04e29d5d07db9446ffbbf247602ae0"
+  "hash": "323353742e6e2d7e41e675c28d34bdb1da51188429fcda98f7a06932d8dd5f10"
 }

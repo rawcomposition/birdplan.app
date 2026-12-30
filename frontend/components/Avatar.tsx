@@ -1,7 +1,7 @@
 import React from "react";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import clsx from "clsx";
-import { gravatarUrl } from "lib/gravatar";
+import { gravatarUrl, gravatarUrlFromHash } from "lib/gravatar";
 import { AvatarUser } from "lib/avatar";
 
 const COLORS = [
@@ -35,21 +35,21 @@ function initialsFor(name?: string | null, email?: string | null) {
 
 type Props = {
   user: AvatarUser;
-  gravatar?: boolean;
   size?: number;
   className?: string;
 };
 
-export default function Avatar({ user, gravatar = true, size = 36, className }: Props) {
-  const { seed, name, email, photoUrl } = user;
+export default function Avatar({ user, size = 36, className }: Props) {
+  const { seed, name, email, photoUrl, gravatarHash } = user;
   const label = name?.trim() || email?.trim() || "?";
   const initials = initialsFor(name, email);
   const color = colorFor((seed || email || name || label).trim().toLowerCase());
 
-  const sources = [
-    photoUrl,
-    gravatar && email ? gravatarUrl(email, size * 2) : null,
-  ].filter((src): src is string => !!src);
+  const gravatarSrc = gravatarHash
+    ? gravatarUrlFromHash(gravatarHash, size * 2)
+    : email && gravatarUrl(email, size * 2);
+
+  const sources = [photoUrl, gravatarSrc].filter((src): src is string => !!src);
 
   return (
     <AvatarPrimitive.Root
