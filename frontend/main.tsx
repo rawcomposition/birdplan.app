@@ -13,7 +13,7 @@ import { router } from "router";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 const QUERY_CACHE_BUSTER = "birdplan-cache-v6";
-const CHUNK_RELOAD_KEY = "birdplan-chunk-reload-at";
+const CHUNK_RELOAD_KEY = "bp_chunk_reload_at";
 
 window.addEventListener("vite:preloadError", (event) => {
   if (!navigator.onLine) return;
