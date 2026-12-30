@@ -11,14 +11,12 @@ import DashboardPage from "components/DashboardPage";
 import Icon from "components/Icon";
 import { Spinner } from "components/ui/spinner";
 import LoadingState from "components/LoadingState";
-import Avatar from "components/Avatar";
 import { Card } from "components/ui/card";
 import EmptyState from "components/EmptyState";
 import { Button } from "components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "components/ui/tabs";
 import { mutate } from "lib/http";
-import { avatarFromUser } from "lib/avatar";
 import { useUser } from "hooks/useUser";
 import { useModal } from "stores/modals";
 import { getErrorMessage } from "lib/helpers";
@@ -253,12 +251,9 @@ export default function Admin() {
                           {sortedUsers.map((u) => (
                             <tr key={u._id} className="hover:bg-muted/50">
                               <td className="px-4 py-3">
-                                <div className="flex items-center gap-3">
-                                  <Avatar user={avatarFromUser(u)} size={32} />
-                                  <div className="min-w-0">
-                                    <p className="font-medium text-foreground truncate">{u.name || "Unnamed"}</p>
-                                    {u.email && <p className="text-muted-foreground truncate">{u.email}</p>}
-                                  </div>
+                                <div className="min-w-0">
+                                  <p className="font-medium text-foreground truncate">{u.name || "Unnamed"}</p>
+                                  {u.email && <p className="text-muted-foreground truncate">{u.email}</p>}
                                 </div>
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap text-secondary-foreground">

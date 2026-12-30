@@ -13,6 +13,16 @@ import { router } from "router";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 const QUERY_CACHE_BUSTER = "birdplan-cache-v6";
+const CHUNK_RELOAD_KEY = "birdplan-chunk-reload-at";
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (!navigator.onLine) return;
+  const lastReloadAt = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+  if (Date.now() - lastReloadAt < 60_000) return;
+  event.preventDefault();
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
