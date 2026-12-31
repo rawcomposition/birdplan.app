@@ -20,6 +20,9 @@ pub struct OpenBirdingHotspot {
     pub subnational2_code: Option<String>,
     #[serde(default)]
     pub region_code: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub region_name: Option<String>,
     #[serde(with = "crate::json::num")]
     #[ts(as = "_")]
     pub lat: f64,

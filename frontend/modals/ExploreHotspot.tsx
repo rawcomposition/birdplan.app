@@ -57,6 +57,7 @@ export default function ExploreHotspot({ hotspotId, lat, lng, species }: Props) 
   const name = info?.name || saved?.name || (isLoading ? "Loading..." : hotspotId);
   const speciesTotal = info?.numSpecies ?? species;
   const checklistsTotal = info?.numChecklists;
+  const regionName = info?.regionName?.replace(/United States$/, "US").replace(/United Kingdom$/, "UK");
 
   const saveMutation = useSavedHotspotMutation<SavedHotspotInput>({
     url: "/saved-hotspots",
@@ -194,7 +195,7 @@ export default function ExploreHotspot({ hotspotId, lat, lng, species }: Props) 
 
   return (
     <>
-      <Header>{name}</Header>
+      <Header subtitle={isLoading ? <>&nbsp;</> : regionName}>{name}</Header>
       <Body className="pb-10 sm:pb-4 relative">
         {isDeleted && <DeletedHotspotNotice onRemove={() => handleChange([])} />}
         {isHidden && (

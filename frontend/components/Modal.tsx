@@ -2,7 +2,7 @@ import React from "react";
 
 // components
 import ModalWrapper from "components/ModalWrapper";
-import { DialogTitle } from "components/ui/dialog";
+import { DialogDescription, DialogTitle } from "components/ui/dialog";
 import clsx from "clsx";
 
 // stores
@@ -124,14 +124,15 @@ const Footer = ({ children, align = "end" }: { children: React.ReactNode; align?
   );
 };
 
-const Header = ({ children }: { children: React.ReactNode }) => {
+const Header = ({ children, subtitle }: { children: React.ReactNode; subtitle?: React.ReactNode }) => {
   const position: ModalPosition | null = useModalPosition();
-  return position === "center" ? (
-    <DialogTitle className="pl-6 sm:pl-7 pr-14 pt-7 text-xl font-bold tracking-tight text-gray-900">{children}</DialogTitle>
-  ) : (
-    <DialogTitle className="pl-4 sm:pl-6 pr-14 pt-4 text-lg font-semibold tracking-tight text-gray-900">
-      {children}
-    </DialogTitle>
+  const padding = position === "center" ? "pl-6 sm:pl-7 pr-14" : "pl-4 sm:pl-6 pr-14";
+  const title = position === "center" ? "pt-7 text-xl font-bold" : "pt-4 text-lg font-semibold";
+  return (
+    <>
+      <DialogTitle className={clsx(padding, title, "tracking-tight text-gray-900")}>{children}</DialogTitle>
+      {subtitle && <DialogDescription className={clsx(padding, "mt-0.5")}>{subtitle}</DialogDescription>}
+    </>
   );
 };
 
