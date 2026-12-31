@@ -18,7 +18,7 @@ export default function CustomAreaField({ region, regionLabel, value, hotspotCou
   const openEditor = () => open("customArea", { region, regionLabel, initialArea: value, onSave: onChange });
 
   return (
-    <Field label="Refine area" isOptional>
+    <Field label="Refine area" isOptional isGroup>
       {value ? (
         <div className="flex items-center gap-3 rounded-[13px] border-[1.5px] border-border bg-card p-2 pr-3">
           <button

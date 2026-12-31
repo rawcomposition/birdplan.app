@@ -1,6 +1,7 @@
 import React, { forwardRef } from "react";
 import ReactSelect, { StylesConfig } from "react-select";
 import { Option } from "lib/types";
+import { FieldContext } from "lib/fieldContext";
 import { reactSelectBaseStyles } from "lib/formStyles";
 
 export type SelectProps = {
@@ -19,6 +20,7 @@ export type SelectProps = {
 };
 
 const ReactSelectStyled = forwardRef(({ styles: override, ...props }: SelectProps, ref: any) => {
+  const field = React.useContext(FieldContext);
   const mergedStyles: StylesConfig<any> = override
     ? Object.keys(override).reduce((acc, key) => {
         const baseFn = (reactSelectBaseStyles as any)[key];
@@ -33,6 +35,8 @@ const ReactSelectStyled = forwardRef(({ styles: override, ...props }: SelectProp
     <ReactSelect
       ref={ref}
       styles={mergedStyles}
+      inputId={field.id}
+      aria-label={field["aria-label"]}
       {...props}
     />
   );

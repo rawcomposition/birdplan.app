@@ -2,6 +2,7 @@ import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { FieldContext } from "lib/fieldContext"
 import { cn } from "lib/utils"
 
 const inputVariants = cva(
@@ -25,8 +26,16 @@ function Input({
   size,
   ...props
 }: Omit<React.ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>) {
+  const field = React.useContext(FieldContext)
+
   return (
-    <InputPrimitive type={type} data-slot="input" className={cn(inputVariants({ size }), className)} {...props} />
+    <InputPrimitive
+      type={type}
+      data-slot="input"
+      className={cn(inputVariants({ size }), className)}
+      {...field}
+      {...props}
+    />
   )
 }
 

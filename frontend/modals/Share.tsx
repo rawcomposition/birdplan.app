@@ -9,6 +9,7 @@ import useTripMutation from "hooks/useTripMutation";
 import Avatar from "components/Avatar";
 import { Tooltip, TooltipTrigger, TooltipContent } from "components/ui/tooltip";
 import { avatarFromParticipant } from "lib/avatar";
+import { FieldContext } from "lib/fieldContext";
 import toast from "react-hot-toast";
 import { Check, Copy, Globe, Lock, UserPlus } from "lucide-react";
 
@@ -62,12 +63,17 @@ export default function Share() {
           help={!isPublic && "This link only works for participants while the trip is private."}
         >
           <div className="flex items-center gap-2">
-            <input
-              readOnly
-              value={shareLink}
-              onFocus={(e) => e.target.select()}
-              className="h-10 w-full min-w-0 rounded-lg border border-border bg-muted/50 px-3 text-sm text-secondary-foreground outline-none focus-visible:border-ring"
-            />
+            <FieldContext.Consumer>
+              {(field) => (
+                <input
+                  {...field}
+                  readOnly
+                  value={shareLink}
+                  onFocus={(e) => e.target.select()}
+                  className="h-10 w-full min-w-0 rounded-lg border border-border bg-muted/50 px-3 text-sm text-secondary-foreground outline-none focus-visible:border-ring"
+                />
+              )}
+            </FieldContext.Consumer>
             <Button
               variant="outline-white"
               size="icon-lg"
@@ -81,6 +87,7 @@ export default function Share() {
         </Field>
         <Field
           label="Participants"
+          isGroup
           rightButton={
             <Button variant="link" href={`/${trip?._id}/participants`} onClick={close} className="text-sm">
               Manage

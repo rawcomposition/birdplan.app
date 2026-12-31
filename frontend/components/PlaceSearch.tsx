@@ -5,6 +5,7 @@ import SearchInput from "components/SearchInput";
 import { ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxList } from "components/ui/combobox";
 import { Spinner } from "components/ui/spinner";
 import { PlaceSearchResult } from "lib/types";
+import { FieldContext } from "lib/fieldContext";
 import useDebouncedValue from "hooks/useDebouncedValue";
 
 const PHOTON_TAGS = ["aeroway", "tourism", "leisure", "natural", "amenity", "railway", "highway:bus_stop"];
@@ -44,6 +45,7 @@ const boundsToParams = ({ minX, minY, maxX, maxY }: Bounds, restrictToBounds: bo
 });
 
 export default function PlaceSearch({ className, bounds, restrictToBounds = true, onChange, focus }: Props) {
+  const field = React.useContext(FieldContext);
   const [search, setSearch] = React.useState("");
   const [open, setOpen] = React.useState(false);
   const query = useDebouncedValue(search.trim());
@@ -95,6 +97,7 @@ export default function PlaceSearch({ className, bounds, restrictToBounds = true
     >
       <div className="relative">
         <Autocomplete.Input
+          {...field}
           autoFocus={focus}
           placeholder="Search for a place..."
           className={className}

@@ -75,7 +75,7 @@ export default function Account() {
             <TabsContent value="email" className="max-w-md">
               <h2 className="text-xl font-medium text-foreground mb-6">Email</h2>
               {user.email && (
-                <Field label="Current Email" className="mb-6">
+                <Field label="Current Email" className="mb-6" isGroup>
                   <p className="text-sm text-foreground break-all">{user.email}</p>
                 </Field>
               )}

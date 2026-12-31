@@ -32,7 +32,7 @@ import { Layers, MapPin, MapPinPlus, PanelLeftClose, PanelLeftOpen, Star, Utensi
 
 export default function TripMap() {
   const { open, modalId } = useModal();
-  const { reveal } = useTripMap();
+  const { reveal, keepInPlace } = useTripMap();
   const {
     trip,
     canEdit,
@@ -178,7 +178,7 @@ export default function TripMap() {
     >
       <MapControls className="top-3 right-3 sm:right-auto sm:left-3">
         <MapButton
-          onClick={() => setPanelOpen((prev) => !prev)}
+          onClick={() => keepInPlace(() => setPanelOpen((prev) => !prev))}
           label={isPanelOpen ? "Hide panel" : "Show panel"}
           className="hidden md:flex"
         >

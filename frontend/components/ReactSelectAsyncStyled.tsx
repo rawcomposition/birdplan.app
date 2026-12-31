@@ -1,6 +1,7 @@
 import React from "react";
 import AsyncSelect from "react-select/async";
 import { Option } from "lib/types";
+import { FieldContext } from "lib/fieldContext";
 import { reactSelectBaseStyles } from "lib/formStyles";
 
 export type SelectProps = {
@@ -19,5 +20,14 @@ export type SelectProps = {
 };
 
 export default function ReactSelectAsyncStyled(props: SelectProps) {
-  return <AsyncSelect styles={reactSelectBaseStyles} {...props} />;
+  const field = React.useContext(FieldContext);
+
+  return (
+    <AsyncSelect
+      styles={reactSelectBaseStyles}
+      inputId={field.id}
+      aria-label={field["aria-label"]}
+      {...props}
+    />
+  );
 }

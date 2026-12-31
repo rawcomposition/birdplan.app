@@ -4,6 +4,7 @@ import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { SearchIcon } from "lucide-react"
 
+import { FieldContext } from "lib/fieldContext"
 import { cn } from "lib/utils"
 
 function Combobox<Value, Multiple extends boolean | undefined = false>(
@@ -13,10 +14,13 @@ function Combobox<Value, Multiple extends boolean | undefined = false>(
 }
 
 function ComboboxTrigger({ className, ...props }: ComboboxPrimitive.Trigger.Props) {
+  const field = React.useContext(FieldContext)
+
   return (
     <ComboboxPrimitive.Trigger
       data-slot="combobox-trigger"
       className={cn("outline-none", className)}
+      {...field}
       {...props}
     />
   )
