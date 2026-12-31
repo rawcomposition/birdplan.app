@@ -1,19 +1,26 @@
 import React from "react";
 import dayjs from "dayjs";
+import { Link, useMatch } from "react-router-dom";
+import { MapIcon } from "lucide-react";
 import { dateTimeToRelative } from "lib/helpers";
 import { useTrip } from "hooks/useTrip";
 import { Button } from "components/ui/button";
+import { DropdownMenuItem } from "components/ui/dropdown-menu";
 import useFetchRecentChecklists from "hooks/useFetchRecentChecklists";
 import useFetchRecentSpecies from "hooks/useFetchRecentSpecies";
 import useFetchHotspotObs from "hooks/useFetchHotspotObs";
 import useLocationTargets from "hooks/useLocationTargets";
+import useMediaQuery from "hooks/useMediaQuery";
 import { getMonthRange } from "lib/targets";
+import { useModal } from "stores/modals";
 import { useTargetPreferencesStore } from "stores/targetPreferences";
+import { PANEL_SNAP, useTripMapStore } from "stores/tripMap";
 import { RecentChecklist } from "lib/types";
 import Icon from "components/Icon";
 import { Spinner } from "components/ui/spinner";
 import ObsList from "components/ObsList";
 import SelectDropdown from "components/SelectDropdown";
+import SpeciesMenu from "components/SpeciesMenu";
 import EmptyState from "components/EmptyState";
 import LoadingState from "components/LoadingState";
 
@@ -29,6 +36,12 @@ export default function RecentChecklistList({ hotspotId, speciesCode, speciesNam
   const [showDatasetTip, setShowDatasetTip] = React.useState(false);
   const { trip, dateRangeLabel } = useTrip();
   const period = useTargetPreferencesStore((s) => s.period);
+  const mapSpeciesCode = useMatch("/:tripId/targets/:speciesCode")?.params.speciesCode;
+  const isShownOnMap = !!speciesCode && speciesCode === mapSpeciesCode;
+  const { closeAll } = useModal();
+  const isFullScreenDialog = !useMediaQuery("(min-width: 640px)");
+  const panelSnapPoint = useTripMapStore((s) => s.panelSnapPoint);
+  const setPanelSnapPoint = useTripMapStore((s) => s.setPanelSnapPoint);
 
   const { data: targets, isLoading: isLoadingTargets } = useLocationTargets(hotspotId);
   const { groupedChecklists, isLoading, error, refetch } = useFetchRecentChecklists(hotspotId);
@@ -50,47 +63,66 @@ export default function RecentChecklistList({ hotspotId, speciesCode, speciesNam
 
   const reduceLoaders = !!speciesCode;
 
+  const uncoverMap = () => {
+    if (isFullScreenDialog) closeAll();
+    if (panelSnapPoint === PANEL_SNAP.full) setPanelSnapPoint(PANEL_SNAP.half);
+  };
+
   return (
     <>
       {speciesCode && (
-        <div className="text-sm -mx-1 my-1 bg-gray-50 border border-gray-100 py-2.5 px-3 rounded">
-          <div className="font-semibold text-gray-800">{speciesName}</div>
-          {isLoadingTargets && <Spinner className="size-5 mt-1" />}
-          {!isLoadingTargets && successRate !== null && (
-            <div className="mt-0.5 text-gray-600">
-              <strong className="text-xl text-success">{Math.round(successRate * 100)}%</strong> of{" "}
-              {totalSamples.toLocaleString()} checklists
-              {rangeLabel && ` in ${rangeLabel}`}
-              {datasetAsOf && (
-                <span className="relative inline-block ml-1.5">
-                  <button
-                    type="button"
-                    aria-label="About this stat"
-                    className="block text-gray-400 leading-none"
-                    onMouseEnter={() => setShowDatasetTip(true)}
-                    onMouseLeave={() => setShowDatasetTip(false)}
-                    onFocus={() => setShowDatasetTip(true)}
-                    onBlur={() => setShowDatasetTip(false)}
-                    onClick={() => setShowDatasetTip((s) => !s)}
-                  >
-                    <Icon name="questionMark" className="text-sm" />
-                  </button>
-                  {showDatasetTip && (
-                    <span
-                      role="tooltip"
-                      className="absolute z-20 top-full left-1/2 -translate-x-1/2 mt-1.5 w-48 bg-gray-900 text-white text-xs font-normal leading-snug px-2.5 py-1.5 rounded shadow-lg text-left"
+        <div className="-mx-1 my-1 flex items-start gap-2 rounded border border-border bg-muted/50 px-3 pt-1.5 pb-2.5 text-sm">
+          <div className="min-w-0 flex-1 pt-1">
+            <div className="font-semibold text-foreground">{speciesName}</div>
+            {isLoadingTargets && <Spinner className="size-5 mt-1" />}
+            {!isLoadingTargets && successRate !== null && (
+              <div className="mt-0.5 text-secondary-foreground">
+                <strong className="text-xl text-success">{Math.round(successRate * 100)}%</strong> of{" "}
+                {totalSamples.toLocaleString()} checklists
+                {rangeLabel && ` in ${rangeLabel}`}
+                {datasetAsOf && (
+                  <span className="relative inline-block ml-1.5">
+                    <button
+                      type="button"
+                      aria-label="About this stat"
+                      className="block text-muted-foreground leading-none"
+                      onMouseEnter={() => setShowDatasetTip(true)}
+                      onMouseLeave={() => setShowDatasetTip(false)}
+                      onFocus={() => setShowDatasetTip(true)}
+                      onBlur={() => setShowDatasetTip(false)}
+                      onClick={() => setShowDatasetTip((s) => !s)}
                     >
-                      As of {datasetAsOf}. Recent reports may not be reflected.
-                    </span>
-                  )}
-                </span>
-              )}
-            </div>
-          )}
-          {!isLoadingTargets && successRate === null && (
-            <div className="mt-0.5 text-gray-500">No frequency data available</div>
-          )}
-          {!!obsError && <div className="mt-1 text-gray-500">Recent reports unavailable</div>}
+                      <Icon name="questionMark" className="text-sm" />
+                    </button>
+                    {showDatasetTip && (
+                      <span
+                        role="tooltip"
+                        className="absolute z-20 top-full left-1/2 -translate-x-1/2 mt-1.5 w-48 bg-foreground text-background text-xs font-normal leading-snug px-2.5 py-1.5 rounded shadow-lg text-left"
+                      >
+                        As of {datasetAsOf}. Recent reports may not be reflected.
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
+            {!isLoadingTargets && successRate === null && (
+              <div className="mt-0.5 text-muted-foreground">No frequency data available</div>
+            )}
+            {!!obsError && <div className="mt-1 text-muted-foreground">Recent reports unavailable</div>}
+          </div>
+          <SpeciesMenu name={speciesName || speciesCode} code={speciesCode} size="icon-sm">
+            {trip && (
+              <DropdownMenuItem
+                disabled={isShownOnMap}
+                onClick={uncoverMap}
+                render={<Link to={`/${trip._id}/targets/${speciesCode}`} />}
+              >
+                <MapIcon />
+                {isShownOnMap ? "Shown on map" : "Show on map"}
+              </DropdownMenuItem>
+            )}
+          </SpeciesMenu>
         </div>
       )}
       {speciesCode && (

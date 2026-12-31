@@ -182,7 +182,7 @@ export const buildHotspotsLayer = (
 };
 
 export const buildSpeciesLayer = (
-  hotspots: SpeciesHotspot[],
+  hotspots: Pick<SpeciesHotspot, "id" | "lat" | "lng" | "saved" | "lastSeenDate">[],
   personalObs: SpeciesObs[],
   regionCode: string
 ): GeoJSON.FeatureCollection => {

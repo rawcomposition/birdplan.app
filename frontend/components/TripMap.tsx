@@ -127,6 +127,13 @@ export default function TripMap() {
       deleted: !!it.deletedAt,
     }));
 
+  const isSelectedDrawn = [...savedHotspots, ...speciesHotspots].some((it) => it.id === selectedMarkerId);
+  const unlistedSelection = isSelectedDrawn
+    ? []
+    : (regionHotspots || [])
+        .filter((it) => it.id === selectedMarkerId)
+        .map((it) => ({ ...it, saved: false, lastSeenDate: lastSeenByLocId[it.id] }));
+
   React.useEffect(() => {
     if (isMoveInterrupted) setPickMode(undefined);
   }, [isMoveInterrupted, setPickMode]);
@@ -227,7 +234,11 @@ export default function TripMap() {
           markers={savedHotspotMarkers}
           customMarkers={customMarkers}
           hotspotLayer={species ? undefined : hotspotLayer}
-          speciesLayer={species ? buildSpeciesLayer(speciesHotspots, personalObs, regionCode) : undefined}
+          speciesLayer={
+            species
+              ? buildSpeciesLayer([...speciesHotspots, ...unlistedSelection], personalObs, regionCode)
+              : undefined
+          }
           hotspotFilters={mapFilters}
           bounds={trip.bounds}
           coveredBottom={!isDesktop && panelSnapPoint === PANEL_SNAP.half ? PANEL_SNAP.half : 0}

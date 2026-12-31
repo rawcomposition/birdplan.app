@@ -28,6 +28,7 @@ const buttonVariants = cva("inline-flex items-center justify-center gap-2 font-s
       xs: "text-xs py-1.5 px-2.5 font-medium",
       none: "",
       icon: "size-8 text-sm",
+      "icon-sm": "size-7 text-xs",
       "icon-lg": "size-9 text-lg",
       "icon-toolbar": "size-9 rounded-lg text-lg",
     },
