@@ -250,7 +250,7 @@ export default function TripMap() {
       {trip && isRecommendedReady && !isAddingMarker && !movingMarker && (
         <MapNotice onDismiss={() => setPlacesView("all")} dismissLabel="Show all hotspots">
           <span className="hidden lg:inline">Showing </span>
-          <strong>{recommendedHotspots.length}</strong> recommended{" "}
+          <strong className="text-foreground">{recommendedHotspots.length}</strong> recommended{" "}
           {recommendedHotspots.length === 1 ? "hotspot" : "hotspots"}
         </MapNotice>
       )}
