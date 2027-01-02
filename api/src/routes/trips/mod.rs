@@ -513,8 +513,7 @@ async fn list_trips(
     let page_ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let page_ids = db::json_list(&page_ids);
     let roster = sqlx::query!(
-        r#"SELECT p.id, p.trip_id, p.user_id, p.name, u.photo_file AS "photo_file?",
-            u.photo_url AS "photo_url?"
+        r#"SELECT p.id, p.trip_id, p.user_id, p.name, u.photo_file AS "photo_file?"
         FROM participants p
         LEFT JOIN users u ON u.id = p.user_id
         WHERE p.trip_id IN (SELECT value FROM json_each(?)) AND p.status = 'active'
@@ -529,7 +528,7 @@ async fn list_trips(
         let has_user = p.user_id.as_deref().is_some_and(|id| !id.is_empty());
         let photo_url = state
             .storage
-            .photo_url(p.photo_file.as_deref(), p.photo_url.as_deref())
+            .image_url(p.photo_file.as_deref())
             .filter(|_| has_user);
         participants_by_trip
             .entry(p.trip_id)

@@ -43,15 +43,6 @@ impl Storage {
         Some(format!("{public_url}/{file_name}"))
     }
 
-    pub fn photo_url(
-        &self,
-        photo_file: Option<&str>,
-        legacy_photo_url: Option<&str>,
-    ) -> Option<String> {
-        self.image_url(photo_file)
-            .or_else(|| legacy_photo_url.map(str::to_string))
-    }
-
     pub fn accepts_photos(&self) -> bool {
         self.bucket.is_some() && self.public_url.is_some()
     }
@@ -222,7 +213,7 @@ pub mod mock {
 #[cfg(test)]
 mod tests {
     use super::Storage;
-    use super::mock::{MockServer, PUBLIC_URL, test_state};
+    use super::mock::{MockServer, test_state};
     use crate::config::Config;
 
     #[tokio::test]
@@ -262,17 +253,5 @@ mod tests {
         });
         storage.delete(&state.http, "avatars/a.jpg").await;
         assert!(server.requests().is_empty());
-    }
-
-    #[tokio::test]
-    async fn photo_url_prefers_the_stored_file() {
-        let storage = &test_state(None).await.storage;
-        let legacy = Some("https://legacy.example/a.jpg");
-        assert_eq!(
-            storage.photo_url(Some("avatars/a.jpg"), legacy),
-            Some(format!("{PUBLIC_URL}/avatars/a.jpg"))
-        );
-        assert_eq!(storage.photo_url(None, legacy).as_deref(), legacy);
-        assert_eq!(storage.photo_url(None, None), None);
     }
 }

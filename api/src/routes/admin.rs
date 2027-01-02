@@ -223,7 +223,7 @@ async fn dashboard(
     .await?;
 
     let users = sqlx::query!(
-        "SELECT id, name, email, photo_file, photo_url, created_at, last_active_at,
+        "SELECT id, name, email, photo_file, created_at, last_active_at,
             last_authenticated_at
         FROM users ORDER BY created_at, rowid"
     )
@@ -231,9 +231,7 @@ async fn dashboard(
     .await?
     .into_iter()
     .map(|user| AdminDashboardUser {
-        photo_url: state
-            .storage
-            .photo_url(user.photo_file.as_deref(), user.photo_url.as_deref()),
+        photo_url: state.storage.image_url(user.photo_file.as_deref()),
         id: user.id,
         name: user.name,
         email: user.email,

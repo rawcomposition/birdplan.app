@@ -61,7 +61,6 @@ export default function Avatar({ user, size = 36, className }: Props) {
           key={photoUrl}
           src={photoUrl}
           alt={label}
-          referrerPolicy="no-referrer"
           className="h-full w-full object-cover"
           onLoadingStatusChange={(status) => {
             if (status === "error") setFailedUrl(photoUrl);

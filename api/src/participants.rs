@@ -232,7 +232,6 @@ mod tests {
             name: None,
             email: format!("{id}@example.com"),
             photo_file: None,
-            legacy_photo_url: None,
             gravatar_checked_at: None,
             lifelist: strings(lifelist),
             lifelist_updated_at: None,

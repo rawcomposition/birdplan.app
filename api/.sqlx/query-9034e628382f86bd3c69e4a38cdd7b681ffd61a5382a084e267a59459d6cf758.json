@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET\n            photo_file = ?1,\n            gravatar_checked_at = COALESCE(gravatar_checked_at, ?2),\n            updated_at = ?2\n        WHERE id = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "9034e628382f86bd3c69e4a38cdd7b681ffd61a5382a084e267a59459d6cf758"
+}

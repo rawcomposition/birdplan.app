@@ -104,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn gravatar_hash_matches_frontend_normalization() {
+    fn gravatar_hash_normalizes_the_email() {
         assert_eq!(
             gravatar_hash("  Jane.Doe@Example.COM ").as_deref(),
             Some("86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d")

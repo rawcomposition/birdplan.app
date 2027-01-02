@@ -86,7 +86,6 @@ pub async fn store(state: &AppState, jpeg: Vec<u8>) -> AppResult<String> {
 
 pub async fn seed_gravatar(state: &AppState, user: &mut User) -> AppResult<()> {
     if user.photo_file.is_some()
-        || user.legacy_photo_url.is_some()
         || user.gravatar_checked_at.is_some()
         || !state.storage.accepts_photos()
     {
@@ -152,7 +151,7 @@ async fn claim_gravatar_check(db: &SqlitePool, user_id: &str) -> AppResult<bool>
     let now = time::now();
     let claimed = sqlx::query!(
         "UPDATE users SET gravatar_checked_at = ?1, updated_at = ?1
-        WHERE id = ?2 AND gravatar_checked_at IS NULL AND photo_file IS NULL AND photo_url IS NULL",
+        WHERE id = ?2 AND gravatar_checked_at IS NULL AND photo_file IS NULL",
         now,
         user_id
     )
@@ -306,13 +305,7 @@ mod tests {
         assert!(!claim_gravatar_check(db, &id).await.unwrap());
         release_gravatar_check(db, &id).await.unwrap();
 
-        sqlx::query!("UPDATE users SET photo_url = 'https://legacy.example/a.jpg'")
-            .execute(db)
-            .await
-            .unwrap();
-        assert!(!claim_gravatar_check(db, &id).await.unwrap());
-
-        sqlx::query!("UPDATE users SET photo_url = NULL, photo_file = 'avatars/a.jpg'")
+        sqlx::query!("UPDATE users SET photo_file = 'avatars/a.jpg'")
             .execute(db)
             .await
             .unwrap();

@@ -91,7 +91,6 @@ async fn replace_photo(
     sqlx::query!(
         "UPDATE users SET
             photo_file = ?1,
-            photo_url = NULL,
             gravatar_checked_at = COALESCE(gravatar_checked_at, ?2),
             updated_at = ?2
         WHERE id = ?3",
@@ -373,13 +372,6 @@ mod tests {
                 .unwrap()
                 .unwrap()
         }
-
-        async fn set_legacy_photo(&self) {
-            sqlx::query!("UPDATE users SET photo_url = 'https://legacy.example/a.jpg'")
-                .execute(&self.state.db)
-                .await
-                .unwrap();
-        }
     }
 
     fn png() -> Vec<u8> {
@@ -394,7 +386,6 @@ mod tests {
     async fn upload_replaces_the_previous_photo() {
         let server = MockServer::start(200, Vec::new()).await;
         let api = Api::start(Some(&server)).await;
-        api.set_legacy_photo().await;
 
         let (status, body) = api.upload(png()).await;
         assert_eq!(status, 200, "{body}");
@@ -407,7 +398,6 @@ mod tests {
         );
         assert!(body.get("photoFile").is_none());
         assert!(body.get("gravatarCheckedAt").is_none());
-        assert_eq!(first.legacy_photo_url, None);
         assert!(first.gravatar_checked_at.is_some());
 
         assert_eq!(api.upload(png()).await.0, 200);
@@ -482,17 +472,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn remove_clears_every_photo_and_stops_gravatar() {
+    async fn remove_clears_the_photo_and_stops_gravatar() {
         let server = MockServer::start(200, Vec::new()).await;
         let api = Api::start(Some(&server)).await;
-        api.set_legacy_photo().await;
 
         let (status, body) = api.remove().await;
         assert_eq!(status, 200);
         assert!(body.get("photoUrl").is_none());
-        let removed = api.user().await;
-        assert_eq!(removed.legacy_photo_url, None);
-        assert!(removed.gravatar_checked_at.is_some());
+        assert!(api.user().await.gravatar_checked_at.is_some());
         assert!(server.requests().is_empty());
 
         api.upload(png()).await;

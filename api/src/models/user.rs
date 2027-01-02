@@ -14,7 +14,6 @@ pub struct User {
     pub name: Option<String>,
     pub email: String,
     pub photo_file: Option<String>,
-    pub legacy_photo_url: Option<String>,
     pub gravatar_checked_at: Option<String>,
     pub lifelist: Vec<String>,
     pub lifelist_updated_at: Option<String>,
@@ -58,7 +57,6 @@ struct UserRow {
     name: Option<String>,
     email: String,
     photo_file: Option<String>,
-    photo_url: Option<String>,
     gravatar_checked_at: Option<String>,
     lifelist: Json<Vec<String>>,
     lifelist_updated_at: Option<String>,
@@ -78,7 +76,6 @@ impl From<UserRow> for User {
             name: row.name,
             email: row.email,
             photo_file: row.photo_file,
-            legacy_photo_url: row.photo_url,
             gravatar_checked_at: row.gravatar_checked_at,
             lifelist: row.lifelist.0,
             lifelist_updated_at: row.lifelist_updated_at,
@@ -94,13 +91,9 @@ impl From<UserRow> for User {
 }
 
 impl User {
-    pub fn photo_url(&self, storage: &Storage) -> Option<String> {
-        storage.photo_url(self.photo_file.as_deref(), self.legacy_photo_url.as_deref())
-    }
-
     pub fn into_response(self, storage: &Storage) -> UserResponse {
         UserResponse {
-            photo_url: self.photo_url(storage),
+            photo_url: storage.image_url(self.photo_file.as_deref()),
             id: self.id,
             name: self.name,
             email: self.email,
@@ -119,7 +112,7 @@ impl User {
     pub async fn find(db: impl SqliteExecutor<'_>, id: &str) -> AppResult<Option<Self>> {
         let row = sqlx::query_as!(
             UserRow,
-            r#"SELECT id, name, email, photo_file, photo_url, gravatar_checked_at,
+            r#"SELECT id, name, email, photo_file, gravatar_checked_at,
                 lifelist AS "lifelist: Json<Vec<String>>", lifelist_updated_at,
                 exceptions AS "exceptions: Json<Vec<String>>",
                 dismissed_notice_id, last_active_at, last_authenticated_at, is_admin,
@@ -138,7 +131,7 @@ impl User {
     ) -> AppResult<Option<Self>> {
         let row = sqlx::query_as!(
             UserRow,
-            r#"SELECT id, name, email, photo_file, photo_url, gravatar_checked_at,
+            r#"SELECT id, name, email, photo_file, gravatar_checked_at,
                 lifelist AS "lifelist: Json<Vec<String>>", lifelist_updated_at,
                 exceptions AS "exceptions: Json<Vec<String>>",
                 dismissed_notice_id, last_active_at, last_authenticated_at, is_admin,
@@ -161,7 +154,7 @@ impl User {
         let ids = crate::db::json_list(ids);
         let rows = sqlx::query_as!(
             UserRow,
-            r#"SELECT id AS "id!", name, email, photo_file, photo_url, gravatar_checked_at,
+            r#"SELECT id AS "id!", name, email, photo_file, gravatar_checked_at,
                 lifelist AS "lifelist: Json<Vec<String>>", lifelist_updated_at,
                 exceptions AS "exceptions: Json<Vec<String>>",
                 dismissed_notice_id, last_active_at, last_authenticated_at, is_admin,

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET photo_file = 'avatars/a.jpg'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "d1d81ac2e2d5f552e2f0ac923ad659ffa8c8b61493a0cc60849541e44ded3de9"
+}
