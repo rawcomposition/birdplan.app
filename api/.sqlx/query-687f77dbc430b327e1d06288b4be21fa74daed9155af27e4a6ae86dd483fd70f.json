@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT p.id, p.trip_id, p.user_id, p.name, u.photo_url AS \"photo_url?\",\n            u.email AS \"email?\"\n        FROM participants p\n        LEFT JOIN users u ON u.id = p.user_id\n        WHERE p.trip_id IN (SELECT value FROM json_each(?)) AND p.status = 'active'\n        ORDER BY p.created_at, p.rowid",
+  "query": "SELECT p.id, p.trip_id, p.user_id, p.name, u.photo_file AS \"photo_file?\",\n            u.photo_url AS \"photo_url?\"\n        FROM participants p\n        LEFT JOIN users u ON u.id = p.user_id\n        WHERE p.trip_id IN (SELECT value FROM json_each(?)) AND p.status = 'active'\n        ORDER BY p.created_at, p.rowid",
   "describe": {
     "columns": [
       {
@@ -48,24 +48,24 @@
         }
       },
       {
-        "name": "photo_url?",
+        "name": "photo_file?",
         "ordinal": 4,
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "users",
-            "name": "photo_url"
+            "name": "photo_file"
           }
         }
       },
       {
-        "name": "email?",
+        "name": "photo_url?",
         "ordinal": 5,
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "users",
-            "name": "email"
+            "name": "photo_url"
           }
         }
       }
@@ -82,5 +82,5 @@
       true
     ]
   },
-  "hash": "d819358c4321c59140bde8ddba1c9101676cf0dadd4812b49ae83ae0ef9e56e1"
+  "hash": "687f77dbc430b327e1d06288b4be21fa74daed9155af27e4a6ae86dd483fd70f"
 }

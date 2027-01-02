@@ -1,4 +1,5 @@
 mod auth;
+mod avatar;
 mod check;
 mod config;
 mod db;
@@ -22,6 +23,7 @@ mod otp;
 mod participants;
 mod rate_limit;
 mod routes;
+mod seed_gravatars;
 mod session;
 mod state;
 mod storage;
@@ -88,6 +90,7 @@ async fn serve(config: Config) -> Result<(), String> {
         "Server is running on http://localhost:{}",
         state.config.port
     );
+    tokio::spawn(seed_gravatars::run(state.clone()));
     let (drain_started, draining) = tokio::sync::oneshot::channel::<()>();
     let server = axum::serve(listener, routes::router(state.clone()))
         .with_graceful_shutdown(async move {

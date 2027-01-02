@@ -222,13 +222,26 @@ async fn dashboard(
     .fetch_one(&state.db)
     .await?;
 
-    let users = sqlx::query_as!(
-        AdminDashboardUser,
-        "SELECT id, name, email, photo_url, created_at, last_active_at, last_authenticated_at
+    let users = sqlx::query!(
+        "SELECT id, name, email, photo_file, photo_url, created_at, last_active_at,
+            last_authenticated_at
         FROM users ORDER BY created_at, rowid"
     )
     .fetch_all(&state.db)
-    .await?;
+    .await?
+    .into_iter()
+    .map(|user| AdminDashboardUser {
+        photo_url: state
+            .storage
+            .photo_url(user.photo_file.as_deref(), user.photo_url.as_deref()),
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        created_at: user.created_at,
+        last_active_at: user.last_active_at,
+        last_authenticated_at: user.last_authenticated_at,
+    })
+    .collect();
 
     let logs = sqlx::query!(
         r#"SELECT id, type AS kind, email, user_id, ip, data AS "data: SqlJson<Value>", created_at

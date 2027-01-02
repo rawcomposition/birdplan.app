@@ -5,7 +5,6 @@ export type AvatarUser = {
   name?: string | null;
   email?: string | null;
   photoUrl?: string | null;
-  gravatarHash?: string | null;
 };
 
 export function avatarFromUser(user: Pick<User, "_id" | "name" | "email" | "photoUrl">): AvatarUser {

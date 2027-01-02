@@ -37,7 +37,6 @@ use crate::models::trip::{
 };
 use crate::state::{AppState, SharedState};
 use crate::time;
-use crate::users::gravatar_hash;
 use crate::utils::{get_area_bounds, get_bounds, parse_custom_area};
 
 pub fn router() -> Router<SharedState> {
@@ -371,9 +370,6 @@ pub struct TripListParticipant {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub photo_url: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub gravatar_hash: Option<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -517,8 +513,8 @@ async fn list_trips(
     let page_ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let page_ids = db::json_list(&page_ids);
     let roster = sqlx::query!(
-        r#"SELECT p.id, p.trip_id, p.user_id, p.name, u.photo_url AS "photo_url?",
-            u.email AS "email?"
+        r#"SELECT p.id, p.trip_id, p.user_id, p.name, u.photo_file AS "photo_file?",
+            u.photo_url AS "photo_url?"
         FROM participants p
         LEFT JOIN users u ON u.id = p.user_id
         WHERE p.trip_id IN (SELECT value FROM json_each(?)) AND p.status = 'active'
@@ -531,17 +527,16 @@ async fn list_trips(
     let mut participants_by_trip: HashMap<String, Vec<TripListParticipant>> = HashMap::new();
     for p in roster {
         let has_user = p.user_id.as_deref().is_some_and(|id| !id.is_empty());
-        let gravatar_hash = p
-            .email
-            .filter(|_| has_user)
-            .and_then(|email| gravatar_hash(&email));
+        let photo_url = state
+            .storage
+            .photo_url(p.photo_file.as_deref(), p.photo_url.as_deref())
+            .filter(|_| has_user);
         participants_by_trip
             .entry(p.trip_id)
             .or_default()
             .push(TripListParticipant {
                 id: p.id,
-                photo_url: p.photo_url.filter(|_| has_user),
-                gravatar_hash,
+                photo_url,
                 user_id: p.user_id,
                 name: p.name,
             });

@@ -3,12 +3,11 @@ import DashboardPage from "components/DashboardPage";
 import { useUser } from "hooks/useUser";
 import { useModal } from "stores/modals";
 import Icon from "components/Icon";
-import Avatar from "components/Avatar";
-import { avatarFromUser } from "lib/avatar";
 import { Button } from "components/ui/button";
 import { IconNameT } from "lib/icons";
 import EmailChangeForm from "components/EmailChangeForm";
 import NameForm from "components/NameForm";
+import ProfilePhotoForm from "components/ProfilePhotoForm";
 import Field from "components/Field";
 import LoadingState from "components/LoadingState";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "components/ui/tabs";
@@ -55,19 +54,7 @@ export default function Account() {
             <TabsContent value="profile">
               <h2 className="text-xl font-medium text-foreground mb-6">Profile</h2>
               <div className="flex flex-col gap-6 mb-2">
-                <div className="flex items-center gap-4">
-                  <Avatar user={avatarFromUser(user)} size={64} />
-                  {!user.photoUrl && (
-                    <div className="text-sm">
-                      <p className="text-secondary-foreground">
-                        Add or change your photo on Gravatar, using your account email.
-                      </p>
-                      <Button variant="link" href="https://gravatar.com" target="_blank" rel="noreferrer">
-                        Open Gravatar
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                <ProfilePhotoForm user={user} />
                 <NameForm currentName={user.name || ""} />
               </div>
             </TabsContent>

@@ -1,7 +1,6 @@
 import React from "react";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import clsx from "clsx";
-import { gravatarUrl, gravatarUrlFromHash } from "lib/gravatar";
 import { AvatarUser } from "lib/avatar";
 
 const COLORS = [
@@ -40,16 +39,12 @@ type Props = {
 };
 
 export default function Avatar({ user, size = 36, className }: Props) {
-  const { seed, name, email, photoUrl, gravatarHash } = user;
+  const { seed, name, email, photoUrl } = user;
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
   const label = name?.trim() || email?.trim() || "?";
   const initials = initialsFor(name, email);
   const color = colorFor((seed || email || name || label).trim().toLowerCase());
-
-  const gravatarSrc = gravatarHash
-    ? gravatarUrlFromHash(gravatarHash, size * 2)
-    : email && gravatarUrl(email, size * 2);
-
-  const sources = [photoUrl, gravatarSrc].filter((src): src is string => !!src);
+  const showPhoto = !!photoUrl && photoUrl !== failedUrl;
 
   return (
     <AvatarPrimitive.Root
@@ -57,33 +52,29 @@ export default function Avatar({ user, size = 36, className }: Props) {
       style={{ width: size, height: size }}
       className={clsx(
         "relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full",
+        showPhoto && "bg-muted",
         className
       )}
     >
-      <AvatarSourceChain key={sources.join("|")} sources={sources} alt={label} />
-      <AvatarPrimitive.Fallback
-        className={clsx("flex h-full w-full items-center justify-center font-bold text-white", color)}
-        style={{ fontSize: Math.round(size * (initials.length > 1 ? 0.36 : 0.4)) }}
-      >
-        {initials}
-      </AvatarPrimitive.Fallback>
+      {showPhoto ? (
+        <AvatarPrimitive.Image
+          key={photoUrl}
+          src={photoUrl}
+          alt={label}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+          onLoadingStatusChange={(status) => {
+            if (status === "error") setFailedUrl(photoUrl);
+          }}
+        />
+      ) : (
+        <AvatarPrimitive.Fallback
+          className={clsx("flex h-full w-full items-center justify-center font-bold text-white", color)}
+          style={{ fontSize: Math.round(size * (initials.length > 1 ? 0.36 : 0.4)) }}
+        >
+          {initials}
+        </AvatarPrimitive.Fallback>
+      )}
     </AvatarPrimitive.Root>
-  );
-}
-
-function AvatarSourceChain({ sources, alt }: { sources: string[]; alt: string }) {
-  const [index, setIndex] = React.useState(0);
-  const src = sources[index];
-  if (!src) return null;
-  return (
-    <AvatarPrimitive.Image
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      className="h-full w-full object-cover"
-      onLoadingStatusChange={(status) => {
-        if (status === "error") setIndex((i) => i + 1);
-      }}
-    />
   );
 }

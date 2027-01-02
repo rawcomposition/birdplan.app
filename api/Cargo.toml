@@ -12,6 +12,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 dotenvy = "0.15.7"
 futures = "0.3.34"
 hex = "0.4.3"
+image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 indexmap = { version = "2.15.0", features = ["serde"] }
 percent-encoding = "2.3.2"
 rand = "0.10.5"

@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, name, email, photo_url, created_at, last_active_at, last_authenticated_at\n        FROM users ORDER BY created_at, rowid",
+  "query": "SELECT id, name, email, photo_file, photo_url, created_at, last_active_at,\n            last_authenticated_at\n        FROM users ORDER BY created_at, rowid",
   "describe": {
     "columns": [
       {
@@ -37,8 +37,19 @@
         }
       },
       {
-        "name": "photo_url",
+        "name": "photo_file",
         "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "photo_file"
+          }
+        }
+      },
+      {
+        "name": "photo_url",
+        "ordinal": 4,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -49,7 +60,7 @@
       },
       {
         "name": "created_at",
-        "ordinal": 4,
+        "ordinal": 5,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -60,7 +71,7 @@
       },
       {
         "name": "last_active_at",
-        "ordinal": 5,
+        "ordinal": 6,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +82,7 @@
       },
       {
         "name": "last_authenticated_at",
-        "ordinal": 6,
+        "ordinal": 7,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -89,10 +100,11 @@
       true,
       false,
       true,
+      true,
       false,
       true,
       true
     ]
   },
-  "hash": "10ce22cad75bc59eb420ea2dbc405e6846c2d59f00985cbf83281cc1b13271fa"
+  "hash": "cccfad30225100c11454c85f4f723ee77e0b14d65269eda1cdf8f8cdbe418871"
 }

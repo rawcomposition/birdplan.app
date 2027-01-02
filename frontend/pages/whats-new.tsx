@@ -8,6 +8,13 @@ export default function WhatsNew() {
     <PublicPage documentTitle="What's New | BirdPlan.app">
       <Heading title="What's New" className="mt-12" />
       <div className="prose prose-h2:text-foreground prose-h2:mt-12 prose-ul:list-none prose-ul:pl-4 mb-12">
+        <h2>January 1, 2027</h2>
+        <ul>
+          <li>
+            ✨ <strong>Profile photos.</strong> Upload and crop a photo from your{" "}
+            <Link to="/account">account page</Link>.
+          </li>
+        </ul>
         <h2>December 30, 2026</h2>
         <ul>
           <li>

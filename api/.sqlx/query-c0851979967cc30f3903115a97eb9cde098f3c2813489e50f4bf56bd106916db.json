@@ -1,10 +1,10 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id AS \"id!\", name, email, photo_url,\n                lifelist AS \"lifelist: Json<Vec<String>>\", lifelist_updated_at,\n                exceptions AS \"exceptions: Json<Vec<String>>\",\n                dismissed_notice_id, last_active_at, last_authenticated_at, is_admin,\n                created_at, updated_at\n            FROM users WHERE id IN (SELECT value FROM json_each(?))",
+  "query": "SELECT id, name, email, photo_file, photo_url, gravatar_checked_at,\n                lifelist AS \"lifelist: Json<Vec<String>>\", lifelist_updated_at,\n                exceptions AS \"exceptions: Json<Vec<String>>\",\n                dismissed_notice_id, last_active_at, last_authenticated_at, is_admin,\n                created_at, updated_at\n            FROM users WHERE email = ?",
   "describe": {
     "columns": [
       {
-        "name": "id!",
+        "name": "id",
         "ordinal": 0,
         "type_info": "Text",
         "origin": {
@@ -37,8 +37,19 @@
         }
       },
       {
-        "name": "photo_url",
+        "name": "photo_file",
         "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "photo_file"
+          }
+        }
+      },
+      {
+        "name": "photo_url",
+        "ordinal": 4,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -48,8 +59,19 @@
         }
       },
       {
+        "name": "gravatar_checked_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "gravatar_checked_at"
+          }
+        }
+      },
+      {
         "name": "lifelist: Json<Vec<String>>",
-        "ordinal": 4,
+        "ordinal": 6,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -60,7 +82,7 @@
       },
       {
         "name": "lifelist_updated_at",
-        "ordinal": 5,
+        "ordinal": 7,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +93,7 @@
       },
       {
         "name": "exceptions: Json<Vec<String>>",
-        "ordinal": 6,
+        "ordinal": 8,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -82,7 +104,7 @@
       },
       {
         "name": "dismissed_notice_id",
-        "ordinal": 7,
+        "ordinal": 9,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -93,7 +115,7 @@
       },
       {
         "name": "last_active_at",
-        "ordinal": 8,
+        "ordinal": 10,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -104,7 +126,7 @@
       },
       {
         "name": "last_authenticated_at",
-        "ordinal": 9,
+        "ordinal": 11,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -115,7 +137,7 @@
       },
       {
         "name": "is_admin",
-        "ordinal": 10,
+        "ordinal": 12,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -126,7 +148,7 @@
       },
       {
         "name": "created_at",
-        "ordinal": 11,
+        "ordinal": 13,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -137,7 +159,7 @@
       },
       {
         "name": "updated_at",
-        "ordinal": 12,
+        "ordinal": 14,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -155,6 +177,8 @@
       true,
       false,
       true,
+      true,
+      true,
       false,
       true,
       false,
@@ -166,5 +190,5 @@
       false
     ]
   },
-  "hash": "ee581c5f7100ae80a43583833bf8270c6c6626748e7adfa40e817336522ba427"
+  "hash": "c0851979967cc30f3903115a97eb9cde098f3c2813489e50f4bf56bd106916db"
 }

@@ -1,18 +1,17 @@
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ParticipantView, User } from "@birdplan/shared";
+import { User } from "@birdplan/shared";
 import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
 import Field from "components/Field";
 import useMutation from "hooks/useMutation";
 import { MAX_USER_NAME_LENGTH } from "lib/config";
+import { updateMyParticipant } from "lib/participantCache";
 
 type Props = {
   currentName: string;
 };
-
-const PARTICIPANTS_KEY_REGEX = /^\/trips\/[^/]+\/participants$/;
 
 export default function NameForm({ currentName }: Props) {
   const queryClient = useQueryClient();
@@ -27,12 +26,8 @@ export default function NameForm({ currentName }: Props) {
     method: "PATCH",
     onSuccess: (_data, { name }) => {
       queryClient.setQueryData<User>(["/auth/me"], (old) => old && { ...old, name });
-      queryClient.setQueriesData<ParticipantView[]>(
-        { predicate: ({ queryKey }) => PARTICIPANTS_KEY_REGEX.test(String(queryKey[0])) },
-        (old) => old?.map((p) => (p.isMe ? { ...p, name } : p))
-      );
+      updateMyParticipant(queryClient, { name });
       queryClient.invalidateQueries({ queryKey: ["/auth/me"] });
-      queryClient.invalidateQueries({ queryKey: ["/trips"] });
       setDraft((prev) => (prev?.trim() === name ? null : prev));
       toast.success("Name updated");
     },

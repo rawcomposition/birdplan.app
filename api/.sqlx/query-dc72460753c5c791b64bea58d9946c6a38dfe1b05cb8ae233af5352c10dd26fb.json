@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET photo_url = 'https://legacy.example/a.jpg'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "dc72460753c5c791b64bea58d9946c6a38dfe1b05cb8ae233af5352c10dd26fb"
+}

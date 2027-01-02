@@ -16,6 +16,7 @@ import Marker from "modals/Marker";
 import AddHotspot from "modals/AddHotspot";
 import AddPlace from "modals/AddPlace";
 import DeleteAccount from "modals/DeleteAccount";
+import CropPhoto from "modals/CropPhoto";
 import OpenBirding from "modals/OpenBirding";
 import AddParticipant from "modals/AddParticipant";
 import InviteAsEditor from "modals/InviteAsEditor";
@@ -43,6 +44,7 @@ const modals: Record<ModalId, ModalConfig> = {
   addHotspot: { Component: AddHotspot },
   viewMarker: { Component: Marker },
   deleteAccount: { Component: DeleteAccount, maxHeight: "90vh" },
+  cropPhoto: { Component: CropPhoto, maxWidth: 400, maxHeight: "90vh" },
   openBirding: { Component: OpenBirding },
   addParticipant: { Component: AddParticipant },
   inviteAsEditor: { Component: InviteAsEditor },

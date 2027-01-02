@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET photo_file = ?, updated_at = ? WHERE id = ? AND photo_file IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "28af37b01b85717064a6dc667222339f601e3e80c315f28e820e6dff59f2fa9b"
+}

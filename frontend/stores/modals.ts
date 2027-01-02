@@ -12,6 +12,7 @@ export type ModalId =
   | "viewMarker"
   | "addPlace"
   | "deleteAccount"
+  | "cropPhoto"
   | "openBirding"
   | "addParticipant"
   | "inviteAsEditor"
@@ -32,6 +33,7 @@ export const MODAL_POSITIONS: Record<ModalId, ModalPosition> = {
   addHotspot: "right",
   viewMarker: "right",
   deleteAccount: "center",
+  cropPhoto: "center",
   openBirding: "center",
   addParticipant: "center",
   inviteAsEditor: "center",

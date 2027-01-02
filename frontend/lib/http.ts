@@ -63,13 +63,14 @@ export const get = async (url: string, params: Params, showLoading?: boolean) =>
 export const mutate = async (method: "POST" | "PUT" | "DELETE" | "PATCH", url: string, data?: any) => {
   const token = getSessionToken();
   const fullUrl = `${import.meta.env.VITE_API_URL}${url}`;
+  const isBlob = data instanceof Blob;
   const res = await fetch(fullUrl, {
     method,
     headers: {
-      "Content-Type": "application/json",
+      "Content-Type": isBlob ? data.type : "application/json",
       Authorization: `Bearer ${token || ""}`,
     },
-    body: JSON.stringify(data),
+    body: isBlob ? data : JSON.stringify(data),
   });
 
   let json: any | null = null;

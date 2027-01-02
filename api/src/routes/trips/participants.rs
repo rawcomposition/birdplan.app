@@ -205,7 +205,7 @@ async fn list(
                 id: p.id.clone(),
                 user_id: p.user_id.clone(),
                 name: p.name.clone(),
-                photo_url: user.and_then(|u| u.photo_url.clone()),
+                photo_url: user.and_then(|u| u.photo_url(&state.storage)),
                 email: email.filter(|_| is_editor),
                 status: p.status,
                 list_mode: p.list_mode,

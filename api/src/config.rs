@@ -9,6 +9,7 @@ pub const MAGIC_LINK_EXPIRATION_DAYS: i64 = 7;
 pub const SESSION_INACTIVITY_DAYS: i64 = 365;
 pub const OUTBOUND_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 pub const OUTBOUND_TIMEOUT: Duration = Duration::from_secs(20);
+pub const GRAVATAR_SEED_TIMEOUT: Duration = Duration::from_secs(3);
 pub const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(25);
 
 const DEFAULT_PORT: u16 = 5100;
@@ -39,6 +40,7 @@ pub mod rate_limits {
     pub const OTP_NOT_RECEIVED_IP: &[RateRule] = &[rule(10, HOUR)];
     pub const REDEEM_MAGIC_LINK_IP: &[RateRule] = &[rule(20, 10 * MINUTE)];
     pub const INVITE_USER: &[RateRule] = &[rule(30, HOUR), rule(60, 24 * HOUR)];
+    pub const UPLOAD_PHOTO_USER: &[RateRule] = &[rule(20, HOUR)];
 
     pub fn limit_for(action: &str, scope_type: &str, window_ms: i64) -> Option<i64> {
         let rules = match (action, scope_type) {
@@ -50,6 +52,7 @@ pub mod rate_limits {
             ("otp_not_received", "ip") => OTP_NOT_RECEIVED_IP,
             ("redeem_magic_link", "ip") => REDEEM_MAGIC_LINK_IP,
             ("invite", "user") => INVITE_USER,
+            ("upload_photo", "user") => UPLOAD_PHOTO_USER,
             _ => return None,
         };
         rules

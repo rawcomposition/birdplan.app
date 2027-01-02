@@ -7,13 +7,14 @@ use serde_json::{Value, json};
 use ts_rs::TS;
 
 use crate::auth::Auth;
+use crate::avatar::seed_gravatar;
 use crate::config::{SESSION_INACTIVITY_DAYS, rate_limits};
 use crate::error::{AppError, AppResult};
 use crate::http::{ClientIp, JsonBody, UserAgent, empty};
 use crate::js::truthy;
 use crate::log::{LogInput, log_event};
 use crate::magic_link::redeem_magic_link;
-use crate::models::user::User;
+use crate::models::user::{User, UserResponse};
 use crate::notify::send_ntfy_notification;
 use crate::otp::{issue_otp, verify_otp};
 use crate::rate_limit::enforce_rate_limit;
@@ -297,8 +298,11 @@ async fn redeem(
     }))
 }
 
-async fn me(State(state): State<SharedState>, Auth(session): Auth) -> AppResult<Json<User>> {
-    let Some(user) = User::find(&state.db, &session.user_id).await? else {
+async fn me(
+    State(state): State<SharedState>,
+    Auth(session): Auth,
+) -> AppResult<Json<UserResponse>> {
+    let Some(mut user) = User::find(&state.db, &session.user_id).await? else {
         invalidate_session(&state.db, &session.id).await?;
         return Err(AppError::unauthorized());
     };
@@ -322,7 +326,11 @@ async fn me(State(state): State<SharedState>, Auth(session): Auth) -> AppResult<
     .execute(&state.db)
     .await?;
 
-    Ok(Json(user))
+    if let Err(err) = seed_gravatar(&state, &mut user).await {
+        tracing::error!("Failed to copy Gravatar photo of user {}: {err}", user.id);
+    }
+
+    Ok(Json(user.into_response(&state.storage)))
 }
 
 async fn logout(State(state): State<SharedState>, Auth(session): Auth) -> AppResult<Json<Value>> {

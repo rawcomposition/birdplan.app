@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET gravatar_checked_at = NULL, updated_at = ?\n        WHERE id = ? AND photo_file IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "83d26833286142b4857dcaa6f94130a816cef007f12885173a355dd81dcac25b"
+}

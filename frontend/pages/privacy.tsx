@@ -8,7 +8,7 @@ export default function Privacy() {
     <PublicPage documentTitle="Privacy Policy | BirdPlan.app">
       <div className="max-w-3xl mx-auto py-12">
         <Heading title="Privacy Policy" className="mb-2" />
-        <p className="text-muted-foreground mb-8">Last updated: December 15, 2026</p>
+        <p className="text-muted-foreground mb-8">Last updated: January 1, 2027</p>
 
         <Card className="rounded-2xl p-8">
           <div className="prose prose-gray max-w-none">
@@ -21,8 +21,8 @@ export default function Privacy() {
             <h2>Information we collect</h2>
             <ul>
               <li>
-                <strong>Account information</strong> — your name and email address. We use passwordless sign-in, so we
-                never store a password.
+                <strong>Account information</strong> — your name, email address, and profile photo, if you have one.
+                We use passwordless sign-in, so we never store a password.
               </li>
               <li>
                 <strong>Content you create</strong> — the trips, itineraries, life lists, notes, and custom map
@@ -62,6 +62,13 @@ export default function Privacy() {
                 Cloudflare Turnstile Privacy Addendum
               </a>
               .
+            </p>
+            <p>
+              Your initial profile photo may come from{" "}
+              <a href="https://gravatar.com" target="_blank" rel="noopener noreferrer" className="text-link font-medium">
+                Gravatar
+              </a>
+              , looked up with a hashed form of your email.
             </p>
 
             <h2>Cookies and local storage</h2>
